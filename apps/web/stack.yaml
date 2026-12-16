@@ -8,6 +8,9 @@ services:
       - platform
     stop_grace_period: 30s
     deploy:
+      placement:
+        # Build runners (label ci=true) never host app replicas: they mount the Docker socket.
+        constraints: [node.labels.ci != true]
       replicas: ${WEB_REPLICAS:-2}
       update_config:
         order: start-first
