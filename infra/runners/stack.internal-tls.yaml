@@ -1,0 +1,22 @@
+# Overlay for a private CA: the runners trust infra/tls/ca.pem (system store, so git, docker,
+# cosign, trivy and Node all see it). up.sh adds this when infra/tls/ca.pem exists.
+x-trust: &trust
+  entrypoint:
+    - /bin/sh
+    - -c
+    - update-ca-certificates >/dev/null 2>&1; exec /entrypoint.sh "$$@"
+    - entrypoint
+  command: ["./bin/Runner.Listener", "run", "--startuptype", "service"]
+  configs:
+    - source: kit_ca
+      target: /usr/local/share/ca-certificates/kit-ca.crt
+
+services:
+  runner-ci:
+    <<: *trust
+  runner-deploy:
+    <<: *trust
+
+configs:
+  kit_ca:
+    file: ../tls/ca.pem

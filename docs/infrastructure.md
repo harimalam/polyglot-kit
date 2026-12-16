@@ -66,7 +66,7 @@ infra/scripts/up.sh runners
 
 DNS: point `app.`, `api.`, `secrets.`, `auth.`, `grafana.` and `registry.` under `BASE_DOMAIN` at the ingress node(s). Traefik obtains certificates from Let's Encrypt (`ACME_EMAIL`) over HTTP-01.
 
-`infra/.env` variables: `BASE_DOMAIN`, `ACME_EMAIL`, `ACME_CA_SERVER` (optional), `INFISICAL_DB_PASSWORD`, `INFISICAL_ENCRYPTION_KEY` (32 hex characters; losing it makes every stored secret unrecoverable, so back it up), `INFISICAL_AUTH_SECRET`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, `GITHUB_REPOSITORY`, `RUNNER_ACCESS_TOKEN`, `HARBOR_ADMIN_PASSWORD`. These bootstrap the platform, so they cannot live in Infisical itself. Everything else lives there.
+`infra/.env` variables: `BASE_DOMAIN`, `ACME_EMAIL`, `ACME_CA_SERVER` (optional), `INFISICAL_DB_PASSWORD`, `INFISICAL_ENCRYPTION_KEY` (32 hex characters; losing it makes every stored secret unrecoverable, so back it up), `INFISICAL_AUTH_SECRET`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, `GITHUB_REPOSITORY`, `RUNNER_ACCESS_TOKEN` (a fine-grained token for production; for a short test a one-hour registration token in `RUNNER_TOKEN` works instead), `HARBOR_ADMIN_PASSWORD`. These bootstrap the platform, so they cannot live in Infisical itself. Everything else lives there.
 
 Notes per component:
 
@@ -158,7 +158,7 @@ Setup checklist: create Infisical environments `staging` and `prod` with folders
 
 ### Self-hosted runners
 
-`infra/runners/stack.yaml` runs ephemeral runners (one job per container) in two groups: `kit-ci` for builds on nodes labelled `ci=true`, and `kit-deploy-<environment>` on a manager, which is the runner that can reach the Swarm. Use one Swarm per environment and set `DEPLOY_ENV` (`staging` or `production`) when deploying its runner stack. `RUNNER_CI_REPLICAS` sets build capacity (default 2).
+`infra/runners/stack.yaml` runs ephemeral runners (one job per container) in two groups: `kit-ci` for builds on nodes labelled `ci=true`, and `kit-deploy-<environment>` on a manager, which is the runner that can reach the Swarm. Use one Swarm per environment and set `DEPLOY_LABELS` (`kit-deploy-staging` or `kit-deploy-production`, comma-separated if one lab Swarm serves both) when deploying its runner stack. `RUNNER_CI_REPLICAS` sets build capacity (default 2).
 
 > **Security.** Both runner groups mount the Docker socket, which is root-equivalent on the host. Use this only for a **private** repository whose workflows you trust, never for public repositories or forks. Keep build runners on dedicated nodes, and keep the access token (`RUNNER_ACCESS_TOKEN`, a fine-grained token limited to this one repository) out of Infisical-bootstrap logs.
 

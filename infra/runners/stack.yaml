@@ -1,8 +1,9 @@
 # Self-hosted GitHub Actions runners (ephemeral: one job per container, then it re-registers).
-# Required environment (from infra/.env): GITHUB_REPOSITORY (owner/repo), RUNNER_ACCESS_TOKEN
-# Optional: DEPLOY_ENV (staging|production, default production): the environment this Swarm serves.
-# Nodes need labels:  docker node update --label-add ci=true <worker>     (build runners)
-#                     deploy runners run on a manager:  node.role == manager
+# Required environment (from infra/.env): GITHUB_REPOSITORY (owner/repo), and RUNNER_ACCESS_TOKEN or RUNNER_TOKEN
+# Optional: DEPLOY_LABELS (default kit-deploy-production): the environment label(s) this Swarm serves.
+# Both groups run on nodes labelled ci=true:  docker node update --label-add ci=true <node>
+# The deploy runner does NOT have to be a manager: it reaches the Swarm manager over SSH
+# (DOCKER_HOST=ssh://..., configured by the deploy workflow from Infisical), so it can sit on any host.
 #
 # SECURITY: both runner types mount the Docker socket, which is root-equivalent on the host.
 # Use only for a PRIVATE repository whose workflows you trust. Never enable on public repos or forks.
@@ -10,7 +11,10 @@ x-runner: &runner
   image: myoung34/github-runner:2.339.0@sha256:1a92e729a02f458e5a44b30204d3c28ba69b2132167d61b6bed79f65575eafd0
   environment: &runner-env
     REPO_URL: https://github.com/${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}
-    ACCESS_TOKEN: ${RUNNER_ACCESS_TOKEN:?RUNNER_ACCESS_TOKEN is required}
+    # Long-lived: a fine-grained PAT (RUNNER_ACCESS_TOKEN), runners re-register after every job.
+    # Short test runs can use a one-hour registration token (RUNNER_TOKEN) instead.
+    ACCESS_TOKEN: ${RUNNER_ACCESS_TOKEN:-}
+    RUNNER_TOKEN: ${RUNNER_TOKEN:-}
     EPHEMERAL: "true"
     RUNNER_NAME_PREFIX: kit
     RUNNER_WORKDIR: /tmp/runner-work
@@ -37,7 +41,9 @@ services:
     <<: *runner
     environment:
       <<: *runner-env
-      LABELS: kit-deploy-${DEPLOY_ENV:-production},linux,x64
+      # One Swarm per environment: kit-deploy-production (default) or kit-deploy-staging. A lab that
+      # serves both from one Swarm can set DEPLOY_LABELS=kit-deploy-staging,kit-deploy-production.
+      LABELS: ${DEPLOY_LABELS:-kit-deploy-production},linux,x64
     deploy:
       replicas: 1
       restart_policy: { condition: any, delay: 5s }

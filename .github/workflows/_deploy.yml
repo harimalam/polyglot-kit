@@ -8,7 +8,8 @@
 #   REGISTRY                e.g. registry.example.com
 # Environment variable (per GitHub Environment): BASE_DOMAIN, NEXT_PUBLIC_API_URL (web only)
 #
-# Infisical holds: HARBOR_USERNAME / HARBOR_PASSWORD, COSIGN_PRIVATE_KEY / COSIGN_PASSWORD at /ci,
+# Infisical holds: HARBOR_USERNAME / HARBOR_PASSWORD, COSIGN_PRIVATE_KEY / COSIGN_PASSWORD, and
+# SWARM_SSH_HOST / SWARM_SSH_KEY / SWARM_KNOWN_HOSTS (optional, see the deploy job) at /ci,
 # and POSTGRES_PASSWORD at /api and /ai. No long-lived secret is stored in GitHub.
 name: _deploy
 
@@ -58,6 +59,12 @@ jobs:
           secret-path: /ci
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # Optional (repository variable). For a registry behind a private CA, BuildKit runs in its
+          # own container and does not see the host's trust store, e.g.:
+          #   [registry."registry.example.internal"]
+          #     insecure = true
+          buildkitd-config-inline: ${{ vars.BUILDKITD_CONFIG }}
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ vars.REGISTRY }}
@@ -139,6 +146,18 @@ jobs:
           registry: ${{ vars.REGISTRY }}
           username: ${{ env.HARBOR_USERNAME }}
           password: ${{ env.HARBOR_PASSWORD }}
+
+      - name: Connect to the Swarm manager over SSH
+        # Lets this runner live on ANY host (not just the manager) and still deploy to the Swarm.
+        # From Infisical /ci: SWARM_SSH_HOST (user@host), SWARM_SSH_KEY, SWARM_KNOWN_HOSTS.
+        # Without SWARM_SSH_HOST the local Docker socket is used (runner on the manager).
+        if: env.SWARM_SSH_HOST != ''
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SWARM_SSH_KEY" > ~/.ssh/id_swarm && chmod 600 ~/.ssh/id_swarm
+          printf '%s\n' "$SWARM_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host *\n  IdentityFile ~/.ssh/id_swarm\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+          echo "DOCKER_HOST=ssh://$SWARM_SSH_HOST" >> "$GITHUB_ENV"
 
       - name: Deploy
         env:

@@ -15,4 +15,10 @@ set -a; . infra/.env; set +a
 docker network inspect kit-platform >/dev/null 2>&1 \
   || docker network create --driver overlay --attachable kit-platform >/dev/null
 
-docker stack deploy --detach=false --with-registry-auth --prune -c "$file" "kit-${stack}"
+files=(-c "$file")
+# Private-CA mode: stacks may ship a stack.internal-tls.yaml overlay (see make-internal-ca.sh).
+if [ -f infra/tls/ca.pem ] && [ -f "infra/${stack}/stack.internal-tls.yaml" ]; then
+  files+=(-c "infra/${stack}/stack.internal-tls.yaml")
+fi
+
+docker stack deploy --detach=false --with-registry-auth --prune "${files[@]}" "kit-${stack}"

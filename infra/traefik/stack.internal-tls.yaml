@@ -1,0 +1,21 @@
+# Overlay: serve a certificate from the private CA (infra/scripts/make-internal-ca.sh) instead of
+# relying on Let's Encrypt. up.sh adds this file automatically when infra/tls/cert.pem exists.
+# Swarm secrets are immutable: to rotate the certificate, rename the secrets below and redeploy.
+services:
+  traefik:
+    secrets:
+      - tls_cert
+      - tls_key
+    configs:
+      - source: traefik_tls
+        target: /etc/traefik/dynamic/tls.yml
+
+secrets:
+  tls_cert:
+    file: ../tls/cert.pem
+  tls_key:
+    file: ../tls/key.pem
+
+configs:
+  traefik_tls:
+    file: ./dynamic/tls-internal.yml

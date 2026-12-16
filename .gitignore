@@ -78,3 +78,6 @@ Thumbs.db
 # ── AI agents: share skills/config, not local state ──────────
 **/.claude/settings.local.json
 **/.claude/worktrees/
+
+# Private CA material (infra/scripts/make-internal-ca.sh)
+infra/tls/

@@ -19,6 +19,16 @@ for f in apps/api/stack.yaml apps/web/stack.yaml services/ai-grpc/stack.yaml inf
   docker stack config -c "$f" >/dev/null
 done
 
+# Private-CA overlays: validate merged with a throwaway CA (removed afterwards).
+if command -v openssl >/dev/null 2>&1 && [ ! -d infra/tls ]; then
+  trap 'rm -rf infra/tls' EXIT
+  BASE_DOMAIN=example.test bash infra/scripts/make-internal-ca.sh >/dev/null 2>&1
+  for s in traefik runners; do
+    echo "infra/$s/stack.yaml + internal-tls overlay"
+    docker stack config -c "infra/$s/stack.yaml" -c "infra/$s/stack.internal-tls.yaml" >/dev/null
+  done
+fi
+
 # The rendered image must be exactly what was passed in (an error message inside ${VAR:?...} once
 # silently replaced it, because Swarm's parser treats "-" in the message as a default separator).
 for pair in "apps/api/stack.yaml:$API_IMAGE" "apps/web/stack.yaml:$WEB_IMAGE" "services/ai-grpc/stack.yaml:$AI_IMAGE"; do
