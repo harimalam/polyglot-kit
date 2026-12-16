@@ -1,0 +1,21 @@
+{
+	"name": "@kit/api-client",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Typed BFF client shared by web and mobile. No DOM/React/React Native imports.",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@kit/contracts": "workspace:*"
+	},
+	"devDependencies": {
+		"typescript": "catalog:",
+		"vitest": "^4.1.12"
+	}
+}

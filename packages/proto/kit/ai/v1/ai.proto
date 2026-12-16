@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package kit.ai.v1;
+
+// Internal contract between the BFF (apps/api) and the AI service (services/ai-grpc).
+service AiService {
+  // Single-shot completion.
+  rpc Generate(GenerateRequest) returns (GenerateResponse);
+  // Token/chunk streaming completion.
+  rpc GenerateStream(GenerateStreamRequest) returns (stream GenerateStreamResponse);
+}
+
+message GenerateRequest {
+  string prompt = 1;
+  optional string model = 2;
+  optional uint32 max_tokens = 3;
+}
+
+message GenerateResponse {
+  string text = 1;
+  string model = 2;
+}
+
+message GenerateStreamRequest {
+  string prompt = 1;
+  optional string model = 2;
+  optional uint32 max_tokens = 3;
+}
+
+message GenerateStreamResponse {
+  string delta = 1;
+  bool done = 2;
+}

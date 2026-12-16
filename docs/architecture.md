@@ -1,0 +1,69 @@
+# Architecture
+
+## Request flow
+
+```
+ apps/web ─┐                                   ┌──────────────────────┐
+           ├─ HTTP/JSON (+ NDJSON stream) ───► │ apps/api (NestJS BFF)│ ── gRPC ──► services/ai-grpc
+ apps/mobile┘      @kit/api-client             └──────────────────────┘             (FastAPI + gRPC)
+```
+
+- **Clients (web, mobile)** talk only to the BFF, over HTTP with JSON. Streaming responses are NDJSON (one JSON object per line).
+- **The BFF (`apps/api`)** validates input, applies cross-cutting concerns (CORS, later auth), and calls the AI service over gRPC. It maps gRPC failures to HTTP: `UNAVAILABLE` → 503, `DEADLINE_EXCEEDED` → 504, `INVALID_ARGUMENT` → 400, anything else → 502.
+- **The AI service (`services/ai-grpc`)** is one Python process: FastAPI serves `/healthz` over HTTP, and an async `grpc.aio` server runs in the same event loop (started in the FastAPI lifespan). The model is a placeholder that echoes the prompt; replace it in `services/ai-grpc/src/ai_grpc/server.py`.
+
+Cancelling a streaming request from the client cancels the gRPC call, so a model is not billed for output nobody reads.
+
+## Two contracts, kept in sync by hand
+
+| Contract    | Lives in                            | Used for                |
+| ----------- | ----------------------------------- | ----------------------- |
+| Protobuf    | `packages/proto/kit/ai/v1/ai.proto` | BFF ⇄ AI service (gRPC) |
+| Zod schemas | `packages/contracts/src`            | Clients ⇄ BFF (HTTP)    |
+
+The same shapes are declared in both. There is no generator tying them together, so change both in the same commit. This is a deliberate simplicity trade-off; if the surface grows, generate one from the other.
+
+## Shared code: logic, not UI
+
+Web and mobile share everything that is not rendering:
+
+| Package           | Shared logic                                     | Constraint                                                  |
+| ----------------- | ------------------------------------------------ | ----------------------------------------------------------- |
+| `@kit/contracts`  | Zod schemas and types                            | Built to `dist/` (Node consumes it)                         |
+| `@kit/api-client` | Typed BFF client, streaming                      | Source-only; no DOM/React/RN imports                        |
+| `@kit/features`   | React hooks (`useGenerate`, `useGenerateStream`) | Source-only; React and TanStack Query are peer dependencies |
+| `@kit/tokens`     | Colors, spacing, radii, font sizes               | Plain values only                                           |
+
+UI components are **not** shared. Each app owns its rendering, and both read the same tokens. Sharing UI between Next.js and Expo (react-native-web, Tamagui, Solito) forces a lowest-common-denominator design and locks in a styling system; the trade is not worth it for a general template.
+
+The rule is enforced by Biome (`noRestrictedImports` in `biome.json`): importing `react-dom`, `react-native`, `next/*` or `expo*` inside a shared package fails `pnpm lint`.
+
+Mobile streaming needs `fetch` from `expo/fetch` (the global React Native `fetch` cannot stream bodies). `apps/mobile/src/lib/api.ts` injects it into the client.
+
+## Decisions
+
+- **Biome for JS/TS lint and format.** One fast tool and one config. It also formats Markdown and YAML. Gap: it lacks some framework-specific ESLint rule sets. If you need a specific ESLint plugin, add ESLint to that one app only.
+- **NestJS `NodeAdapter`.** Nest 12's own benchmark has it about 5% faster than Fastify and about 50% faster than Express. Switching costs nothing in handler code, so this is not locked in, but do not change it without measuring.
+- **TypeScript 6.x, pinned once.** The `catalog` in `pnpm-workspace.yaml` pins it for every package. TypeScript 7 (the native port) was not validated against the Expo, Nest and Next toolchains.
+- **uv + a `codegen` dependency group.** `grpcio-tools` (the protoc plugin) is a build-time group, never installed in the runtime image. `protobuf` is an explicit runtime dependency.
+- **pnpm 12 blocks dependency build scripts.** Approved or denied explicitly in `allowBuilds` (`pnpm-workspace.yaml`). `protobufjs` is denied; its script is not needed.
+- **Distroless runtimes.** The Node images run on distroless with a numeric non-root user; Python runs on `python:slim`. Details in [deployment.md](deployment.md).
+- **Generated stubs are not committed.** They are produced at dev time (`pnpm proto:gen`), by turbo before `dev`/`test`/`build`, and inside the Docker build.
+
+## Repository layout
+
+```
+apps/
+  web/            Next.js App Router
+  mobile/         Expo Router (iOS, Android, web)
+  api/            NestJS BFF (src/ai = the generate feature)
+services/
+  ai-grpc/        FastAPI + gRPC (src/ai_grpc, tests, scripts/gen-proto.sh)
+packages/
+  contracts/      Zod schemas        (built)
+  proto/          .proto files       (+ buf.yaml)
+  api-client/     typed BFF client   (source-only)
+  features/       React hooks        (source-only)
+  tokens/         design tokens      (source-only)
+docs/             this documentation
+```

@@ -1,0 +1,31 @@
+{
+	"name": "@kit/features",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Platform-agnostic React hooks/state shared by web and mobile (no UI, no DOM, no React Native).",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@kit/api-client": "workspace:*",
+		"@kit/contracts": "workspace:*"
+	},
+	"peerDependencies": {
+		"@tanstack/react-query": "^5",
+		"react": ">=19"
+	},
+	"devDependencies": {
+		"@tanstack/react-query": "^5.90.0",
+		"@testing-library/react": "^16.3.3",
+		"@types/react": "^19",
+		"jsdom": "^31.3.0",
+		"react": "^19.3.0",
+		"typescript": "catalog:",
+		"vitest": "^4.1.12"
+	}
+}

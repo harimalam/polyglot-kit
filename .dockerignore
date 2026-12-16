@@ -1,0 +1,92 @@
+# Build context = repo root (pnpm workspace + shared packages/proto).
+# Patterns are anchored to the context root, so nested paths need `**/`.
+# Lockfiles (pnpm-lock.yaml, uv.lock) and workspace manifests are intentionally NOT ignored.
+
+# ── VCS / CI / local tooling ─────────────────────────────────
+.git
+.gitignore
+.gitattributes
+.github
+.mise*
+mise.toml
+
+# ── Dependencies (installed inside the image) ────────────────
+**/node_modules
+.pnpm-store
+**/.venv
+
+# ── Build output / caches (rebuilt inside the image) ─────────
+**/dist
+**/build
+**/out
+**/.next
+**/.expo
+**/web-build
+**/.turbo
+**/.cache
+**/coverage
+**/.nyc_output
+**/*.tsbuildinfo
+**/.eslintcache
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.hypothesis
+**/.coverage
+**/htmlcov
+
+# ── Generated code (produced during the build by `proto:gen`) ─
+services/ai-grpc/src/ai_grpc/generated
+
+# ── Secrets / env (inject at runtime, never bake into layers) ─
+**/.env
+**/.env.*
+!.env.example
+!apps/*/.env.example
+!services/*/.env.example
+**/*.pem
+**/*.key
+**/*.p8
+**/*.p12
+**/*.jks
+**/*.mobileprovision
+
+# ── Mobile native output (not containerised) ─────────────────
+apps/mobile/ios
+apps/mobile/android
+**/.kotlin
+
+# ── Logs / runtime ───────────────────────────────────────────
+**/*.log
+**/logs
+**/*.pid
+**/.tmp
+**/.temp
+
+# ── Editors / OS / AI agents ─────────────────────────────────
+**/.DS_Store
+**/Thumbs.db
+**/.idea
+**/.vscode
+**/*.swp
+**/.claude
+**/.agents
+**/AGENTS.md
+**/CLAUDE.md
+
+# ── Docker files themselves (not needed inside the image) ────
+**/Dockerfile*
+**/*.dockerignore
+**/docker-compose*.y*ml
+**/compose*.y*ml
+
+# ── Docs (not needed to build or run) ───────────────────────
+**/*.md
+
+# ── Re-assert last: in .dockerignore the LAST matching rule wins, so the
+#    negations above must never resurrect files inside dependency folders.
+**/node_modules
+**/.venv

@@ -1,0 +1,67 @@
+# polyglot-ai-kit
+
+A monorepo template for AI products: a **Next.js** web app, an **Expo** mobile app, a **NestJS** backend-for-frontend and a **Python (FastAPI + gRPC)** AI service, wired together end to end with shared, typed contracts.
+
+One working feature ships as a reference: **generate** (one-shot and streaming). It runs web/mobile → NestJS → gRPC → Python, so you can copy the pattern for your own features.
+
+## What's inside
+
+| Path                  | What                                               | Runs on                                  |
+| --------------------- | -------------------------------------------------- | ---------------------------------------- |
+| `apps/web`            | Next.js (App Router)                               | http://localhost:3000 (demo at `/demo`)  |
+| `apps/mobile`         | Expo + Expo Router (iOS, Android, web)             | Expo dev server (demo in the **AI** tab) |
+| `apps/api`            | NestJS 12 BFF on the Node adapter                  | http://localhost:3001                    |
+| `services/ai-grpc`    | FastAPI + gRPC AI service (placeholder echo model) | HTTP `:8000`, gRPC `:50051`              |
+| `packages/contracts`  | Zod schemas shared by clients and the BFF          | —                                        |
+| `packages/proto`      | `.proto` files, the source of truth for gRPC       | —                                        |
+| `packages/api-client` | Typed BFF client (unary + streaming)               | —                                        |
+| `packages/features`   | Platform-agnostic React hooks                      | —                                        |
+| `packages/tokens`     | Design tokens (colors, spacing, …)                 | —                                        |
+
+Tooling: pnpm workspaces + Turborepo, Biome (JS/TS), Ruff + pytest (Python), buf (proto), uv, mise.
+
+## Quickstart
+
+Prerequisite: [mise](https://mise.jdx.dev) (installs Node, pnpm, Python, uv and buf at the pinned versions). Docker is only needed for the container images.
+
+```bash
+mise install          # toolchain
+mise run setup        # install JS + Python deps, generate gRPC stubs
+cp .env.example .env  # optional: every default already works locally
+pnpm dev              # web + api + ai-grpc
+```
+
+Then open http://localhost:3000/demo and press **Generate** or **Stream**. For mobile, run `pnpm dev:mobile` in a second terminal.
+
+## Commands
+
+| Command                       | What it does                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `pnpm dev`                    | Web, API, AI service and the contracts watcher (not mobile)                           |
+| `pnpm dev:mobile`             | Expo dev server                                                                       |
+| `pnpm check`                  | Everything CI should run: lint, docs check, typecheck, tests, Python lint, proto lint |
+| `pnpm lint` / `pnpm lint:fix` | Biome across all JS/TS/JSON/CSS                                                       |
+| `pnpm format`                 | Biome formatter                                                                       |
+| `pnpm typecheck`              | `tsc` in every package                                                                |
+| `pnpm test`                   | Vitest (API, shared packages) and pytest (AI service)                                 |
+| `pnpm build`                  | Build everything                                                                      |
+| `pnpm proto:gen`              | Regenerate Python gRPC stubs from `packages/proto`                                    |
+| `pnpm docs:check`             | Verify docs reference real scripts and valid links                                    |
+| `pnpm docker:build`           | Build the three container images                                                      |
+
+`pnpm check` is the definition of done for any change.
+
+## Documentation
+
+- [Architecture](docs/architecture.md): how the pieces fit, what is shared and what isn't, and why.
+- [Development](docs/development.md): environment variables, ports, adding a feature end to end, troubleshooting.
+- [Deployment](docs/deployment.md): Docker images, runtime configuration, scaling and security notes.
+- [AGENTS.md](AGENTS.md): rules for AI coding agents working in this repo.
+
+## Not included yet
+
+Authentication, a database, CI pipelines, OpenTelemetry/observability, and a `docker-compose` file. The repo is structured so each can be added without reshaping it.
+
+## License
+
+[MIT](LICENSE). Replace the copyright holder in `LICENSE` with your own when you start a project from this template.

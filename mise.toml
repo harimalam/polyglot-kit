@@ -1,0 +1,26 @@
+[tools]
+node = "26"
+pnpm = "12"
+python = "3.12"
+uv = "latest"
+buf = "latest"
+
+[tasks.check]
+description = "Lint, typecheck and test every workspace"
+run = "pnpm check"
+
+[tasks.gen]
+description = "Generate gRPC stubs from packages/proto"
+run = "pnpm proto:gen"
+
+[tasks.setup]
+description = "One-time setup: install JS + Python deps and generate gRPC stubs"
+run = [
+  "pnpm install",
+  "cd services/ai-grpc && uv sync",
+  "pnpm proto:gen",
+]
+
+[env]
+# Load the root .env (if present) for every command run under mise.
+_.file = ".env"

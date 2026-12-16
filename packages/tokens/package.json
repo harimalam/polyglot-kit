@@ -1,0 +1,16 @@
+{
+	"name": "@kit/tokens",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Platform-agnostic design tokens. Web maps them to CSS/Tailwind, mobile to StyleSheet.",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc -p tsconfig.json"
+	},
+	"devDependencies": {
+		"typescript": "catalog:"
+	}
+}

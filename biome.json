@@ -1,0 +1,112 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"ignoreUnknown": true,
+		"includes": [
+			"**",
+			"!**/next-env.d.ts",
+			"!**/pnpm-lock.yaml",
+			"!services/ai-grpc/uv.lock",
+			"!**/public",
+			"!apps/mobile/assets"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab"
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended"
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double"
+		}
+	},
+	"assist": {
+		"enabled": true,
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["apps/api/**"],
+			"javascript": {
+				"parser": {
+					"unsafeParameterDecoratorsEnabled": true
+				}
+			},
+			"linter": {
+				"rules": {
+					"style": {
+						"useImportType": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["apps/mobile/**"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noReactNativeRawText": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"packages/api-client/**",
+				"packages/features/**",
+				"packages/tokens/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"react-dom": "Shared packages must stay platform-agnostic: no DOM, Next.js, React Native or Expo imports.",
+									"react-native": "Shared packages must stay platform-agnostic: no DOM, Next.js, React Native or Expo imports.",
+									"react-native-web": "Shared packages must stay platform-agnostic: no DOM, Next.js, React Native or Expo imports."
+								},
+								"patterns": [
+									{
+										"group": [
+											"next",
+											"next/*",
+											"expo",
+											"expo-*",
+											"expo/*",
+											"react-native-*",
+											"@react-native/*",
+											"@expo/*"
+										],
+										"message": "Shared packages must stay platform-agnostic: no DOM, Next.js, React Native or Expo imports."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	],
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	}
+}

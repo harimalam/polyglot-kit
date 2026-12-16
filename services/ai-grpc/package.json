@@ -1,0 +1,13 @@
+{
+	"name": "@kit/ai-grpc",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Python workspace wrapper so turbo can orchestrate uv tasks.",
+	"scripts": {
+		"proto:gen": "sh scripts/gen-proto.sh",
+		"dev": "uv run uvicorn ai_grpc.app:app --port ${PORT:-8000} --reload --reload-dir src --reload-exclude 'src/ai_grpc/generated/*'",
+		"start": "uv run --no-dev ai-grpc",
+		"test": "uv run pytest",
+		"typecheck": "uv run ruff check ."
+	}
+}

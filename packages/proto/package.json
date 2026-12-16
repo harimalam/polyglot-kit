@@ -1,0 +1,9 @@
+{
+	"name": "@kit/proto",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Protobuf definitions shared across services. Stubs are generated per consumer, never committed.",
+	"files": [
+		"kit"
+	]
+}
