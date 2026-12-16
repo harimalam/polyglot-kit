@@ -1,0 +1,15 @@
+# Harbor runs from its own installer (Docker Compose, outside Swarm), with its nginx container
+# attached to the kit-platform network under the alias "harbor" (see infra/harbor/install.sh).
+http:
+  routers:
+    harbor:
+      rule: Host(`registry.{{ env "BASE_DOMAIN" }}`)
+      entryPoints: [websecure]
+      service: harbor
+      tls:
+        certResolver: le
+  services:
+    harbor:
+      loadBalancer:
+        servers:
+          - url: http://harbor:8080

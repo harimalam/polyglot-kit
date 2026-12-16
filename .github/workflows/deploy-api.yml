@@ -1,0 +1,65 @@
+# Release api by pushing a tag:  git tag api-v1.2.3 && git push origin api-v1.2.3
+#   api-vX.Y.Z        -> staging, then production (production waits for approval)
+#   api-vX.Y.Z-rc.N   -> staging only (any prerelease suffix)
+# Re-run for rollback/redeploy: Actions > Deploy api > Run workflow, choosing an existing tag in
+# "Use workflow from". Each app versions and releases independently.
+name: Deploy api
+
+on:
+  push:
+    tags: ["api-v*"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - id: v
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          [ "$REF_TYPE" = tag ] || { echo "::error::run this workflow from a tag (api-vX.Y.Z), not a branch"; exit 1; }
+          version="${REF_NAME#api-v}"
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
+            || { echo "::error::'$REF_NAME' is not api-vMAJOR.MINOR.PATCH[-prerelease]"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;; esac
+
+  staging:
+    needs: version
+    if: ${{ github.event_name == 'push' || inputs.environment == 'staging' }}
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      app: api
+      dockerfile: apps/api/Dockerfile
+      image: kit-api
+      environment: staging
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
+
+  production:
+    # Prereleases never reach production. A manual run can target production directly.
+    needs: [version, staging]
+    if: ${{ !cancelled() && !failure() && needs.version.outputs.prerelease == 'false' && (github.event_name == 'push' || inputs.environment == 'production') }}
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      app: api
+      dockerfile: apps/api/Dockerfile
+      image: kit-api
+      environment: production
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit

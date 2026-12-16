@@ -1,0 +1,108 @@
+# Docker Swarm stack: Python AI service (gRPC + HTTP health) + its own Valkey and Postgres (pgvector).
+# gRPC is internal only: it is reached by the BFF over the kit-platform overlay network.
+# Required environment: AI_IMAGE, AI_POSTGRES_PASSWORD_SECRET   Optional: AI_REPLICAS
+services:
+  ai-grpc:
+    image: ${AI_IMAGE:?AI_IMAGE is required}
+    environment:
+      PORT: "8000"
+      GRPC_ADDRESS: "[::]:50051"
+      # Secrets are mounted as files (never env). Apps read them through the *_FILE convention
+      # when you add a real model, e.g. ANTHROPIC_API_KEY_FILE=/run/secrets/anthropic_api_key
+    networks:
+      default:
+      platform:
+        aliases: [ai-grpc]
+    stop_grace_period: 30s
+    deploy:
+      # dnsrr: DNS returns every task IP, so the BFF's gRPC client can balance per request
+      # instead of pinning one long-lived HTTP/2 connection to a single replica (VIP).
+      endpoint_mode: dnsrr
+      replicas: ${AI_REPLICAS:-2}
+      update_config:
+        order: start-first
+        parallelism: 1
+        monitor: 20s
+        failure_action: rollback
+      rollback_config:
+        order: start-first
+      restart_policy:
+        condition: any
+        delay: 5s
+      resources:
+        limits: { cpus: "1", memory: 1G }
+        reservations: { cpus: "0.25", memory: 256M }
+
+  ai-valkey:
+    image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+    command:
+      [
+        "valkey-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "200mb",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [default]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
+      restart_policy: { condition: any }
+
+  ai-postgres:
+    image: pgvector/pgvector:1.0.0-pg19@sha256:982950097fbc56a7e66f3e2a064d767c7421bd58cf879d9ea1e4be403e2bb837
+    environment:
+      POSTGRES_USER: kit
+      POSTGRES_DB: ai
+      POSTGRES_PASSWORD_FILE: /run/secrets/ai_postgres_password
+    secrets:
+      - ai_postgres_password
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    configs:
+      - source: pgvector_init
+        target: /docker-entrypoint-initdb.d/10-pgvector.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kit -d ai"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [default]
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+      resources:
+        limits: { cpus: "1", memory: 1G }
+      restart_policy: { condition: any }
+
+networks:
+  platform:
+    name: kit-platform
+    external: true
+
+volumes:
+  valkey-data:
+  postgres-data:
+
+secrets:
+  ai_postgres_password:
+    external: true
+    name: ${AI_POSTGRES_PASSWORD_SECRET:?run sync secrets first}
+
+configs:
+  pgvector_init:
+    file: ../../infra/postgres/init-pgvector.sql

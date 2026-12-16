@@ -1,0 +1,38 @@
+# Docker Swarm stack: Next.js web app (stateless; no data store).
+# Required environment: WEB_IMAGE, BASE_DOMAIN   Optional: WEB_REPLICAS
+# NEXT_PUBLIC_* values are baked in at image build time (CI passes them as build args).
+services:
+  web:
+    image: ${WEB_IMAGE:?WEB_IMAGE is required}
+    networks:
+      - platform
+    stop_grace_period: 30s
+    deploy:
+      replicas: ${WEB_REPLICAS:-2}
+      update_config:
+        order: start-first
+        parallelism: 1
+        monitor: 20s
+        failure_action: rollback
+      rollback_config:
+        order: start-first
+      restart_policy:
+        condition: any
+        delay: 5s
+      resources:
+        limits: { cpus: "0.5", memory: 512M }
+        reservations: { cpus: "0.1", memory: 128M }
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=kit-platform
+        - traefik.http.routers.web.rule=Host(`app.${BASE_DOMAIN:?BASE_DOMAIN is required}`)
+        - traefik.http.routers.web.entrypoints=websecure
+        - traefik.http.routers.web.tls.certresolver=le
+        - traefik.http.services.web.loadbalancer.server.port=3000
+        - traefik.http.services.web.loadbalancer.healthcheck.path=/healthz
+        - traefik.http.services.web.loadbalancer.healthcheck.interval=10s
+
+networks:
+  platform:
+    name: kit-platform
+    external: true

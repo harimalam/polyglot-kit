@@ -60,13 +60,16 @@ The images were verified running with `--read-only --cap-drop=ALL --security-opt
 
 ## Scaling
 
-- All three are stateless; run more replicas behind a load balancer.
+Self-hosting on Docker Swarm, with per-app stacks, rolling updates and a CI/CD pipeline, is covered in [Infrastructure](infrastructure.md). Principles:
+
+- `api` and `web` are stateless; run more replicas behind a load balancer. The AI service is stateless too; its Postgres and Valkey are separate, single-replica services.
 - **One process per container.** Scale the Python service with replicas, not Uvicorn workers.
-- **gRPC load balancing.** gRPC keeps one long-lived HTTP/2 connection, so a plain TCP load balancer pins every request from one API replica to one AI replica. Use a Layer-7 proxy or client-side balancing (for Kubernetes, a headless Service) when you run several AI replicas.
+- **gRPC load balancing.** gRPC keeps one long-lived HTTP/2 connection, so a plain TCP load balancer pins every request from one API replica to one AI replica. The API's gRPC client uses `round_robin` over DNS and the AI server recycles connections, which is what the Swarm stacks rely on; for Kubernetes use a headless Service.
 - Behind a reverse proxy, give the NodeAdapter `trustProxy` (see the comment in `apps/api/src/main.ts`). The API already sets `keepAliveTimeout` to 72 s to avoid sporadic 502s behind load balancers.
 - The gRPC link uses plaintext credentials. Keep it on a private network or terminate TLS with a service mesh; add TLS credentials in `apps/api/src/ai/ai.service.ts` and the Python server if you need it.
 
 ## Known limitations
 
 - The web container exits with code 143 on SIGTERM: Next's standalone server stops immediately instead of draining connections.
-- No `docker-compose.yml`, CI pipeline, image scanning or multi-architecture build yet.
+- No multi-architecture build yet. Image scanning, signing and the pipeline are in [Infrastructure](infrastructure.md).
+- The apps do not use Valkey or Postgres yet: the stacks provision them so the next feature does not need infrastructure work. OpenTelemetry instrumentation is not added to the apps yet either.

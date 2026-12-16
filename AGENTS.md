@@ -30,6 +30,20 @@ Every deployable service exposes `GET /healthz` (liveness, no downstream calls) 
 - **TypeScript version** is pinned once in the pnpm `catalog` (`pnpm-workspace.yaml`); use `"typescript": "catalog:"`.
 - Docker builds use `pnpm deploy --legacy`. Do not enable `inject-workspace-packages`; see [docs/deployment.md](docs/deployment.md).
 
+## Secrets
+
+- A secret (API key, token, password) is read **only server-side**: `services/ai-grpc` or `apps/api`. Never in `NEXT_PUBLIC_*` or `EXPO_PUBLIC_*` variables, never in `apps/web`/`apps/mobile` code: those values ship to users.
+- Never commit `.env`, and never put secrets in a Dockerfile `ARG`/`ENV` or in the build context.
+- A new env variable goes in `.env.example`, in the table in `docs/development.md`, and in `globalPassThroughEnv` in `turbo.json` (Turborepo strips unlisted variables). `pnpm docs:check` enforces this.
+- Teams may supply secrets through Infisical (`pnpm dev:secrets`); the code only ever reads the process environment, so nothing else changes.
+
+## Infrastructure
+
+- Compose and Swarm files live beside what they run (`apps/*/stack.yaml`, `compose.dev.yaml`) or in `infra/`. Details in [docs/infrastructure.md](docs/infrastructure.md).
+- Every image is pinned by digest (`image:tag@sha256:...`); `pnpm infra:check` fails otherwise. Data stores belong to one app and are never shared between apps.
+- Apps are released independently by tag (`api-v1.2.3`, `web-v...`, `ai-v...`) and deployed by image digest. Never deploy a mutable tag.
+- Secrets reach containers as Swarm secrets, never as `environment:` values. `infra/.env` holds only platform bootstrap secrets and is never committed.
+
 ## Docs are part of the change
 
 If you change a script, port, environment variable, package or the request flow, update the matching file in `docs/` (or the README) in the same change. `pnpm docs:check` fails on references to scripts that do not exist, broken links and orphaned docs. Do not add new `.md` files outside `docs/`, `README.md` and `AGENTS.md`.

@@ -1,0 +1,124 @@
+# Self-hosted observability: OpenTelemetry Collector -> Tempo (traces), Loki (logs),
+# Prometheus (metrics), Grafana. Apps send OTLP to otel-collector:4317 (gRPC) / :4318 (HTTP)
+# on the kit-platform network. (Local development uses the single-container grafana/otel-lgtm.)
+# Required environment: BASE_DOMAIN, GRAFANA_ADMIN_PASSWORD
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    configs:
+      - source: otel_collector
+        target: /etc/otelcol/config.yaml
+    networks: [default, platform]
+    deploy:
+      replicas: 2
+      update_config: { parallelism: 1, order: start-first }
+      resources:
+        limits: { cpus: "0.5", memory: 512M }
+
+  tempo:
+    image: grafana/tempo:3.1.2@sha256:9864b014568ad47fb5e8aab0a7b177c93fd4c0de73d80b2d7375a17cf0b0a731
+    command: ["-target=all", "-config.file=/etc/tempo.yaml"]
+    configs:
+      - source: tempo
+        target: /etc/tempo.yaml
+    volumes:
+      - tempo-data:/var/tempo
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+      resources:
+        limits: { cpus: "1", memory: 1G }
+
+  loki:
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    command: ["-config.file=/etc/loki/config.yaml"]
+    configs:
+      - source: loki
+        target: /etc/loki/config.yaml
+    volumes:
+      - loki-data:/loki
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+      resources:
+        limits: { cpus: "1", memory: 1G }
+
+  prometheus:
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-remote-write-receiver
+    configs:
+      - source: prometheus
+        target: /etc/prometheus/prometheus.yml
+    volumes:
+      - prometheus-data:/prometheus
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+      resources:
+        limits: { cpus: "1", memory: 1G }
+
+  grafana:
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    environment:
+      GF_SERVER_ROOT_URL: https://grafana.${BASE_DOMAIN:?BASE_DOMAIN is required}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    configs:
+      - source: grafana_datasources
+        target: /etc/grafana/provisioning/datasources/datasources.yaml
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks: [default, platform]
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+      resources:
+        limits: { cpus: "0.5", memory: 512M }
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=kit-platform
+        - traefik.http.routers.grafana.rule=Host(`grafana.${BASE_DOMAIN}`)
+        - traefik.http.routers.grafana.entrypoints=websecure
+        - traefik.http.routers.grafana.tls.certresolver=le
+        - traefik.http.services.grafana.loadbalancer.server.port=3000
+
+networks:
+  platform:
+    name: kit-platform
+    external: true
+
+volumes:
+  tempo-data:
+  loki-data:
+  prometheus-data:
+  grafana-data:
+
+configs:
+  otel_collector:
+    file: ./config/otel-collector.yaml
+  tempo:
+    file: ./config/tempo.yaml
+  loki:
+    file: ./config/loki.yaml
+  prometheus:
+    file: ./config/prometheus.yml
+  grafana_datasources:
+    file: ./config/grafana-datasources.yaml

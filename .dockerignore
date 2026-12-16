@@ -53,6 +53,7 @@ services/ai-grpc/src/ai_grpc/generated
 **/*.p12
 **/*.jks
 **/*.mobileprovision
+.infisical*
 
 # ── Mobile native output (not containerised) ─────────────────
 apps/mobile/ios

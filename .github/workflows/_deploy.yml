@@ -1,0 +1,153 @@
+# Reusable pipeline: build -> scan -> push to Harbor (tagged <version> and <sha>) -> sign -> deploy by digest.
+# Called by deploy-api.yml, deploy-web.yml and deploy-ai.yml.
+#
+# Repository VARIABLES (Settings > Secrets and variables > Actions > Variables; none are secret):
+#   INFISICAL_DOMAIN        e.g. https://secrets.example.com
+#   INFISICAL_IDENTITY_ID   machine identity using OIDC auth, bound to this repo and environment
+#   INFISICAL_PROJECT_SLUG
+#   REGISTRY                e.g. registry.example.com
+# Environment variable (per GitHub Environment): BASE_DOMAIN, NEXT_PUBLIC_API_URL (web only)
+#
+# Infisical holds: HARBOR_USERNAME / HARBOR_PASSWORD, COSIGN_PRIVATE_KEY / COSIGN_PASSWORD at /ci,
+# and POSTGRES_PASSWORD at /api and /ai. No long-lived secret is stored in GitHub.
+name: _deploy
+
+on:
+  workflow_call:
+    inputs:
+      app: { type: string, required: true, description: "api | web | ai" }
+      dockerfile: { type: string, required: true }
+      image:
+        {
+          type: string,
+          required: true,
+          description: "kit-api | kit-web | kit-ai-grpc",
+        }
+      environment:
+        { type: string, required: true, description: "staging | production" }
+      version:
+        {
+          type: string,
+          required: true,
+          description: "semver without the app prefix, e.g. 1.2.3",
+        }
+
+permissions:
+  contents: read
+  id-token: write # GitHub OIDC token for Infisical
+
+jobs:
+  build:
+    runs-on: [self-hosted, kit-ci]
+    timeout-minutes: 30
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch CI secrets from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          domain: ${{ vars.INFISICAL_DOMAIN }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
+          secret-path: /ci
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ vars.REGISTRY }}
+          username: ${{ env.HARBOR_USERNAME }}
+          password: ${{ env.HARBOR_PASSWORD }}
+
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          push: true
+          tags: |
+            ${{ vars.REGISTRY }}/kit/${{ inputs.image }}:${{ inputs.version }}
+            ${{ vars.REGISTRY }}/kit/${{ inputs.image }}:${{ github.sha }}
+          build-args: |
+            ${{ inputs.app == 'web' && format('NEXT_PUBLIC_API_URL={0}', vars.NEXT_PUBLIC_API_URL) || '' }}
+          cache-from: type=registry,ref=${{ vars.REGISTRY }}/kit/${{ inputs.image }}:buildcache
+          cache-to: type=registry,ref=${{ vars.REGISTRY }}/kit/${{ inputs.image }}:buildcache,mode=max
+          provenance: mode=max
+          sbom: true
+
+      - name: Scan (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ vars.REGISTRY }}/kit/${{ inputs.image }}@${{ steps.push.outputs.digest }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+        env:
+          TRIVY_USERNAME: ${{ env.HARBOR_USERNAME }}
+          TRIVY_PASSWORD: ${{ env.HARBOR_PASSWORD }}
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign
+        run: cosign sign --yes --key env://COSIGN_PRIVATE_KEY "${{ vars.REGISTRY }}/kit/${{ inputs.image }}@${{ steps.push.outputs.digest }}"
+
+      - id: ref
+        run: echo "ref=${{ vars.REGISTRY }}/kit/${{ inputs.image }}@${{ steps.push.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: build
+    # Production waits for the reviewers configured on the GitHub Environment.
+    environment: ${{ inputs.environment }}
+    # One deploy runner per Swarm, labelled kit-deploy-<environment> (see infra/runners/stack.yaml).
+    runs-on: [self-hosted, "kit-deploy-${{ inputs.environment }}"]
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-${{ inputs.environment }}-${{ inputs.app }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch ${{ inputs.app }} secrets from Infisical
+        if: inputs.app != 'web'
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          domain: ${{ vars.INFISICAL_DOMAIN }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
+          secret-path: /${{ inputs.app }}
+
+      - name: Registry login (Swarm pulls with these credentials)
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          domain: ${{ vars.INFISICAL_DOMAIN }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
+          secret-path: /ci
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ vars.REGISTRY }}
+          username: ${{ env.HARBOR_USERNAME }}
+          password: ${{ env.HARBOR_PASSWORD }}
+
+      - name: Deploy
+        env:
+          BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
+          APP: ${{ inputs.app }}
+          IMAGE_REF: ${{ needs.build.outputs.ref }}
+        run: |
+          # The Infisical step above exported POSTGRES_PASSWORD; sync-secrets.sh turns it into a Swarm secret.
+          if [ "$APP" != web ]; then
+            eval "$(infra/scripts/sync-secrets.sh "$APP")"
+          fi
+          infra/scripts/deploy.sh "$APP" "$IMAGE_REF"

@@ -20,6 +20,8 @@ pnpm dev:mobile    # Expo (separate terminal)
 | AI service (HTTP) | 8000  | `/healthz`                               |
 | AI service (gRPC) | 50051 |                                          |
 
+Local infrastructure (`pnpm infra:dev`, see [Infrastructure](infrastructure.md)) adds Valkey and Postgres per app (6381/5441 for the API, 6382/5442 for the AI service), Mailpit (SMTP 1025, UI 8025) and Grafana with OTLP (3030, 4317, 4318). All bind to `127.0.0.1`.
+
 If something else already uses a port, the dev server fails to start. Free the port or set the variable below.
 
 ## Environment variables
@@ -36,6 +38,17 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `GRPC_ADDRESS`              | ai-grpc | `[::]:50051`            | gRPC bind address                                                                                |
 | `NEXT_PUBLIC_API_URL`       | web     | `http://localhost:3001` | **Build time.** Inlined into the client bundle                                                   |
 | `EXPO_PUBLIC_API_URL`       | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP |
+| `ANTHROPIC_API_KEY`         | ai-grpc | none                    | **Secret.** Not read yet; for when you replace the placeholder model. Server-side only           |
+| `OPENAI_API_KEY`            | ai-grpc | none                    | **Secret.** Same as above                                                                        |
+| `API_VALKEY_PORT`           | compose | `6381`                  | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps        |
+| `API_POSTGRES_PORT`         | compose | `5441`                  | Host port of the API's Postgres. Read by Docker Compose, not by the apps                         |
+| `AI_VALKEY_PORT`            | compose | `6382`                  | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                    |
+| `AI_POSTGRES_PORT`          | compose | `5442`                  | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                  |
+| `MAILPIT_SMTP_PORT`         | compose | `1025`                  | Mailpit SMTP. Read by Docker Compose, not by the apps                                            |
+| `MAILPIT_UI_PORT`           | compose | `8025`                  | Mailpit web UI. Read by Docker Compose, not by the apps                                          |
+| `GRAFANA_PORT`              | compose | `3030`                  | Grafana (dev telemetry). Read by Docker Compose, not by the apps                                 |
+| `OTLP_GRPC_PORT`            | compose | `4317`                  | OTLP gRPC receiver. Read by Docker Compose, not by the apps                                      |
+| `OTLP_HTTP_PORT`            | compose | `4318`                  | OTLP HTTP receiver. Read by Docker Compose, not by the apps                                      |
 
 ### Using a `.env` file
 
@@ -49,6 +62,41 @@ cp .env.example .env    # gitignored; every default already works locally
 - When you add a variable, add it to `.env.example`, to the table above, and (if it must survive Turborepo strict mode) to `globalPassThroughEnv` in `turbo.json`. `pnpm docs:check` fails if `.env.example` lists a variable this document does not mention.
 - `NEXT_PUBLIC_*` and `EXPO_PUBLIC_*` are part of the `build` task's cache key (`turbo.json`), so changing them invalidates cached builds.
 - Next.js and Expo also load `.env*` files from their own app folder, per their own conventions. Never commit secrets: `.env*` is gitignored, except `.env.example`.
+
+## Team secrets with Infisical (optional)
+
+Solo developers and small projects can ignore this and use `.env`. Once several people need the same secrets, stop sharing a `.env` over chat and use [Infisical](https://infisical.com) instead: access is per person, revocable, versioned and audited. Nothing in the code changes, because every service already reads only the process environment.
+
+**What goes where**
+
+| Kind                       | Examples                                                              | Lives in                    |
+| -------------------------- | --------------------------------------------------------------------- | --------------------------- |
+| Public / non-secret config | `CORS_ORIGINS`, addresses, timeouts, `NEXT_PUBLIC_*`, `EXPO_PUBLIC_*` | `.env.example` / `.env`     |
+| Secrets                    | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, anything you add later         | Infisical `dev` environment |
+
+`NEXT_PUBLIC_*` and `EXPO_PUBLIC_*` are inlined into client bundles, so they are public by design and must never hold a secret. Secrets belong to `services/ai-grpc` and `apps/api` only.
+
+**Setup (once per developer)**
+
+```bash
+mise use -g infisical            # or install the CLI as per Infisical's docs
+infisical login                  # EU Cloud or self-hosted: add --domain https://your-instance, or set INFISICAL_DOMAIN
+infisical init                   # run in the repo root; links the repo to your Infisical project
+pnpm dev:secrets                 # same as `pnpm dev`, with the `dev` environment's secrets injected
+```
+
+`infisical init` writes a small project config file (`.infisical.yaml`; older CLIs wrote `.infisical.json`). It identifies the project and holds no secret values, so commit it. It is excluded from the Docker build context.
+
+**Rules of thumb for a team**
+
+- Put **dev-only** keys with low spend limits in the `dev` environment. Production keys should not be readable by any human.
+- Give everyone `dev`, leads `staging`, and let only machine identities (CI, Kubernetes, your platform) read `prod`.
+- Do not define a secret in both `.env` and Infisical. Which one wins is not specified here, so keep each secret in one place (the secret lines in `.env.example` are commented out for this reason).
+- When someone leaves, remove their access **and rotate the dev keys** they could read.
+- In CI and production, let the platform inject the environment (a machine identity plus your platform's Infisical integration, or the Kubernetes operator). Do not run the CLI inside the images: the Node images are distroless, and secrets must never be baked in at build time.
+- Adding a secret: add its name to `.env.example` (commented), to the table above and to `globalPassThroughEnv` in `turbo.json`; `pnpm docs:check` enforces all three.
+
+**Not verified in this repo:** the live `infisical login` and `infisical run` flow (it needs an Infisical account). The commands and flags above were checked against the CLI's own help output (v0.45.21), not against a real project.
 
 ## Add a feature end to end
 

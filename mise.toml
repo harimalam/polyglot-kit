@@ -4,6 +4,7 @@ pnpm = "12"
 python = "3.12"
 uv = "latest"
 buf = "latest"
+# infisical = "latest"  # optional: uncomment for team secrets (docs/development.md#team-secrets-with-infisical-optional)
 
 [tasks.check]
 description = "Lint, typecheck and test every workspace"

@@ -46,6 +46,7 @@ interface AiGrpcClient extends grpc.Client {
 type AiGrpcClientCtor = new (
 	address: string,
 	credentials: grpc.ChannelCredentials,
+	options?: grpc.ChannelOptions,
 ) => AiGrpcClient;
 
 const { AiService: AiGrpcClientImpl } = (
@@ -64,6 +65,13 @@ export class AiService implements OnModuleDestroy {
 	private readonly client = new AiGrpcClientImpl(
 		process.env.AI_GRPC_ADDRESS ?? "127.0.0.1:50051",
 		grpc.credentials.createInsecure(), // in-cluster/private network; terminate TLS at the mesh
+		{
+			// With a dns:/// target that returns several addresses (Swarm dnsrr, a Kubernetes headless
+			// Service), the default policy is pick_first: every call would stick to one replica.
+			"grpc.service_config": JSON.stringify({
+				loadBalancingConfig: [{ round_robin: {} }],
+			}),
+		},
 	);
 
 	onModuleDestroy() {

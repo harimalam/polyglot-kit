@@ -1,6 +1,7 @@
 // Keeps docs honest. Fails if documentation references a pnpm script or mise task that does
 // not exist, links to a missing file, if a doc under docs/ is not linked from the README, or if
-// .env.example has a variable that docs/development.md does not mention.
+// .env.example has a variable that docs/development.md does not mention or that
+// turbo.json does not pass through.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
@@ -64,15 +65,65 @@ for (const file of docs) {
 	}
 }
 
-// Every variable in .env.example must be documented in docs/development.md
+// Every variable in .env.example (including commented-out ones such as `# NAME=`) must be
+// documented in docs/development.md AND listed in turbo.json globalPassThroughEnv, because
+// Turborepo's strict env mode silently strips variables it has not been told about.
 const envKeys = [
-	...readFileSync(".env.example", "utf8").matchAll(/^([A-Z][A-Z0-9_]*)=/gm),
+	...readFileSync(".env.example", "utf8").matchAll(
+		/^#?\s?([A-Z][A-Z0-9_]*)=/gm,
+	),
 ].map((m) => m[1]);
 const devDoc = readFileSync("docs/development.md", "utf8");
+const passThrough = new Set(
+	JSON.parse(readFileSync("turbo.json", "utf8")).globalPassThroughEnv ?? [],
+);
 for (const key of envKeys) {
 	if (!devDoc.includes(`\`${key}\``)) {
 		errors.push(
 			`.env.example: ${key} is not documented in docs/development.md`,
+		);
+	}
+	if (!passThrough.has(key)) {
+		errors.push(
+			`.env.example: ${key} is missing from globalPassThroughEnv in turbo.json`,
+		);
+	}
+}
+
+// Variables used by compose/stack files and infra/.env.example must be documented in
+// docs/infrastructure.md.
+const infraDoc = readFileSync("docs/infrastructure.md", "utf8");
+const infraFiles = [
+	"compose.dev.yaml",
+	"apps/api/compose.dev.yaml",
+	"apps/api/stack.yaml",
+	"apps/web/stack.yaml",
+	"services/ai-grpc/compose.dev.yaml",
+	"services/ai-grpc/stack.yaml",
+	...readdirSync("infra", { withFileTypes: true })
+		.filter((d) => d.isDirectory())
+		.map((d) => `infra/${d.name}/stack.yaml`)
+		.filter((f) => existsSync(f)),
+];
+// Set by compose itself or by a documented sibling variable, not by the operator.
+const infraAllowed = new Set(["PORT"]);
+const infraVars = new Set(
+	infraFiles.flatMap((f) =>
+		[...readFileSync(f, "utf8").matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)].map(
+			(m) => m[1],
+		),
+	),
+);
+for (const m of readFileSync("infra/.env.example", "utf8").matchAll(
+	/^([A-Z][A-Z0-9_]*)=/gm,
+)) {
+	infraVars.add(m[1]);
+}
+for (const v of infraVars) {
+	if (infraAllowed.has(v)) continue;
+	if (!infraDoc.includes(v) && !devDoc.includes(`\`${v}\``)) {
+		errors.push(
+			`${v}: used by infra files but not documented in docs/infrastructure.md`,
 		);
 	}
 }

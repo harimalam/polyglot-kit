@@ -48,6 +48,8 @@ Then open http://localhost:3000/demo and press **Generate** or **Stream**. For m
 | `pnpm proto:gen`              | Regenerate Python gRPC stubs from `packages/proto`                                    |
 | `pnpm docs:check`             | Verify docs reference real scripts and valid links                                    |
 | `pnpm docker:build`           | Build the three container images                                                      |
+| `pnpm infra:dev`              | Start local Valkey, Postgres+pgvector, Mailpit and Grafana (`infra:dev:down` stops)   |
+| `pnpm infra:check`            | Validate every compose/stack file offline (needs Docker)                              |
 
 `pnpm check` is the definition of done for any change.
 
@@ -56,11 +58,12 @@ Then open http://localhost:3000/demo and press **Generate** or **Stream**. For m
 - [Architecture](docs/architecture.md): how the pieces fit, what is shared and what isn't, and why.
 - [Development](docs/development.md): environment variables, ports, adding a feature end to end, troubleshooting.
 - [Deployment](docs/deployment.md): Docker images, runtime configuration, scaling and security notes.
+- [Infrastructure](docs/infrastructure.md): local dependencies, self-hosted Swarm platform (Traefik, Infisical, Keycloak, Harbor, observability), per-app scaling and the CI/CD pipeline.
 - [AGENTS.md](AGENTS.md): rules for AI coding agents working in this repo.
 
 ## Not included yet
 
-Authentication, a database, CI pipelines, OpenTelemetry/observability, and a `docker-compose` file. The repo is structured so each can be added without reshaping it.
+Authentication, application code that uses the database/cache, and OpenTelemetry instrumentation of the apps (the infrastructure for all three is provisioned). The repo is structured so each can be added without reshaping it.
 
 ## License
 

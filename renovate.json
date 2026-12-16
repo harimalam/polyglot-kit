@@ -1,0 +1,20 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:best-practices"],
+	"description": "Images and GitHub Actions are pinned by digest/SHA; Renovate keeps them current.",
+	"dockerfile": { "fileMatch": ["(^|/)Dockerfile$"] },
+	"docker-compose": { "fileMatch": ["(^|/)(compose\\.dev|stack)\\.ya?ml$"] },
+	"packageRules": [
+		{
+			"description": "Group the observability images so they move together",
+			"matchPackageNames": ["grafana/**", "prom/prometheus", "otel/**"],
+			"groupName": "observability"
+		},
+		{
+			"description": "Stateful databases: major bumps need a manual migration",
+			"matchPackageNames": ["postgres", "pgvector/pgvector", "valkey/valkey"],
+			"matchUpdateTypes": ["major"],
+			"dependencyDashboardApproval": true
+		}
+	]
+}

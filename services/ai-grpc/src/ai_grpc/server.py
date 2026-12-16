@@ -30,7 +30,15 @@ async def build_server(
     address: str = "[::]:50051",
 ) -> tuple[aio.Server, int, health.aio.HealthServicer]:
     """Build the gRPC server with the AI service and the standard grpc.health.v1 service."""
-    server = aio.server()
+    server = aio.server(
+        options=[
+            # Ask clients to reconnect every ~5 minutes (with a grace period for in-flight calls).
+            # A client re-resolves DNS when it reconnects, so replicas added by scaling out start
+            # receiving traffic from long-lived clients instead of staying idle.
+            ("grpc.max_connection_age_ms", 300_000),
+            ("grpc.max_connection_age_grace_ms", 30_000),
+        ]
+    )
     ai_pb2_grpc.add_AiServiceServicer_to_server(AiService(), server)
 
     health_servicer = health.aio.HealthServicer()
