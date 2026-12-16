@@ -49,6 +49,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # ---- runtime: slim, nonroot, no uv / protoc / compilers ---------------------
 FROM ${PYTHON_IMAGE} AS runtime
+# Pull in Debian security fixes published after the (digest-pinned) base image was built, so the
+# image does not ship known-fixed vulnerabilities. Trade-off: the result depends on build date.
+# hadolint ignore=DL3005
+RUN apt-get update \
+ && apt-get -y --no-install-recommends upgrade \
+ && apt-get clean \
+ && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin app
 ENV PATH=/app/.venv/bin:$PATH \
