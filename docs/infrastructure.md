@@ -87,6 +87,26 @@ BASE_DOMAIN=example.com infra/scripts/deploy.sh api registry.example.com/kit/kit
 
 `deploy.sh` refuses a mutable tag: you deploy a digest, so what runs is exactly what was scanned and signed. Per-stack variables: `API_IMAGE`, `WEB_IMAGE`, `AI_IMAGE`, `API_POSTGRES_PASSWORD_SECRET`, `AI_POSTGRES_PASSWORD_SECRET` (set by `sync-secrets.sh`), `BASE_DOMAIN`.
 
+### Hosts without public DNS (private CA)
+
+For a lab or an internal network where Let's Encrypt cannot validate, create a private CA and a wildcard certificate:
+
+```bash
+infra/scripts/make-internal-ca.sh      # writes infra/tls/{ca.pem,cert.pem,key.pem} (gitignored)
+infra/scripts/up.sh traefik            # up.sh adds the internal-tls overlay when infra/tls/ca.pem exists
+infra/scripts/up.sh runners            # runners then trust the CA too
+```
+
+Then make every Docker daemon that pulls or pushes trust the registry's CA: copy `ca.pem` to `/etc/docker/certs.d/registry.<BASE_DOMAIN>/ca.crt` on each node (no restart needed). For BuildKit, which runs in its own container, set the repository variable `BUILDKITD_CONFIG` (see `_deploy.yml`). Names like `app.<ip-with-dashes>.sslip.io` resolve to that IP without any DNS setup. Swarm secrets are immutable: to rotate the certificate, rename `tls_cert` and `tls_key` in the overlay.
+
+### More than one node
+
+- **Ports** between all nodes: `2377/tcp` (managers), `7946/tcp+udp`, `4789/udp` (overlay VXLAN). Open them before joining.
+- **Placement is enforced:** app stacks carry `node.labels.ci != true`, so build runners never host app replicas; databases carry `node.labels.data == true`; Traefik runs on `ingress=true` nodes.
+- **Runners can live on any host.** The deploy workflow reaches the manager over SSH (`DOCKER_HOST=ssh://`). Give that key access only to Docker: in the manager's `authorized_keys` use `restrict,command="docker system dial-stdio" ssh-ed25519 ...`. Store `SWARM_SSH_HOST`, `SWARM_SSH_KEY` and `SWARM_KNOWN_HOSTS` in Infisical under `/ci`. Without `SWARM_SSH_HOST` the runner uses its local Docker socket.
+- **The registry must be reachable and trusted by every node**, not only the manager: a `localhost` registry only works on one node.
+- On virtual NICs (cloud VMs, nested containers) VXLAN can fail silently because of checksum offload (`nstat` shows `UdpInCsumErrors` rising on the receiver). The usual fix is `ethtool -K <nic> tx off` on the sending side.
+
 ## Scaling each app separately
 
 Each app is its own stack, so each scales on its own:
@@ -107,14 +127,15 @@ Defaults are 2 replicas (`API_REPLICAS`, `WEB_REPLICAS`, `AI_REPLICAS`), with ro
 
 Rolling updates start the new replica first (`start-first`), wait for its healthcheck, then stop the old one; Traefik re-reads Swarm every 2 seconds (`refreshSeconds`, default 15) and health-checks each backend. Measured on a single-node Swarm with about 30 requests per second against the API and the web app (real stack, `https://` through Traefik):
 
-| Scenario                                                 | Requests | Failed |
-| -------------------------------------------------------- | -------- | ------ |
-| API rolling update (2 replicas, 43 s)                    | 1,887    | 0      |
-| AI service forced rolling restart (2 replicas)           | 1,464    | 0      |
-| Web forced rolling restart (2 replicas)                  | 1,433    | 0      |
-| Release whose healthcheck fails, then auto-rollback      | 3,112    | 0      |
-| Scale API and AI from 2 to 4 replicas and back           | 400      | 0      |
-| `docker kill` on one API replica (a crash, not a deploy) | 1,424    | 2      |
+| Scenario                                                                 | Requests | Failed |
+| ------------------------------------------------------------------------ | -------- | ------ |
+| API rolling update (2 replicas, 43 s)                                    | 1,887    | 0      |
+| AI service forced rolling restart (2 replicas)                           | 1,464    | 0      |
+| Web forced rolling restart (2 replicas)                                  | 1,433    | 0      |
+| Release whose healthcheck fails, then auto-rollback                      | 3,112    | 0      |
+| Scale API and AI from 2 to 4 replicas and back                           | 400      | 0      |
+| Real tag release (`api-v1.0.1`) through the pipeline, 25 minutes of load | 25,558   | 0      |
+| `docker kill` on one API replica (a crash, not a deploy)                 | 1,424    | 2      |
 
 Limits worth knowing:
 
@@ -122,7 +143,7 @@ Limits worth knowing:
 - **The healthcheck cannot see routing.** A release that is healthy but listens on a different port than the Traefik label (`loadbalancer.server.port`) passes Swarm's check and then serves 502/503 to everyone; a rollback does not trigger. Keep `PORT` and the label in step, and add a post-deploy smoke test (`curl https://api.<domain>/readyz`) to your release process.
 - **Long streams are cut** when their replica is replaced; clients should retry.
 - **Databases are not rolled.** Valkey and Postgres run one replica with `stop-first`; an app release does not touch them. Use backwards-compatible (expand/contract) migrations so old and new replicas can run side by side.
-- Tested on one node. Multi-node behaviour (placement, overlay networking across hosts) is not tested.
+- The numbers above are from one node serving traffic. Overlay networking across hosts is not verified (see below).
 
 ## CI/CD
 
@@ -143,7 +164,7 @@ git tag api-v1.2.3 && git push origin api-v1.2.3     # also web-v..., ai-v...
 | `deploy-api.yml`, `deploy-web.yml`, `deploy-ai.yml` | tag `<app>-v*`, or manual | validates the tag, then staging and production                                   |
 | `_deploy.yml`                                       | called by the above       | build, push to Harbor as `:<version>` and `:<sha>`, scan, sign, deploy by digest |
 
-Releasing one app never touches the others. Images carry both the version and the commit; the deploy itself uses the immutable digest. **Rollback or redeploy:** Actions > the app's workflow > Run workflow, choose an existing tag under "Use workflow from" and the environment. Run from a branch and it refuses.
+Images are signed with cosign (key from Infisical) **without** a transparency log: cosign's default would publish your private image names to the public Rekor log permanently. Verify with `cosign verify --key cosign.pub --insecure-ignore-tlog <registry>/kit/kit-api@sha256:...`. Releasing one app never touches the others. Images carry both the version and the commit; the deploy itself uses the immutable digest. **Rollback or redeploy:** Actions > the app's workflow > Run workflow, choose an existing tag under "Use workflow from" and the environment. Run from a branch and it refuses.
 
 Pull requests run on GitHub-hosted runners only; the self-hosted runners never execute PR code.
 
@@ -158,7 +179,7 @@ Setup checklist: create Infisical environments `staging` and `prod` with folders
 
 ### Self-hosted runners
 
-`infra/runners/stack.yaml` runs ephemeral runners (one job per container) in two groups: `kit-ci` for builds on nodes labelled `ci=true`, and `kit-deploy-<environment>` on a manager, which is the runner that can reach the Swarm. Use one Swarm per environment and set `DEPLOY_LABELS` (`kit-deploy-staging` or `kit-deploy-production`, comma-separated if one lab Swarm serves both) when deploying its runner stack. `RUNNER_CI_REPLICAS` sets build capacity (default 2).
+`infra/runners/stack.yaml` runs ephemeral runners (one job per container) in two groups: `kit-ci` for builds on nodes labelled `ci=true`, and `kit-deploy-<environment>` on a manager, which is the runner that can reach the Swarm. Use one Swarm per environment and set `DEPLOY_LABELS` (`kit-deploy-staging` or `kit-deploy-production`, comma-separated if one lab Swarm serves both) when deploying its runner stack. `RUNNER_CI_REPLICAS` sets build capacity (default 2). Runners are ephemeral and re-register after every job, so `RUNNER_TOKEN` (valid one hour) is for quick tests only: when it expires the runners crash-loop and queued jobs wait forever. Use a fine-grained `RUNNER_ACCESS_TOKEN` for anything longer.
 
 > **Security.** Both runner groups mount the Docker socket, which is root-equivalent on the host. Use this only for a **private** repository whose workflows you trust, never for public repositories or forks. Keep build runners on dedicated nodes, and keep the access token (`RUNNER_ACCESS_TOKEN`, a fine-grained token limited to this one repository) out of Infisical-bootstrap logs.
 
@@ -168,6 +189,17 @@ Setup checklist: create Infisical environments `staging` and `prod` with folders
 
 ## Verified and not verified
 
-Verified: all files render; the three app stacks were deployed on a real single-node Swarm and exercised (routing, redirect, readiness, streaming, rolling updates, rollback, scaling, gRPC balancing; see Zero-downtime deploys); the local stack starts healthy; Postgres has the `vector` extension and nearest-neighbour search works; each app's Valkey and Postgres are isolated; Mailpit receives mail over SMTP; a trace sent over OTLP is found in Tempo through Grafana; workflows pass `actionlint`; the scripts behave as described (tested against a stubbed Docker).
+Verified on a real Swarm (single manager node, a second docker-in-docker node for runners):
 
-Not verified, because they need real infrastructure: multi-node Swarm, Let's Encrypt issuance (the test host has no public domain), the Harbor installer and its attachment to `kit-platform`, the Keycloak and Infisical stacks starting, the self-hosted runners registering, and the OIDC login to Infisical from a real workflow run. Treat the first deployment as the test, starting with `traefik` and `infisical` on a staging Swarm.
+- All files render and `pnpm infra:check` passes; workflows pass `actionlint`; CI runs `pnpm check` on GitHub-hosted runners.
+- Traefik with a private-CA wildcard certificate; HTTP redirects to HTTPS; Harbor behind Traefik with push over verified TLS; Infisical bootstrapped through its API.
+- A tag release for each app (`api-v1.0.0`, `web-v1.0.0`, `ai-v1.0.1`, `api-v1.0.1`) runs the whole pipeline: GitHub OIDC to Infisical, build, push to Harbor, Trivy scan, cosign signing, deploy to staging then production over SSH from a runner on a different node. The signature verifies with the public key.
+- The Trivy gate really blocks: `ai-v1.0.0` failed on 18 fixable HIGH findings and passed after the runtime image applied security updates.
+- Routing, readiness, streaming, rolling updates, automatic rollback, live scaling, per-replica gRPC balancing (see Zero-downtime deploys).
+- The restricted SSH key works for `docker` over SSH; Keycloak, Infisical and the observability stack ran healthy as Compose projects and a trace was found in Tempo.
+
+Not verified:
+
+- **Cross-node overlay traffic.** On the test host a docker-in-docker worker joined the Swarm and its tasks scheduled correctly, but the manager could not reach tasks on it (VXLAN replies were lost; one real cause, a UDP checksum problem, was found and mitigated, the rest was not isolated). Repeat on two real machines or VMs before relying on multi-node.
+- The production approval gate (GitHub's free plan does not offer required reviewers for private repositories), Let's Encrypt issuance, Keycloak and observability on Swarm (not Compose), and Harbor's built-in scanner.
+- The 5-minute gRPC connection recycling (tested with 15 seconds).

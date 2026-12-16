@@ -101,7 +101,12 @@ jobs:
 
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign
-        run: cosign sign --yes --key env://COSIGN_PRIVATE_KEY "${{ vars.REGISTRY }}/kit/${{ inputs.image }}@${{ steps.push.outputs.digest }}"
+        # An empty signing config means no transparency log: by default cosign publishes the image
+        # reference to the PUBLIC Rekor log, which is permanent and leaks private registry names.
+        run: |
+          cosign signing-config create --out "$RUNNER_TEMP/no-tlog.json"
+          cosign sign --yes --key env://COSIGN_PRIVATE_KEY --signing-config "$RUNNER_TEMP/no-tlog.json" \
+            "${{ vars.REGISTRY }}/kit/${{ inputs.image }}@${{ steps.push.outputs.digest }}"
 
       - id: ref
         run: echo "ref=${{ vars.REGISTRY }}/kit/${{ inputs.image }}@${{ steps.push.outputs.digest }}" >> "$GITHUB_OUTPUT"
