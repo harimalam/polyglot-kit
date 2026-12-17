@@ -147,3 +147,44 @@ test("empty top-level volumes/secrets keys are pruned, populated ones kept", () 
 		"networks:\n  default:\n",
 	);
 });
+
+test("text edits trim a shared value, and a feature goes once all its options are removed", () => {
+	const root = mkdtempSync(join(tmpdir(), "kit-edits-"));
+	writeFileSync(join(root, "env.txt"), "ORIGINS=a://x,b://y,c://z\n");
+	const set: Feature[] = [
+		{
+			id: "shell",
+			title: "Shell",
+			description: "",
+			paths: [],
+			removedWithAll: ["a", "b"],
+		},
+		{
+			id: "a",
+			title: "A",
+			description: "",
+			paths: [],
+			edits: [{ file: "env.txt", from: "a://x,", to: "" }],
+		},
+		{
+			id: "b",
+			title: "B",
+			description: "",
+			paths: [],
+			edits: [{ file: "env.txt", from: "b://y,", to: "" }],
+		},
+	];
+	assert.deepEqual(plan(root, set, ["a"]).removed, ["a"]);
+	assert.deepEqual(plan(root, set, ["a", "b"]).removed.sort(), [
+		"a",
+		"b",
+		"shell",
+	]);
+	apply(root, set, ["a"]);
+	assert.equal(
+		readFileSync(join(root, "env.txt"), "utf8"),
+		"ORIGINS=b://y,c://z\n",
+	);
+	apply(root, set, ["b"]); // a missing needle is skipped, not an error
+	assert.equal(readFileSync(join(root, "env.txt"), "utf8"), "ORIGINS=c://z\n");
+});

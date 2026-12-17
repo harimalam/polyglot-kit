@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { GenerateDemo } from "./generate-demo"; // kit:ai
 import { API_URL } from "./lib/api";
+import { detectShell } from "./lib/shell";
 
 /** Calls the BFF's liveness endpoint so you can see the desktop app reaches the API (CORS included). */
 function ApiStatus() {
@@ -31,6 +32,7 @@ export function App() {
 	return (
 		<main>
 			<h1>Kit Desktop</h1>
+			<p>Shell: {detectShell()}</p>
 			<ApiStatus />
 			<GenerateDemo /> {/* kit:ai */}
 		</main>

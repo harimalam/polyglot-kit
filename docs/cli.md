@@ -19,6 +19,9 @@ Flags: `--yes` applies instead of previewing, `--force` allows a dirty git tree,
 | ---------- | ---------------------------------------------------------- |
 | `ai`       | Python gRPC service, `packages/proto`, the API's AI module |
 | `mobile`   | `apps/mobile` (Expo)                                       |
+| `desktop`  | `apps/desktop`: removing it removes both shells below      |
+| `tauri`    | Tauri shell (Rust), its CI job and release workflow        |
+| `electron` | Electron shell, its CI job and release workflow            |
 | `database` | Postgres + Drizzle module, migrations, dev Postgres        |
 | `cache`    | Valkey module and dev Valkey                               |
 | `mail`     | SMTP / Resend module and Mailpit                           |
@@ -40,7 +43,7 @@ Then it runs `pnpm install` and `pnpm lint:fix`, and `doctor` verifies the resul
 
 - **Removal only.** The CLI cannot add a feature back, because the source is gone. Decide up front, or restore it from git history.
 - Prose in the docs is not rewritten: lines that name a removed script or file are removed, but paragraphs that still mention the AI service or mobile app are yours to edit.
-- CI generates four combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`.
+- CI generates seven combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`, no `desktop`, Electron only, Tauri only. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
 - The working tree must be clean (or pass `--force`), so each removal is one reviewable diff.
 - `pnpm test:kit` unit-tests the engine. `tools/kit/matrix.sh <features...>` generates a project without those features in a temp copy and runs `pnpm check` and `pnpm infra:check` on it; run it after tagging new code.
 

@@ -6,18 +6,18 @@ One working feature ships as a reference: **generate** (one-shot and streaming).
 
 ## What's inside
 
-| Path                  | What                                               | Runs on                                                      |
-| --------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
-| `apps/web`            | Next.js (App Router)                               | http://localhost:3000 (demo at `/demo`)                      |
-| `apps/mobile`         | Expo + Expo Router (iOS, Android, web)             | Expo dev server (demo in the **AI** tab) <!-- kit:mobile --> |
-| `apps/desktop`        | Tauri 2 + Vite + React (macOS, Windows, Linux)     | Tauri window (`pnpm dev:desktop`) <!-- kit:desktop -->       |
-| `apps/api`            | NestJS 12 BFF on the Node adapter                  | http://localhost:3001                                        |
-| `services/ai-grpc`    | FastAPI + gRPC AI service (placeholder echo model) | HTTP `:8000`, gRPC `:50051`                                  |
-| `packages/contracts`  | Zod schemas shared by clients and the BFF          | —                                                            |
-| `packages/proto`      | `.proto` files, the source of truth for gRPC       | —                                                            |
-| `packages/api-client` | Typed BFF client (unary + streaming)               | —                                                            |
-| `packages/features`   | Platform-agnostic React hooks                      | —                                                            |
-| `packages/tokens`     | Design tokens (colors, spacing, …)                 | —                                                            |
+| Path                  | What                                                                | Runs on                                                      |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `apps/web`            | Next.js (App Router)                                                | http://localhost:3000 (demo at `/demo`)                      |
+| `apps/mobile`         | Expo + Expo Router (iOS, Android, web)                              | Expo dev server (demo in the **AI** tab) <!-- kit:mobile --> |
+| `apps/desktop`        | Vite + React in a Tauri 2 or Electron shell (macOS, Windows, Linux) | Desktop window (commands below) <!-- kit:desktop -->         |
+| `apps/api`            | NestJS 12 BFF on the Node adapter                                   | http://localhost:3001                                        |
+| `services/ai-grpc`    | FastAPI + gRPC AI service (placeholder echo model)                  | HTTP `:8000`, gRPC `:50051`                                  |
+| `packages/contracts`  | Zod schemas shared by clients and the BFF                           | —                                                            |
+| `packages/proto`      | `.proto` files, the source of truth for gRPC                        | —                                                            |
+| `packages/api-client` | Typed BFF client (unary + streaming)                                | —                                                            |
+| `packages/features`   | Platform-agnostic React hooks                                       | —                                                            |
+| `packages/tokens`     | Design tokens (colors, spacing, …)                                  | —                                                            |
 
 Tooling: pnpm workspaces + Turborepo, Biome (JS/TS), Ruff + pytest (Python), buf (proto), uv, mise.
 
@@ -40,7 +40,8 @@ For mobile, run `pnpm dev:mobile` in a second terminal. <!-- kit:mobile -->
 | Command                       | What it does                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
 | `pnpm dev`                    | Web, API, AI service and the contracts watcher (not mobile)                           |
-| `pnpm dev:desktop`            | Tauri desktop window with hot reload <!-- kit:desktop -->                             |
+| `pnpm dev:tauri`              | Tauri desktop window with hot reload <!-- kit:tauri -->                               |
+| `pnpm dev:electron`           | Electron desktop window with hot reload <!-- kit:electron -->                         |
 | `pnpm dev:mobile`             | Expo dev server <!-- kit:mobile -->                                                   |
 | `pnpm check`                  | Everything CI should run: lint, docs check, typecheck, tests, Python lint, proto lint |
 | `pnpm lint` / `pnpm lint:fix` | Biome across all JS/TS/JSON/CSS                                                       |
@@ -64,7 +65,7 @@ For mobile, run `pnpm dev:mobile` in a second terminal. <!-- kit:mobile -->
 - [API modules](docs/api-modules.md): config, database, cache, mail, storage and auth: how each works, how to turn it on and how to remove it.
 - [Hackathon quick start](docs/hackathon.md): from a bare VM to a deployed app in about 15 minutes (the lite tier).
 - [The kit CLI](docs/cli.md): choose what to keep (`pnpm kit init`), remove a feature later, and how features are tagged in the source.
-- [Desktop app](docs/desktop.md): Tauri shell for macOS, Windows and Linux, how to develop, release and sign it. <!-- kit:desktop -->
+- [Desktop app](docs/desktop.md): Tauri or Electron shell for macOS, Windows and Linux: which to pick, how to develop, release and sign. <!-- kit:desktop -->
 - [Security](docs/security.md): threat model, what is and is not covered, secret rotation and what to do after a leak.
 - [Infrastructure](docs/infrastructure.md): local dependencies, self-hosted Swarm platform (Traefik, Infisical, Keycloak, Harbor, observability), per-app scaling and the CI/CD pipeline.
 - [AGENTS.md](AGENTS.md): rules for AI coding agents working in this repo.

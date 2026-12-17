@@ -4,6 +4,7 @@ packages:
   - "services/*"
 
 allowBuilds:
+  electron-winstaller: false
   esbuild: false
   protobufjs: false
 

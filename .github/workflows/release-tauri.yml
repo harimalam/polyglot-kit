@@ -1,4 +1,4 @@
-# Desktop releases: git tag desktop-v1.2.3 (or desktop-v1.2.3-rc.1) builds installers for
+# Tauri desktop releases: git tag tauri-v1.2.3 (or tauri-v1.2.3-rc.1) builds installers for
 #   macOS (Apple silicon and Intel), Windows x64 and Linux x64 (.deb, .AppImage, .rpm),
 # on GitHub-hosted runners only, and attaches them to a DRAFT GitHub Release for you to review and publish.
 # Signing is optional. Without the secrets below the installers are unsigned (macOS Gatekeeper and
@@ -6,15 +6,15 @@
 #   macOS:   APPLE_CERTIFICATE (base64 .p12), APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
 #            APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID   (notarization needs all six)
 # Repository variable VITE_API_URL: the API the packaged app talks to (public; baked into the bundle).
-name: Release desktop
+name: Release desktop (Tauri)
 
 on:
   push:
-    tags: ["desktop-v*"]
+    tags: ["tauri-v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing desktop-v* tag to (re)build
+        description: Existing tauri-v* tag to (re)build
         required: true
 
 permissions:
@@ -75,8 +75,8 @@ jobs:
       - name: Set the app version from the tag
         shell: bash
         run: |
-          version="${TAG#desktop-v}"
-          [ "$version" != "$TAG" ] || { echo "tag must look like desktop-v1.2.3" >&2; exit 1; }
+          version="${TAG#tauri-v}"
+          [ "$version" != "$TAG" ] || { echo "tag must look like tauri-v1.2.3" >&2; exit 1; }
           node -e '
             const fs = require("fs");
             const file = "apps/desktop/src-tauri/tauri.conf.json";
@@ -108,7 +108,7 @@ jobs:
         with:
           projectPath: apps/desktop
           tagName: ${{ env.TAG }}
-          releaseName: Kit Desktop ${{ env.TAG }}
+          releaseName: Kit Desktop (Tauri) ${{ env.TAG }}
           releaseDraft: true
           prerelease: ${{ contains(env.TAG, '-rc') }}
           args: ${{ matrix.args }}

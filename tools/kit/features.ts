@@ -137,21 +137,11 @@ export const features: Feature[] = [
 		id: "desktop",
 		title: "Desktop app",
 		description:
-			"Tauri app for macOS, Windows and Linux (64-bit), released by desktop-v* tags",
-		paths: [
-			"apps/desktop",
-			".github/workflows/release-desktop.yml",
-			"docs/desktop.md",
-		],
+			"Desktop app for macOS, Windows and Linux (64-bit): one Vite + React frontend with a Tauri shell, an Electron shell, or both. Remove `tauri` or `electron` to pick one; removing both removes this too",
+		paths: ["apps/desktop", "docs/desktop.md"],
+		implies: ["tauri", "electron"],
+		removedWithAll: ["tauri", "electron"],
 		json: [
-			{ file: "package.json", delete: ["scripts", "dev:desktop"] },
-			{ file: "package.json", delete: ["scripts", "lint:rust"] },
-			{
-				file: "package.json",
-				replace: ["scripts", "check"],
-				from: " && pnpm lint:rust",
-				to: "",
-			},
 			{
 				file: "package.json",
 				replace: ["scripts", "dev"],
@@ -162,6 +152,94 @@ export const features: Feature[] = [
 				file: "turbo.json",
 				drop: ["globalPassThroughEnv"],
 				values: ["VITE_API_URL"],
+			},
+		],
+	},
+	{
+		id: "tauri",
+		title: "Desktop shell: Tauri",
+		description:
+			"Tauri 2 (Rust) shell, small installers and the system webview; released by tauri-v* tags",
+		paths: ["apps/desktop/src-tauri", ".github/workflows/release-tauri.yml"],
+		edits: [
+			{
+				file: "apps/api/stack.yaml",
+				from: "tauri://localhost,http://tauri.localhost,",
+				to: "",
+			},
+			{
+				file: ".env.example",
+				from: "tauri://localhost,http://tauri.localhost,",
+				to: "",
+			},
+		],
+		json: [
+			{ file: "package.json", delete: ["scripts", "dev:tauri"] },
+			{ file: "package.json", delete: ["scripts", "lint:rust"] },
+			{
+				file: "package.json",
+				replace: ["scripts", "check"],
+				from: " && pnpm lint:rust",
+				to: "",
+			},
+			{ file: "apps/desktop/package.json", delete: ["scripts", "tauri"] },
+			{
+				file: "apps/desktop/package.json",
+				delete: ["devDependencies", "@tauri-apps/cli"],
+			},
+		],
+	},
+	{
+		id: "electron",
+		title: "Desktop shell: Electron",
+		description:
+			"Electron shell (Chromium + Node), one identical webview on every OS; released by electron-v* tags",
+		paths: [
+			"apps/desktop/electron",
+			"apps/desktop/electron-builder.yml",
+			"apps/desktop/vite.electron.config.ts",
+			".github/workflows/release-electron.yml",
+		],
+		edits: [
+			{
+				file: "apps/api/stack.yaml",
+				from: ",app://bundle",
+				to: "",
+			},
+			{ file: ".env.example", from: ",app://bundle", to: "" },
+		],
+		json: [
+			{ file: "package.json", delete: ["scripts", "dev:electron"] },
+			{ file: "apps/desktop/package.json", delete: ["main"] },
+			{
+				file: "apps/desktop/package.json",
+				delete: ["scripts", "build:electron"],
+			},
+			{
+				file: "apps/desktop/package.json",
+				delete: ["scripts", "electron:dev"],
+			},
+			{
+				file: "apps/desktop/package.json",
+				delete: ["scripts", "electron:pack"],
+			},
+			{
+				file: "apps/desktop/package.json",
+				replace: ["scripts", "typecheck"],
+				from: " && tsc --noEmit -p electron",
+				to: "",
+			},
+			{
+				file: "apps/desktop/package.json",
+				delete: ["devDependencies", "electron"],
+			},
+			{
+				file: "apps/desktop/package.json",
+				delete: ["devDependencies", "electron-builder"],
+			},
+			{
+				file: "apps/desktop/package.json",
+				delete: ["devDependencies", "@types/node"],
 			},
 		],
 	},

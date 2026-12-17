@@ -48,6 +48,8 @@ jobs:
           - { name: no ai, remove: "ai" }
           - { name: no mobile, remove: "mobile" }
           - { name: no desktop, remove: "desktop" }
+          - { name: Electron only, remove: "tauri" }
+          - { name: Tauri only, remove: "electron" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -78,10 +80,10 @@ jobs:
       - name: Audit production dependencies (high and critical)
         run: pnpm audit --audit-level high --prod
 
-  # kit:begin desktop
+  # kit:begin tauri
   # The Rust shell: formatting, lints and a full compile (needs the Linux WebKit libraries).
-  desktop:
-    name: desktop (clippy and build)
+  tauri:
+    name: tauri (clippy and build)
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -107,4 +109,31 @@ jobs:
         working-directory: apps/desktop/src-tauri
       - run: cargo clippy --all-targets -- -D warnings
         working-directory: apps/desktop/src-tauri
-  # kit:end desktop
+  # kit:end tauri
+
+  # kit:begin electron
+  # The Electron shell: bundle, package for Linux, then start the packaged app under a virtual display
+  # and require that it loads the renderer from app://bundle.
+  electron:
+    name: electron (package and smoke test)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          install_args: node pnpm
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0 libnss3 libasound2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=desktop
+      - run: pnpm --filter desktop build:electron
+      - run: pnpm exec electron-builder --linux --dir
+        working-directory: apps/desktop
+      - name: Smoke test the packaged app
+        run: KIT_SMOKE=1 xvfb-run -a release/linux-unpacked/desktop --no-sandbox
+        working-directory: apps/desktop
+  # kit:end electron

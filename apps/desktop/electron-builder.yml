@@ -1,0 +1,30 @@
+# Packages the Electron app. Everything the renderer needs is already bundled into dist/, so the
+# installers contain only dist/, dist-electron/ and Electron itself.
+appId: dev.kit.desktop
+productName: Kit Desktop
+directories:
+  output: release
+files:
+  - dist/**
+  - dist-electron/**
+  - package.json
+artifactName: kit-desktop-${version}-${os}-${arch}.${ext}
+npmRebuild: false
+icon: app-icon.png # 1024x1024 source; the same one `tauri icon` expands
+mac:
+  category: public.app-category.developer-tools
+  target: [dmg, zip]
+  hardenedRuntime: true
+  notarize: false # the release workflow turns this on when the Apple secrets exist
+win:
+  target: [nsis]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+linux:
+  target: [deb, AppImage]
+  category: Development
+  executableName: kit-desktop
+  maintainer: Kit Desktop <desktop@example.com> # replace before you publish a .deb
+deb:
+  packageName: kit-desktop

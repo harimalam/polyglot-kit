@@ -190,6 +190,16 @@ export interface Feature {
 	json?: JsonOp[];
 	/** Other features that cannot exist without this one: removed with it. */
 	implies?: string[];
+	/** Removed automatically once every one of these features is removed (a shell with no shells left). */
+	removedWithAll?: string[];
+	/** Exact text substitutions in non-JSON files (a value shared by several features). Skipped if absent. */
+	edits?: TextEdit[];
+}
+
+export interface TextEdit {
+	file: string;
+	from: string;
+	to: string;
 }
 
 function getPath(
@@ -225,6 +235,20 @@ export function plan(root: string, features: Feature[], ids: string[]): Plan {
 		for (const dep of feature.implies ?? []) visit(dep);
 	};
 	ids.forEach(visit);
+	for (let grew = true; grew; ) {
+		grew = false;
+		for (const feature of features) {
+			const needs = feature.removedWithAll;
+			if (
+				!removed.has(feature.id) &&
+				needs?.length &&
+				needs.every((id) => removed.has(id))
+			) {
+				visit(feature.id);
+				grew = true;
+			}
+		}
+	}
 	const chosen = [...removed].map((id) => byId.get(id) as Feature);
 	const markerFiles: string[] = [];
 	for (const file of textFiles(root)) {
@@ -284,6 +308,13 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 			}
 		}
 		writeFileSync(file, `${JSON.stringify(data, null, "\t")}\n`);
+	}
+	for (const edit of chosen.flatMap((f) => f.edits ?? [])) {
+		const file = join(root, edit.file);
+		if (!existsSync(file)) continue;
+		const text = readFileSync(file, "utf8");
+		if (text.includes(edit.from))
+			writeFileSync(file, text.replaceAll(edit.from, edit.to));
 	}
 	for (const file of textFiles(root)) {
 		const original = readFileSync(file, "utf8");
