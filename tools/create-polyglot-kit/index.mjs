@@ -17,7 +17,7 @@ import { basename, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
-const DEFAULT_REPO = "harimalam/polyglot-ai-kit";
+const DEFAULT_REPO = "harimalam/polyglot-kit";
 const PRESETS = ["minimal", "hackathon", "solo", "enterprise"];
 
 const HELP = `create-polyglot-kit [directory] [options]
