@@ -153,10 +153,10 @@ Each app is versioned and released on its own with a **git tag**:
 git tag api-v1.2.3 && git push origin api-v1.2.3     # also web-v..., ai-v...
 ```
 
-| Tag                            | Result                                                    |
-| ------------------------------ | --------------------------------------------------------- |
-| `api-v1.2.3`                   | build, then staging, then production (waits for approval) |
-| `api-v1.3.0-rc.1` (prerelease) | build, then staging only                                  |
+| Tag                            | Result                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `api-v1.2.3`                   | build, then staging, then production (waits for approval; api and ai promote the staging image, web rebuilds) |
+| `api-v1.3.0-rc.1` (prerelease) | build, then staging only                                                                                      |
 
 | Workflow                                            | Trigger                   | Does                                                                             |
 | --------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
@@ -186,6 +186,8 @@ Setup checklist: create Infisical environments `staging` and `prod` with folders
 ## Validating changes
 
 `pnpm infra:check` renders every compose and stack file offline and fails if an image is not pinned by digest. `pnpm docs:check` verifies that every variable these files use is documented here.
+
+**Why web rebuilds for production:** Next.js bakes `NEXT_PUBLIC_API_URL` into the bundle at build time, so a staging image would call the staging API. `api` and `ai` have no build-time environment, so production deploys the very image staging built, scanned and signed for the same commit (found by its `:<sha>` tag). This skips the second build and means production runs exactly what staging tested. Promoting a commit that was never released to staging fails with a clear error.
 
 ## Verified and not verified
 

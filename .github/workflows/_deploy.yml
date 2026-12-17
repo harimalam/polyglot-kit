@@ -32,6 +32,12 @@ on:
           required: true,
           description: "semver without the app prefix, e.g. 1.2.3",
         }
+      promote:
+        {
+          type: boolean,
+          default: false,
+          description: "Deploy the image already built, scanned and signed for this commit (no rebuild). Not for web: NEXT_PUBLIC_* is baked in at build time.",
+        }
 
 permissions:
   contents: read
@@ -39,6 +45,7 @@ permissions:
 
 jobs:
   build:
+    if: ${{ !inputs.promote }}
     runs-on: [self-hosted, kit-ci]
     timeout-minutes: 30
     outputs:
@@ -111,8 +118,40 @@ jobs:
       - id: ref
         run: echo "ref=${{ vars.REGISTRY }}/kit/${{ inputs.image }}@${{ steps.push.outputs.digest }}" >> "$GITHUB_OUTPUT"
 
+  promote:
+    # Production reuses the exact image that staging built, scanned and signed for this commit.
+    if: ${{ inputs.promote }}
+    runs-on: [self-hosted, kit-ci]
+    timeout-minutes: 10
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+    steps:
+      - name: Fetch CI secrets from Infisical
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          domain: ${{ vars.INFISICAL_DOMAIN }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
+          secret-path: /ci
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ vars.REGISTRY }}
+          username: ${{ env.HARBOR_USERNAME }}
+          password: ${{ env.HARBOR_PASSWORD }}
+      - id: ref
+        env:
+          IMAGE: ${{ vars.REGISTRY }}/kit/${{ inputs.image }}
+          SHA: ${{ github.sha }}
+        run: |
+          digest="$(docker buildx imagetools inspect "$IMAGE:$SHA" --format '{{.Manifest.Digest}}')" \
+            || { echo "::error::no image for commit $SHA: release it to staging first"; exit 1; }
+          echo "ref=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
+
   deploy:
-    needs: build
+    needs: [build, promote]
+    if: ${{ !cancelled() && !failure() }}
     # Production waits for the reviewers configured on the GitHub Environment.
     environment: ${{ inputs.environment }}
     # One deploy runner per Swarm, labelled kit-deploy-<environment> (see infra/runners/stack.yaml).
@@ -168,7 +207,7 @@ jobs:
         env:
           BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
           APP: ${{ inputs.app }}
-          IMAGE_REF: ${{ needs.build.outputs.ref }}
+          IMAGE_REF: ${{ needs.build.outputs.ref || needs.promote.outputs.ref }}
         run: |
           # The Infisical step above exported POSTGRES_PASSWORD; sync-secrets.sh turns it into a Swarm secret.
           if [ "$APP" != web ]; then

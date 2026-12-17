@@ -1,5 +1,5 @@
 # Release api by pushing a tag:  git tag api-v1.2.3 && git push origin api-v1.2.3
-#   api-vX.Y.Z        -> staging, then production (production waits for approval)
+#   api-vX.Y.Z        -> staging, then production (production waits for approval and reuses the staging image)
 #   api-vX.Y.Z-rc.N   -> staging only (any prerelease suffix)
 # Re-run for rollback/redeploy: Actions > Deploy api > Run workflow, choosing an existing tag in
 # "Use workflow from". Each app versions and releases independently.
@@ -62,4 +62,5 @@ jobs:
       image: kit-api
       environment: production
       version: ${{ needs.version.outputs.version }}
+      promote: true
     secrets: inherit
