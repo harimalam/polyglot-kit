@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Smoke-test one deployed app through the public edge (Traefik), the way a user reaches it.
+#   infra/scripts/smoke.sh <api|web|ai> <dev|staging|prod>
+# Environment: BASE_DOMAIN. Exits non-zero on the first failed check; CI then rolls the app back.
+set -euo pipefail
+
+app="${1:?usage: smoke.sh <api|web|ai> <dev|staging|prod>}"
+env="${2:?usage: smoke.sh <api|web|ai> <dev|staging|prod>}"
+: "${BASE_DOMAIN:?BASE_DOMAIN is required}"
+case "$env" in prod) suffix="" ;; dev|staging) suffix="-$env" ;; *) echo "unknown environment: $env" >&2; exit 1 ;; esac
+api="https://api${suffix}.${BASE_DOMAIN}"
+web="https://app${suffix}.${BASE_DOMAIN}"
+CA=(); [ -f infra/tls/ca.pem ] && CA=(--cacert infra/tls/ca.pem)
+
+# Retries cover the seconds between "stack converged" and the proxy picking up the new tasks.
+get() { curl -fsS "${CA[@]}" --max-time 10 --retry 20 --retry-delay 3 --retry-all-errors "$@"; }
+ok()  { echo "ok   $*"; }
+
+# A short burst proves the whole service is healthy, not just the one replica that answered first.
+burst() { local url="$1" n=40 bad=0 i; for i in $(seq 1 "$n"); do
+    code="$(curl -s "${CA[@]}" --max-time 10 -o /dev/null -w '%{http_code}' "$url" || true)"; [ "$code" = 200 ] || bad=$((bad+1)); done
+  [ "$bad" = 0 ] || { echo "FAIL $url: $bad of $n requests did not return 200" >&2; exit 1; }
+  ok "$n/$n requests 200: $url"; }
+
+case "$app" in
+  api)
+    get -o /dev/null "$api/healthz"; ok "$api/healthz"
+    get -o /dev/null "$api/readyz";  ok "$api/readyz"
+    burst "$api/healthz" ;;
+  ai)
+    # ai-grpc has no public port: exercise it through the BFF, which is its only client.
+    out="$(get -X POST -H 'content-type: application/json' -d '{"prompt":"smoke"}' "$api/ai/generate")"
+    case "$out" in *'"text"'*) ok "$api/ai/generate answered" ;; *) echo "FAIL unexpected answer: $out" >&2; exit 1 ;; esac ;;
+  web)
+    get -o /dev/null "$web/healthz"; ok "$web/healthz"
+    get -o /dev/null "$web/";        ok "$web/"
+    cfg="$(get "$web/runtime-config.js")"
+    case "$cfg" in *"$api"*) ok "runtime config points at $api" ;; *) echo "FAIL runtime config is wrong: $cfg" >&2; exit 1 ;; esac
+    burst "$web/healthz" ;;
+  *) echo "unknown app: $app" >&2; exit 1 ;;
+esac

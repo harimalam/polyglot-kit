@@ -1,23 +1,32 @@
-# Release api by pushing a tag:  git tag api-v1.2.3 && git push origin api-v1.2.3
-#   api-vX.Y.Z        -> staging, then production (production waits for approval and reuses the staging image)
-#   api-vX.Y.Z-rc.N   -> staging only (any prerelease suffix)
-# Re-run for rollback/redeploy: Actions > Deploy api > Run workflow, choosing an existing tag in
-# "Use workflow from". Each app versions and releases independently.
+# Release api (each app versions and releases independently). Environments come from the repository
+# variable ENVIRONMENTS (default "dev,staging,prod"): dev | dev,prod | dev,staging,prod.
+#   push to main                  -> build once, deploy to dev          (every merge, no tag)
+#   git tag api-v1.2.3-rc.1     -> promote that commit's image to staging   (any prerelease suffix)
+#   git tag api-v1.2.3          -> promote the same image to production
+# Staging and production never rebuild: they deploy the digest dev built, scanned and signed.
+# Redeploy or roll back: Actions > Deploy api > Run workflow, from the tag to (re)deploy.
 name: Deploy api
 
 on:
   push:
+    branches: [main]
     tags: ["api-v*"]
   workflow_dispatch:
     inputs:
       environment:
-        description: Target environment
+        description: Target environment (staging and production need a tag in "Use workflow from")
         type: choice
-        options: [staging, production]
-        default: staging
+        options: [dev, staging, production]
+        default: dev
+
+# Newest wins: while one deploy runs, GitHub keeps only the latest queued run per app.
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
 
 permissions:
   contents: read
+  checks: read
   id-token: write
 
 jobs:
@@ -25,42 +34,56 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
-      prerelease: ${{ steps.v.outputs.prerelease }}
+      target: ${{ steps.v.outputs.target }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: v
         env:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
-        run: |
-          [ "$REF_TYPE" = tag ] || { echo "::error::run this workflow from a tag (api-vX.Y.Z), not a branch"; exit 1; }
-          version="${REF_NAME#api-v}"
-          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
-            || { echo "::error::'$REF_NAME' is not api-vMAJOR.MINOR.PATCH[-prerelease]"; exit 1; }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          case "$version" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;; esac
+          EVENT: ${{ github.event_name }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: infra/scripts/release-info.sh api
+
+  dev:
+    needs: version
+    if: ${{ needs.version.outputs.target == 'dev' && contains(vars.ENVIRONMENTS || 'dev,staging,prod', 'dev') }}
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      app: api
+      dockerfile: apps/api/Dockerfile
+      image: kit-api
+      environment: dev
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
 
   staging:
     needs: version
-    if: ${{ github.event_name == 'push' || inputs.environment == 'staging' }}
+    if: ${{ needs.version.outputs.target == 'staging' && contains(vars.ENVIRONMENTS || 'dev,staging,prod', 'staging') }}
     uses: ./.github/workflows/_deploy.yml
     with:
       app: api
       dockerfile: apps/api/Dockerfile
       image: kit-api
       environment: staging
+      promote: true
       version: ${{ needs.version.outputs.version }}
     secrets: inherit
 
   production:
-    # Prereleases never reach production. A manual run can target production directly.
-    needs: [version, staging]
-    if: ${{ !cancelled() && !failure() && needs.version.outputs.prerelease == 'false' && (github.event_name == 'push' || inputs.environment == 'production') }}
+    needs: version
+    if: ${{ needs.version.outputs.target == 'production' && contains(vars.ENVIRONMENTS || 'dev,staging,prod', 'prod') }}
     uses: ./.github/workflows/_deploy.yml
     with:
       app: api
       dockerfile: apps/api/Dockerfile
       image: kit-api
       environment: production
-      version: ${{ needs.version.outputs.version }}
       promote: true
+      version: ${{ needs.version.outputs.version }}
     secrets: inherit

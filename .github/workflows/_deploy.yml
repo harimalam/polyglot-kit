@@ -1,4 +1,8 @@
-# Reusable pipeline: build -> scan -> push to Harbor (tagged <version> and <sha>) -> sign -> deploy by digest.
+# Reusable pipeline for one app in one environment (dev | staging | production).
+#   build (dev only): build -> push (<sha>) -> scan -> sign          promote (staging, production): reuse the <sha> image
+#   deploy: by digest -> smoke test through the edge -> automatic rollback if it fails
+# Staging marks the image <sha>-staged after its smoke test passes; production requires that mark
+# (when staging is one of the configured ENVIRONMENTS) and, if COSIGN_PUBLIC_KEY is set, a valid signature.
 # Called by deploy-api.yml, deploy-web.yml and deploy-ai.yml.
 #
 # Repository VARIABLES (Settings > Secrets and variables > Actions > Variables; none are secret):
@@ -6,9 +10,10 @@
 #   INFISICAL_IDENTITY_ID   machine identity using OIDC auth, bound to this repo and environment
 #   INFISICAL_PROJECT_SLUG
 #   REGISTRY                e.g. registry.example.com
-# Environment variable (per GitHub Environment): BASE_DOMAIN
+#   ENVIRONMENTS            optional; dev | dev,prod | dev,staging,prod (default: all three)
+# BASE_DOMAIN: repository variable, or per GitHub Environment to override it.
 #
-# Infisical holds: HARBOR_USERNAME / HARBOR_PASSWORD, COSIGN_PRIVATE_KEY / COSIGN_PASSWORD, and
+# Infisical holds: HARBOR_USERNAME / HARBOR_PASSWORD, COSIGN_PRIVATE_KEY / COSIGN_PASSWORD (+ optional COSIGN_PUBLIC_KEY), and
 # SWARM_SSH_HOST / SWARM_SSH_KEY / SWARM_KNOWN_HOSTS (optional, see the deploy job) at /ci,
 # and POSTGRES_PASSWORD at /api and /ai. No long-lived secret is stored in GitHub.
 name: _deploy
@@ -25,7 +30,11 @@ on:
           description: "kit-api | kit-web | kit-ai-grpc",
         }
       environment:
-        { type: string, required: true, description: "staging | production" }
+        {
+          type: string,
+          required: true,
+          description: "dev | staging | production (the GitHub Environment name)",
+        }
       version:
         {
           type: string,
@@ -42,6 +51,10 @@ on:
 permissions:
   contents: read
   id-token: write # GitHub OIDC token for Infisical
+
+env:
+  # dev | staging | prod: names the Infisical environment, the Swarm stack and the hostnames.
+  APP_ENV: ${{ inputs.environment == 'production' && 'prod' || inputs.environment }}
 
 jobs:
   build:
@@ -62,7 +75,7 @@ jobs:
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           domain: ${{ vars.INFISICAL_DOMAIN }}
           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
+          env-slug: ${{ env.APP_ENV }}
           secret-path: /ci
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -86,20 +99,20 @@ jobs:
           file: ${{ inputs.dockerfile }}
           push: true
           tags: |
-            ${{ vars.REGISTRY }}/kit/${{ inputs.image }}:${{ inputs.version }}
             ${{ vars.REGISTRY }}/kit/${{ inputs.image }}:${{ github.sha }}
+            ${{ vars.REGISTRY }}/kit/${{ inputs.image }}:${{ inputs.version }}
           cache-from: type=registry,ref=${{ vars.REGISTRY }}/kit/${{ inputs.image }}:buildcache
           cache-to: type=registry,ref=${{ vars.REGISTRY }}/kit/${{ inputs.image }}:buildcache,mode=max
           provenance: mode=max
           sbom: true
 
-      - name: Scan (fail on fixable HIGH/CRITICAL)
+      - name: Scan (fail on fixable HIGH/CRITICAL; dev only warns so a new CVE never freezes the team)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ vars.REGISTRY }}/kit/${{ inputs.image }}@${{ steps.push.outputs.digest }}
           severity: HIGH,CRITICAL
           ignore-unfixed: true
-          exit-code: "1"
+          exit-code: ${{ inputs.environment == 'dev' && '0' || '1' }}
         env:
           TRIVY_USERNAME: ${{ env.HARBOR_USERNAME }}
           TRIVY_PASSWORD: ${{ env.HARBOR_PASSWORD }}
@@ -131,21 +144,38 @@ jobs:
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           domain: ${{ vars.INFISICAL_DOMAIN }}
           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
+          env-slug: ${{ env.APP_ENV }}
           secret-path: /ci
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ vars.REGISTRY }}
           username: ${{ env.HARBOR_USERNAME }}
           password: ${{ env.HARBOR_PASSWORD }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - id: ref
         env:
           IMAGE: ${{ vars.REGISTRY }}/kit/${{ inputs.image }}
           SHA: ${{ github.sha }}
+          VERSION: ${{ inputs.version }}
+          ENVIRONMENTS: ${{ vars.ENVIRONMENTS || 'dev,staging,prod' }}
         run: |
           digest="$(docker buildx imagetools inspect "$IMAGE:$SHA" --format '{{.Manifest.Digest}}')" \
-            || { echo "::error::no image for commit $SHA: release it to staging first"; exit 1; }
-          echo "ref=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
+            || { echo "::error::no image for commit $SHA: merge it to main and let the dev deploy build it first"; exit 1; }
+          ref="$IMAGE@$digest"
+          # Production only takes what staging has already proven (when staging is in use).
+          if [ "$APP_ENV" = prod ] && case ",$ENVIRONMENTS," in *,staging,*) true ;; *) false ;; esac; then
+            staged="$(docker buildx imagetools inspect "$IMAGE:$SHA-staged" --format '{{.Manifest.Digest}}' 2>/dev/null || true)"
+            [ "$staged" = "$digest" ] \
+              || { echo "::error::this commit has not passed staging: tag ${{ inputs.app }}-v<version>-rc.N first"; exit 1; }
+          fi
+          # The signature must verify before anything is promoted (key optional in Infisical /ci).
+          if [ -n "${COSIGN_PUBLIC_KEY:-}" ]; then
+            cosign verify --key env://COSIGN_PUBLIC_KEY --insecure-ignore-tlog "$ref" >/dev/null
+            echo "signature verified"
+          fi
+          # Human-readable tag for this release (deploys still go by digest).
+          docker buildx imagetools create -t "$IMAGE:$VERSION" "$ref" >/dev/null
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: [build, promote]
@@ -171,7 +201,7 @@ jobs:
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           domain: ${{ vars.INFISICAL_DOMAIN }}
           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
+          env-slug: ${{ env.APP_ENV }}
           secret-path: /${{ inputs.app }}
 
       - name: Registry login (Swarm pulls with these credentials)
@@ -181,7 +211,7 @@ jobs:
           identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
           domain: ${{ vars.INFISICAL_DOMAIN }}
           project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: ${{ inputs.environment == 'production' && 'prod' || 'staging' }}
+          env-slug: ${{ env.APP_ENV }}
           secret-path: /ci
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -209,6 +239,23 @@ jobs:
         run: |
           # The Infisical step above exported POSTGRES_PASSWORD; sync-secrets.sh turns it into a Swarm secret.
           if [ "$APP" != web ]; then
-            eval "$(infra/scripts/sync-secrets.sh "$APP")"
+            eval "$(infra/scripts/sync-secrets.sh "$APP" "$APP_ENV")"
           fi
-          infra/scripts/deploy.sh "$APP" "$IMAGE_REF"
+          infra/scripts/deploy.sh "$APP" "$IMAGE_REF" "$APP_ENV"
+
+      - name: Smoke test
+        id: smoke
+        env:
+          BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
+        run: infra/scripts/smoke.sh "${{ inputs.app }}" "$APP_ENV"
+
+      - name: Roll back (smoke test failed)
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: infra/scripts/rollback.sh "${{ inputs.app }}" "$APP_ENV"
+
+      - name: Mark image as staged
+        # Production only accepts images that passed staging's smoke test.
+        if: inputs.environment == 'staging'
+        env:
+          IMAGE_REF: ${{ needs.build.outputs.ref || needs.promote.outputs.ref }}
+        run: docker buildx imagetools create -t "${{ vars.REGISTRY }}/kit/${{ inputs.image }}:${{ github.sha }}-staged" "$IMAGE_REF"

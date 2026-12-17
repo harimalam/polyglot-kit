@@ -1,6 +1,7 @@
 # Docker Swarm stack: Python AI service (gRPC + HTTP health) + its own Valkey and Postgres (pgvector).
 # gRPC is internal only: it is reached by the BFF over the kit-platform overlay network.
 # Required environment: AI_IMAGE, AI_POSTGRES_PASSWORD_SECRET   Optional: AI_REPLICAS
+# ENV_SUFFIX ("" for prod, "-dev" / "-staging") gives each environment its own gRPC alias on the shared network.
 services:
   ai-grpc:
     image: ${AI_IMAGE:?AI_IMAGE is required}
@@ -12,7 +13,7 @@ services:
     networks:
       default:
       platform:
-        aliases: [ai-grpc]
+        aliases: ["ai-grpc${ENV_SUFFIX:-}"]
     stop_grace_period: 30s
     deploy:
       placement:

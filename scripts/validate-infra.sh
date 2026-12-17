@@ -37,6 +37,20 @@ for pair in "apps/api/stack.yaml:$API_IMAGE" "apps/web/stack.yaml:$WEB_IMAGE" "s
     || { echo "error: $f does not render image $want" >&2; exit 1; }
 done
 
+# Environments must not collide on a shared Swarm: with ENV_SUFFIX set, every hostname, Traefik
+# router/service name and gRPC alias changes, and the prod render must not contain the suffix.
+for f in apps/api/stack.yaml apps/web/stack.yaml services/ai-grpc/stack.yaml; do
+  prod="$(ENV_SUFFIX= docker stack config -c "$f")"
+  dev="$(ENV_SUFFIX=-dev docker stack config -c "$f")"
+  echo "$prod" | grep -q -- '-dev' && { echo "error: $f prod render contains -dev" >&2; exit 1; }
+  [ "$prod" != "$dev" ] || { echo "error: $f ignores ENV_SUFFIX, so environments would collide" >&2; exit 1; }
+done
+ENV_SUFFIX=-dev docker stack config -c apps/api/stack.yaml | grep -q 'Host(`api-dev.example.test`)' \
+  || { echo "error: api stack does not use the environment hostname" >&2; exit 1; }
+ENV_SUFFIX=-dev docker stack config -c services/ai-grpc/stack.yaml | grep -q 'ai-grpc-dev' \
+  || { echo "error: ai stack does not use the environment alias" >&2; exit 1; }
+for s in infra/scripts/*.sh; do bash -n "$s"; done
+
 # Every image must be pinned by digest.
 if grep -nE '^\s*image:' compose.dev.yaml apps/*/compose.dev.yaml apps/*/stack.yaml \
      services/*/compose.dev.yaml services/*/stack.yaml infra/*/stack.yaml | grep -vE '@sha256:|\$\{[A-Z_]+_IMAGE'; then

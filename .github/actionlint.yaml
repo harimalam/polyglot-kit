@@ -1,5 +1,6 @@
 self-hosted-runner:
   labels:
     - kit-ci
+    - kit-deploy-dev
     - kit-deploy-staging
     - kit-deploy-production

@@ -4,18 +4,18 @@ Everything needed to run the kit on your own servers: local dependencies for dev
 
 ## Layout
 
-| Path                                                             | What                                                      | Scope          |
-| ---------------------------------------------------------------- | --------------------------------------------------------- | -------------- |
-| `compose.dev.yaml`                                               | Local dependencies (includes the per-app files)           | dev            |
-| `apps/api/compose.dev.yaml`, `services/ai-grpc/compose.dev.yaml` | Valkey + Postgres (pgvector) for that app                 | dev, per app   |
-| `apps/api/stack.yaml`, `services/ai-grpc/stack.yaml`             | App + its own Valkey + Postgres                           | Swarm, per app |
-| `apps/web/stack.yaml`                                            | Web (stateless, no data store)                            | Swarm, per app |
-| `infra/traefik`                                                  | Edge proxy, TLS, health-checked routing                   | Swarm, central |
-| `infra/infisical`, `infra/keycloak`                              | Secrets manager, SSO (each with its own Postgres)         | Swarm, central |
-| `infra/observability`                                            | OpenTelemetry Collector, Tempo, Loki, Prometheus, Grafana | Swarm, central |
-| `infra/harbor`                                                   | Registry (official installer, see below)                  | one node       |
-| `infra/runners`                                                  | Ephemeral self-hosted GitHub runners                      | Swarm, central |
-| `infra/scripts`                                                  | `up.sh`, `deploy.sh`, `sync-secrets.sh`                   |                |
+| Path                                                             | What                                                                                  | Scope          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------- |
+| `compose.dev.yaml`                                               | Local dependencies (includes the per-app files)                                       | dev            |
+| `apps/api/compose.dev.yaml`, `services/ai-grpc/compose.dev.yaml` | Valkey + Postgres (pgvector) for that app                                             | dev, per app   |
+| `apps/api/stack.yaml`, `services/ai-grpc/stack.yaml`             | App + its own Valkey + Postgres                                                       | Swarm, per app |
+| `apps/web/stack.yaml`                                            | Web (stateless, no data store)                                                        | Swarm, per app |
+| `infra/traefik`                                                  | Edge proxy, TLS, health-checked routing                                               | Swarm, central |
+| `infra/infisical`, `infra/keycloak`                              | Secrets manager, SSO (each with its own Postgres)                                     | Swarm, central |
+| `infra/observability`                                            | OpenTelemetry Collector, Tempo, Loki, Prometheus, Grafana                             | Swarm, central |
+| `infra/harbor`                                                   | Registry (official installer, see below)                                              | one node       |
+| `infra/runners`                                                  | Ephemeral self-hosted GitHub runners                                                  | Swarm, central |
+| `infra/scripts`                                                  | `up.sh`, `deploy.sh`, `sync-secrets.sh`, `smoke.sh`, `rollback.sh`, `release-info.sh` |                |
 
 Rule of thumb: a data store belongs to the **app** that owns it and ships in that app's stack (one Valkey and one Postgres per app, never shared, so apps scale, fail and migrate separately). Anything several apps use is **central**.
 
@@ -81,11 +81,11 @@ Notes per component:
 CI does this for you (next section). By hand, on a manager:
 
 ```bash
-eval "$(POSTGRES_PASSWORD=... infra/scripts/sync-secrets.sh api)"     # creates the Swarm secret
-BASE_DOMAIN=example.com infra/scripts/deploy.sh api registry.example.com/kit/kit-api@sha256:<digest>
+eval "$(POSTGRES_PASSWORD=... infra/scripts/sync-secrets.sh api prod)"     # creates the Swarm secret
+BASE_DOMAIN=example.com infra/scripts/deploy.sh api registry.example.com/kit/kit-api@sha256:<digest> prod
 ```
 
-`deploy.sh` refuses a mutable tag: you deploy a digest, so what runs is exactly what was scanned and signed. Per-stack variables: `API_IMAGE`, `WEB_IMAGE`, `AI_IMAGE`, `API_POSTGRES_PASSWORD_SECRET`, `AI_POSTGRES_PASSWORD_SECRET` (set by `sync-secrets.sh`), `BASE_DOMAIN`.
+`deploy.sh` refuses a mutable tag: you deploy a digest, so what runs is exactly what was scanned and signed. The third argument picks the environment: `deploy.sh` derives `ENV_SUFFIX` from it (empty for `prod`, `-dev` or `-staging` otherwise), which every stack uses in hostnames, Traefik names and the gRPC alias so environments never collide. Per-stack variables: `API_IMAGE`, `WEB_IMAGE`, `AI_IMAGE`, `API_POSTGRES_PASSWORD_SECRET`, `AI_POSTGRES_PASSWORD_SECRET` (set by `sync-secrets.sh`), `BASE_DOMAIN`.
 
 ### Hosts without public DNS (private CA)
 
@@ -112,8 +112,8 @@ Then make every Docker daemon that pulls or pushes trust the registry's CA: copy
 Each app is its own stack, so each scales on its own:
 
 ```bash
-API_REPLICAS=4 infra/scripts/deploy.sh api <image@digest>   # or: docker service scale kit-api_api=4
-docker service scale kit-ai_ai-grpc=6
+API_REPLICAS=4 infra/scripts/deploy.sh api <image@digest> prod   # or: docker service scale kit-api-prod_api=4
+docker service scale kit-ai-prod_ai-grpc=6
 ```
 
 Defaults are 2 replicas (`API_REPLICAS`, `WEB_REPLICAS`, `AI_REPLICAS`), with rolling updates that start the new task before stopping the old one (`start-first`) and automatic rollback if the new task fails its health check. Resource limits are set per service so one app cannot starve another.
@@ -147,22 +147,21 @@ Limits worth knowing:
 
 ## CI/CD
 
-Each app is versioned and released on its own with a **git tag**:
+Three environments, one image. Which of them exist is the repository variable `ENVIRONMENTS` (default `dev,staging,prod`; use `dev` for a hackathon, `dev,prod` for a small team). Each app is released on its own:
 
-```bash
-git tag api-v1.2.3 && git push origin api-v1.2.3     # also web-v..., ai-v...
-```
+| You do                                       | Result                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| merge to `main`                              | build once (scan, sign), deploy to **dev**, smoke test; no tag needed                                            |
+| `git tag api-v1.3.0-rc.1 && git push --tags` | promote that commit's image to **staging** (any prerelease suffix), smoke test, mark it staged                   |
+| `git tag api-v1.3.0 && git push --tags`      | promote the same image to **production** after checking it passed staging and its signature verifies, smoke test |
 
-| Tag                            | Result                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `api-v1.2.3`                   | build, then staging, then production (waits for approval; production promotes the staging image) |
-| `api-v1.3.0-rc.1` (prerelease) | build, then staging only                                                                         |
+All three environments share one Swarm by default and stay apart: stacks `kit-<app>-<env>`, hostnames `app-dev.` / `api-staging.` (production has no suffix), their own databases, Swarm secrets and gRPC alias (`infra/scripts/deploy.sh <app> <image@sha256:...> <dev|staging|prod>`). Use separate Swarms for production by giving each runner stack its own `DEPLOY_LABELS`. The release step first requires a successful `pnpm check` on the exact commit (waits for it if still running), so protect `main` and require CI. A failed smoke test (`infra/scripts/smoke.sh`: health, readiness, a burst of requests, the web runtime config, a real AI call) rolls the app back automatically (`infra/scripts/rollback.sh`). The Trivy scan only warns in dev, so a new CVE never freezes a team mid-sprint; staging and production block on fixable HIGH and CRITICAL findings.
 
-| Workflow                                            | Trigger                   | Does                                                                             |
-| --------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
-| `ci.yml`                                            | PRs and pushes to `main`  | `pnpm check` and `pnpm infra:check` on GitHub-hosted runners                     |
-| `deploy-api.yml`, `deploy-web.yml`, `deploy-ai.yml` | tag `<app>-v*`, or manual | validates the tag, then staging and production                                   |
-| `_deploy.yml`                                       | called by the above       | build, push to Harbor as `:<version>` and `:<sha>`, scan, sign, deploy by digest |
+| Workflow                                            | Trigger                                   | Does                                                                                                                              |
+| --------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`                                            | PRs and pushes to `main`                  | `pnpm check` and `pnpm infra:check` on GitHub-hosted runners                                                                      |
+| `deploy-api.yml`, `deploy-web.yml`, `deploy-ai.yml` | push to `main`, tag `<app>-v*`, or manual | decides the target environment, gates on CI, calls `_deploy.yml`                                                                  |
+| `_deploy.yml`                                       | called by the above                       | dev: build, push `:<sha>`, scan, sign. Staging and production: promote that digest. Then deploy, smoke test, roll back on failure |
 
 Images are signed with cosign (key from Infisical) **without** a transparency log: cosign's default would publish your private image names to the public Rekor log permanently. Verify with `cosign verify --key cosign.pub --insecure-ignore-tlog <registry>/kit/kit-api@sha256:...`. Releasing one app never touches the others. Images carry both the version and the commit; the deploy itself uses the immutable digest. **Rollback or redeploy:** Actions > the app's workflow > Run workflow, choose an existing tag under "Use workflow from" and the environment. Run from a branch and it refuses.
 
@@ -170,12 +169,12 @@ Pull requests run on GitHub-hosted runners only; the self-hosted runners never e
 
 **Secrets never live in GitHub.** Jobs authenticate to Infisical with GitHub's OIDC token (a machine identity bound to this repository), then fetch what they need for that environment: Harbor and cosign credentials from `/ci`, the database password from `/api` or `/ai`. GitHub only stores non-secret _variables_:
 
-| Where                 | Variable                                                                          |
-| --------------------- | --------------------------------------------------------------------------------- |
-| Repository variables  | `INFISICAL_DOMAIN`, `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_SLUG`, `REGISTRY` |
-| Environment variables | `BASE_DOMAIN`                                                                     |
+| Where                 | Variable                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Repository variables  | `INFISICAL_DOMAIN`, `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_SLUG`, `REGISTRY`, `BASE_DOMAIN`, optional `ENVIRONMENTS` |
+| Environment variables | `BASE_DOMAIN` (only to override the repository value)                                                                     |
 
-Setup checklist: create Infisical environments `staging` and `prod` with folders `/ci`, `/api`, `/ai`; create a machine identity with OIDC auth bound to your repository; create the GitHub environments `staging` and `production` (add required reviewers to production); generate a cosign key pair (`cosign generate-key-pair`) and store `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD` in `/ci`.
+Setup checklist: create Infisical environments `dev`, `staging` and `prod` with folders `/ci`, `/api`, `/ai`; create a machine identity with OIDC auth bound to your repository; create the GitHub environments `dev`, `staging` and `production` (add required reviewers to production); generate a cosign key pair (`cosign generate-key-pair`) and store `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD` in `/ci`, plus `COSIGN_PUBLIC_KEY` so production verifies the signature before promoting.
 
 ### Self-hosted runners
 

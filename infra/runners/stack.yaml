@@ -1,6 +1,6 @@
 # Self-hosted GitHub Actions runners (ephemeral: one job per container, then it re-registers).
 # Required environment (from infra/.env): GITHUB_REPOSITORY (owner/repo), and RUNNER_ACCESS_TOKEN or RUNNER_TOKEN
-# Optional: DEPLOY_LABELS (default kit-deploy-production): the environment label(s) this Swarm serves.
+# Optional: DEPLOY_LABELS (default kit-deploy-dev,kit-deploy-staging,kit-deploy-production): the environments this Swarm serves.
 # Both groups run on nodes labelled ci=true:  docker node update --label-add ci=true <node>
 # The deploy runner does NOT have to be a manager: it reaches the Swarm manager over SSH
 # (DOCKER_HOST=ssh://..., configured by the deploy workflow from Infisical), so it can sit on any host.
@@ -41,9 +41,9 @@ services:
     <<: *runner
     environment:
       <<: *runner-env
-      # One Swarm per environment: kit-deploy-production (default) or kit-deploy-staging. A lab that
-      # serves both from one Swarm can set DEPLOY_LABELS=kit-deploy-staging,kit-deploy-production.
-      LABELS: ${DEPLOY_LABELS:-kit-deploy-production},linux,x64
+      # One Swarm for everything (default) or one per environment: a production-only Swarm sets
+      # DEPLOY_LABELS=kit-deploy-production and a second Swarm serves kit-deploy-dev,kit-deploy-staging.
+      LABELS: ${DEPLOY_LABELS:-kit-deploy-dev,kit-deploy-staging,kit-deploy-production},linux,x64
     deploy:
       replicas: 1
       restart_policy: { condition: any, delay: 5s }

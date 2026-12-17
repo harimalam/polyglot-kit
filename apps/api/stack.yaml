@@ -1,14 +1,15 @@
 # Docker Swarm stack: NestJS BFF + its own Valkey and Postgres (pgvector).
 # Deploy with infra/scripts/deploy.sh (see docs/infrastructure.md). Required environment:
 #   API_IMAGE, BASE_DOMAIN, API_POSTGRES_PASSWORD_SECRET   Optional: API_REPLICAS
+# ENV_SUFFIX ("" for prod, "-dev" / "-staging") keeps several environments apart on one Swarm; deploy.sh sets it.
 services:
   api:
     image: ${API_IMAGE:?API_IMAGE is required}
     environment:
       PORT: "3001"
-      CORS_ORIGINS: https://app.${BASE_DOMAIN:?BASE_DOMAIN is required}
+      CORS_ORIGINS: https://app${ENV_SUFFIX:-}.${BASE_DOMAIN:?BASE_DOMAIN is required}
       # dns:/// resolves every ai-grpc task (dnsrr) and round-robins per request.
-      AI_GRPC_ADDRESS: dns:///ai-grpc:50051
+      AI_GRPC_ADDRESS: dns:///ai-grpc${ENV_SUFFIX:-}:50051
     networks:
       - default
       - platform
@@ -34,12 +35,12 @@ services:
       labels:
         - traefik.enable=true
         - traefik.docker.network=kit-platform
-        - traefik.http.routers.api.rule=Host(`api.${BASE_DOMAIN}`)
-        - traefik.http.routers.api.entrypoints=websecure
-        - traefik.http.routers.api.tls.certresolver=le
-        - traefik.http.services.api.loadbalancer.server.port=3001
-        - traefik.http.services.api.loadbalancer.healthcheck.path=/readyz
-        - traefik.http.services.api.loadbalancer.healthcheck.interval=10s
+        - traefik.http.routers.api${ENV_SUFFIX:-}.rule=Host(`api${ENV_SUFFIX:-}.${BASE_DOMAIN}`)
+        - traefik.http.routers.api${ENV_SUFFIX:-}.entrypoints=websecure
+        - traefik.http.routers.api${ENV_SUFFIX:-}.tls.certresolver=le
+        - traefik.http.services.api${ENV_SUFFIX:-}.loadbalancer.server.port=3001
+        - traefik.http.services.api${ENV_SUFFIX:-}.loadbalancer.healthcheck.path=/readyz
+        - traefik.http.services.api${ENV_SUFFIX:-}.loadbalancer.healthcheck.interval=10s
 
   api-valkey:
     image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
