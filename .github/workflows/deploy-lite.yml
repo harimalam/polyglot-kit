@@ -1,0 +1,123 @@
+# The lite pipeline: one VM, GitHub-hosted runners, images in GHCR, no tags and no Harbor/Infisical.
+# Active only when the repository variable TIER is "lite" (set by `pnpm bootstrap`; see docs/hackathon.md).
+# Every push to main builds each app and deploys it to the single environment, with a smoke test and an
+# automatic rollback. Use the full pipeline (deploy-*.yml) when you need staging, signing or scanning gates.
+name: Deploy lite
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-lite
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    if: ${{ vars.TIER == 'lite' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - {
+              app: ai,
+              dockerfile: services/ai-grpc/Dockerfile,
+              image: kit-ai-grpc,
+            } # kit:ai
+          - { app: api, dockerfile: apps/api/Dockerfile, image: kit-api }
+          - { app: web, dockerfile: apps/web/Dockerfile, image: kit-web }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Image name
+        id: name
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.name.outputs.name }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,scope=${{ matrix.app }},mode=max
+          provenance: false
+
+  deploy:
+    needs: build
+    if: ${{ vars.TIER == 'lite' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # In order: the AI service first, because the API's readiness depends on it.
+      max-parallel: 1
+      fail-fast: true
+      matrix:
+        app:
+          - ai # kit:ai
+          - api
+          - web
+    env:
+      APP: ${{ matrix.app }}
+      APP_ENV: prod
+      BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Resolve the image digest built for this commit
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/$(case "$APP" in ai) echo kit-ai-grpc ;; *) echo "kit-$APP" ;; esac)"
+          digest="$(docker buildx imagetools inspect "$image:$GITHUB_SHA" --format '{{.Manifest.Digest}}')"
+          echo "IMAGE_REF=$image@$digest" >> "$GITHUB_ENV"
+      - name: Connect to the VM
+        env:
+          LITE_SSH_HOST: ${{ secrets.LITE_SSH_HOST }}
+          LITE_SSH_KEY: ${{ secrets.LITE_SSH_KEY }}
+          LITE_SSH_KNOWN_HOSTS: ${{ secrets.LITE_SSH_KNOWN_HOSTS }}
+        run: |
+          [ -n "$LITE_SSH_HOST" ] || { echo "LITE_SSH_HOST is not set: run pnpm bootstrap" >&2; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$LITE_SSH_KEY" > ~/.ssh/id_lite && chmod 600 ~/.ssh/id_lite
+          printf '%s\n' "$LITE_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host *\n  IdentityFile ~/.ssh/id_lite\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+          echo "DOCKER_HOST=ssh://$LITE_SSH_HOST" >> "$GITHUB_ENV"
+      - name: Deploy
+        env:
+          API_PW: ${{ secrets.API_POSTGRES_PASSWORD }}
+          AI_PW: ${{ secrets.AI_POSTGRES_PASSWORD }}
+        run: |
+          case "$APP" in
+            api) export POSTGRES_PASSWORD="$API_PW" ;;
+            ai)  export POSTGRES_PASSWORD="$AI_PW" ;; # kit:ai
+            *)   unset POSTGRES_PASSWORD ;;
+          esac
+          if [ "$APP" != web ]; then
+            eval "$(infra/scripts/sync-secrets.sh "$APP" "$APP_ENV")"
+          fi
+          infra/scripts/deploy.sh "$APP" "$IMAGE_REF" "$APP_ENV"
+      - name: Smoke test
+        id: smoke
+        run: infra/scripts/smoke.sh "$APP" "$APP_ENV"
+      - name: Roll back (smoke test failed)
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: infra/scripts/rollback.sh "$APP" "$APP_ENV"

@@ -22,6 +22,7 @@
 		"format": "biome format --write .",
 		"docs:check": "node scripts/check-docs.mjs",
 		"kit": "node tools/kit/cli.ts",
+		"bootstrap": "bash scripts/bootstrap.sh",
 		"test:kit": "node --test tools/kit/engine.test.ts",
 		"infra:check": "bash scripts/validate-infra.sh",
 		"check": "pnpm lint && pnpm docs:check && pnpm test:kit && turbo run typecheck test && pnpm lint:py && pnpm lint:proto",

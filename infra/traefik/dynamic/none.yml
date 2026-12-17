@@ -1,0 +1,3 @@
+# Extra Traefik routes for installs without Harbor (the lite tier, docs/hackathon.md).
+# Selected with TRAEFIK_DYNAMIC=./dynamic/none.yml.
+http: {}

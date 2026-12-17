@@ -1,5 +1,5 @@
 # Edge proxy for every app and platform service (Docker Swarm).
-# Required environment: ACME_EMAIL, BASE_DOMAIN
+# Required environment: ACME_EMAIL, BASE_DOMAIN. Optional: TRAEFIK_DYNAMIC (extra routes file; default Harbor's).
 # Nodes that should accept public traffic need the label: docker node update --label-add ingress=true <node>
 services:
   # Traefik reads Swarm services through a read-only API proxy, never the raw Docker socket.
@@ -80,4 +80,4 @@ volumes:
 
 configs:
   traefik_harbor:
-    file: ./dynamic/harbor.yml
+    file: ${TRAEFIK_DYNAMIC:-./dynamic/harbor.yml}

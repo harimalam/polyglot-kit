@@ -66,7 +66,7 @@ infra/scripts/up.sh runners
 
 DNS: point `app.`, `api.`, `secrets.`, `auth.`, `grafana.` and `registry.` under `BASE_DOMAIN` at the ingress node(s). Traefik obtains certificates from Let's Encrypt (`ACME_EMAIL`) over HTTP-01.
 
-`infra/.env` variables: `BASE_DOMAIN`, `ACME_EMAIL`, `ACME_CA_SERVER` (optional), `INFISICAL_DB_PASSWORD`, `INFISICAL_ENCRYPTION_KEY` (32 hex characters; losing it makes every stored secret unrecoverable, so back it up), `INFISICAL_AUTH_SECRET`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, `GITHUB_REPOSITORY`, `RUNNER_ACCESS_TOKEN` (a fine-grained token for production; for a short test a one-hour registration token in `RUNNER_TOKEN` works instead), `HARBOR_ADMIN_PASSWORD`. These bootstrap the platform, so they cannot live in Infisical itself. Everything else lives there.
+`infra/.env` variables: `BASE_DOMAIN`, `ACME_EMAIL`, `ACME_CA_SERVER` (optional), `TRAEFIK_DYNAMIC` (optional: the extra-routes file for Traefik, `./dynamic/harbor.yml` by default and `./dynamic/none.yml` in the [lite tier](hackathon.md)), `INFISICAL_DB_PASSWORD`, `INFISICAL_ENCRYPTION_KEY` (32 hex characters; losing it makes every stored secret unrecoverable, so back it up), `INFISICAL_AUTH_SECRET`, `KEYCLOAK_DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, `GITHUB_REPOSITORY`, `RUNNER_ACCESS_TOKEN` (a fine-grained token for production; for a short test a one-hour registration token in `RUNNER_TOKEN` works instead), `HARBOR_ADMIN_PASSWORD`. These bootstrap the platform, so they cannot live in Infisical itself. Everything else lives there.
 
 Notes per component:
 

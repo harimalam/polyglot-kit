@@ -60,6 +60,7 @@ For mobile, run `pnpm dev:mobile` in a second terminal. <!-- kit:mobile -->
 - [Development](docs/development.md): environment variables, ports, adding a feature end to end, troubleshooting.
 - [Deployment](docs/deployment.md): Docker images, runtime configuration, scaling and security notes.
 - [API modules](docs/api-modules.md): config, database, cache, mail, storage and auth: how each works, how to turn it on and how to remove it.
+- [Hackathon quick start](docs/hackathon.md): from a bare VM to a deployed app in about 15 minutes (the lite tier).
 - [The kit CLI](docs/cli.md): choose what to keep (`pnpm kit init`), remove a feature later, and how features are tagged in the source.
 - [Infrastructure](docs/infrastructure.md): local dependencies, self-hosted Swarm platform (Traefik, Infisical, Keycloak, Harbor, observability), per-app scaling and the CI/CD pipeline.
 - [AGENTS.md](AGENTS.md): rules for AI coding agents working in this repo.

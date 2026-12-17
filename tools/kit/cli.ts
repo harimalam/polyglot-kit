@@ -247,6 +247,10 @@ async function main() {
 			console.log(
 				`Suggested environments: ${environments}   (kit env ${environments} --apply)`,
 			);
+		if (values.preset === "hackathon")
+			console.log(
+				"Fastest deploy for this preset: one VM, no tags. See docs/hackathon.md (pnpm bootstrap <user@host> --email <you>).",
+			);
 		return;
 	}
 	if (command === "env") {

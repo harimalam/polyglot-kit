@@ -55,7 +55,11 @@ if [ -f services/ai-grpc/stack.yaml ]; then
   ENV_SUFFIX=-dev docker stack config -c services/ai-grpc/stack.yaml | grep -q 'ai-grpc-dev' \
     || { echo "error: ai stack does not use the environment alias" >&2; exit 1; }
 fi
-for s in infra/scripts/*.sh; do bash -n "$s"; done
+for s in infra/scripts/*.sh infra/lite/*.sh scripts/bootstrap.sh; do bash -n "$s"; done
+
+# The lite tier runs Traefik without Harbor's route: the override file must be picked up.
+TRAEFIK_DYNAMIC=./dynamic/none.yml docker stack config -c infra/traefik/stack.yaml | grep -q 'none.yml' \
+  || { echo "error: TRAEFIK_DYNAMIC is ignored by the traefik stack" >&2; exit 1; }
 
 # Every image must be pinned by digest.
 image_files="$(find compose.dev.yaml apps services infra -maxdepth 3 \( -name 'compose.dev*.yaml' -o -name 'stack.yaml' \) -not -path '*/node_modules/*' 2>/dev/null)"

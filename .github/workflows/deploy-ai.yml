@@ -31,6 +31,8 @@ permissions:
 
 jobs:
   version:
+    # The lite pipeline (deploy-lite.yml) replaces this one when TIER is "lite".
+    if: ${{ vars.TIER != 'lite' }}
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
