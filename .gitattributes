@@ -2,4 +2,6 @@
 
 # Lockfiles / generated: collapse in diffs and exclude from language stats
 pnpm-lock.yaml linguist-generated=true -diff
-uv.lock linguist-generated=true -diff # kit:ai
+# kit:begin ai
+uv.lock linguist-generated=true -diff
+# kit:end ai
