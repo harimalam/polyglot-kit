@@ -216,6 +216,7 @@ async function main() {
 	}
 	if (command === "init") {
 		let ids: string[];
+		let presetEnvironments: string | undefined;
 		if (values.preset) {
 			const preset = presets[values.preset];
 			if (!preset)
@@ -223,8 +224,7 @@ async function main() {
 					`Unknown preset "${values.preset}" (${Object.keys(presets).join(", ")})`,
 				);
 			ids = preset.remove;
-			const state = readState(root);
-			writeState(root, { ...state, environments: preset.environments });
+			presetEnvironments = preset.environments;
 		} else if (values.without !== undefined) {
 			ids = values.without.split(",").filter(Boolean);
 		} else if (process.stdin.isTTY) {
@@ -242,6 +242,12 @@ async function main() {
 						values.without === undefined,
 				),
 		});
+		// Written after the removal: the clean-tree check must not see our own state file.
+		if (presetEnvironments)
+			writeState(root, {
+				...readState(root),
+				environments: presetEnvironments,
+			});
 		const environments = readState(root).environments;
 		if (environments)
 			console.log(
