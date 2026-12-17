@@ -1,7 +1,7 @@
 {
-	"name": "create-polyglot-ai-kit",
+	"name": "create-polyglot-kit",
 	"version": "0.1.0",
-	"description": "Create a polyglot-ai-kit project: NestJS + Next.js, plus the AI service, mobile, desktop and data modules you choose",
+	"description": "Create a polyglot-kit project: NestJS + Next.js, plus the AI service, mobile, desktop and data modules you choose",
 	"type": "module",
 	"bin": "./index.mjs",
 	"files": [
@@ -15,7 +15,7 @@
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/harimalam/polyglot-ai-kit.git",
-		"directory": "tools/create-polyglot-ai-kit"
+		"directory": "tools/create-polyglot-kit"
 	},
 	"keywords": [
 		"create",

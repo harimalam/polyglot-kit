@@ -1,5 +1,5 @@
 {
-	"name": "polyglot-ai-kit",
+	"name": "polyglot-kit",
 	"private": true,
 	"license": "MIT",
 	"packageManager": "pnpm@12.0.0",

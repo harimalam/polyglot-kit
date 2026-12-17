@@ -1,4 +1,4 @@
-# polyglot-ai-kit
+# polyglot-kit
 
 A monorepo template for AI products: a **Next.js** web app, an **Expo** mobile app, a **NestJS** backend-for-frontend and a **Python (FastAPI + gRPC)** AI service, wired together end to end with shared, typed contracts.
 
@@ -40,10 +40,10 @@ For mobile, run `pnpm dev:mobile` in a second terminal. <!-- kit:mobile -->
 No clone needed. Like `create-next-app`, one command downloads the template, asks what you want to keep, sets up git and installs everything. NestJS and Next.js always stay; the AI service, mobile, desktop and the data modules are your choice.
 
 ```bash
-npx create-polyglot-ai-kit my-app            # asks what to keep
-npx create-polyglot-ai-kit my-app --preset hackathon
-npx create-polyglot-ai-kit my-app --without mobile,mail,auth
-pnpm dlx create-polyglot-ai-kit my-app       # same thing with pnpm
+npx create-polyglot-kit my-app            # asks what to keep
+npx create-polyglot-kit my-app --preset hackathon
+npx create-polyglot-kit my-app --without mobile,mail,auth
+pnpm dlx create-polyglot-kit my-app       # same thing with pnpm
 ```
 
 Requires Node 22+, git and [pnpm](https://pnpm.io) (or [mise](https://mise.jdx.dev), which installs the pinned toolchain). Then:

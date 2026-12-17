@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// npx create-polyglot-ai-kit my-app [--preset hackathon | --without mobile,mail]
+// npx create-polyglot-kit my-app [--preset hackathon | --without mobile,mail]
 // Dependency-free: downloads the template tarball from GitHub, unpacks it, initializes git, then runs the
 // template's own `kit init` (see docs/cli.md) so the choices are made in one place.
 import { spawnSync } from "node:child_process";
@@ -20,7 +20,7 @@ import { parseArgs } from "node:util";
 const DEFAULT_REPO = "harimalam/polyglot-ai-kit";
 const PRESETS = ["minimal", "hackathon", "solo", "enterprise"];
 
-const HELP = `create-polyglot-ai-kit [directory] [options]
+const HELP = `create-polyglot-kit [directory] [options]
 
   --preset <name>     ${PRESETS.join(" | ")} (skips the questions)
   --without a,b       drop these features instead (ai, mobile, desktop, tauri, electron, database, cache, mail, storage, auth)
@@ -33,7 +33,7 @@ const HELP = `create-polyglot-ai-kit [directory] [options]
 With no --preset or --without you are asked what to keep. Set GITHUB_TOKEN to download from a private repository.`;
 
 function fail(message) {
-	console.error(`\ncreate-polyglot-ai-kit: ${message}`);
+	console.error(`\ncreate-polyglot-kit: ${message}`);
 	process.exit(1);
 }
 
@@ -56,7 +56,7 @@ async function download(repo, ref, into) {
 	const response = await fetch(url, {
 		headers: {
 			accept: "application/vnd.github+json",
-			"user-agent": "create-polyglot-ai-kit",
+			"user-agent": "create-polyglot-kit",
 			...(token ? { authorization: `Bearer ${token}` } : {}),
 		},
 		redirect: "follow",
@@ -148,7 +148,7 @@ if (values.from) fromLocal(values.from, dir);
 else await download(values.repo, values.ref, dir);
 
 // The scaffolder and its publish workflow belong to the template, not to your project.
-rmSync(join(dir, "tools", "create-polyglot-ai-kit"), {
+rmSync(join(dir, "tools", "create-polyglot-kit"), {
 	recursive: true,
 	force: true,
 });
@@ -164,7 +164,7 @@ function commit(message) {
 	run("git", ["add", "-A"], { cwd: dir, stdio: "ignore" });
 	const generic = [
 		"-c",
-		"user.name=create-polyglot-ai-kit",
+		"user.name=create-polyglot-kit",
 		"-c",
 		"user.email=noreply@example.invalid",
 	];
@@ -185,7 +185,7 @@ let committed = false;
 if (!values["no-git"] && has("git")) {
 	run("git", ["init", "-q", "-b", "main"], { cwd: dir });
 	run("git", ["add", "-A"], { cwd: dir });
-	committed = commit("Initial commit from create-polyglot-ai-kit");
+	committed = commit("Initial commit from create-polyglot-kit");
 	if (!committed)
 		console.warn("git commit failed; continuing without a first commit");
 }
