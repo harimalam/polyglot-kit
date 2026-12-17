@@ -26,11 +26,11 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - {
-              app: ai,
-              dockerfile: services/ai-grpc/Dockerfile,
-              image: kit-ai-grpc,
-            } # kit:ai
+          # kit:begin ai
+          - app: ai
+            dockerfile: services/ai-grpc/Dockerfile
+            image: kit-ai-grpc
+          # kit:end ai
           - { app: api, dockerfile: apps/api/Dockerfile, image: kit-api }
           - { app: web, dockerfile: apps/web/Dockerfile, image: kit-web }
     steps:
