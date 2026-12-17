@@ -179,7 +179,9 @@ jobs:
 
   deploy:
     needs: [build, promote]
-    if: ${{ !cancelled() && !failure() }}
+    # Exactly one of build/promote runs; deploy only if that one succeeded. A cancelled or lost
+    # runner must never fall through to a deploy with an empty image.
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.promote.result == 'success') }}
     # Production waits for the reviewers configured on the GitHub Environment.
     environment: ${{ inputs.environment }}
     # One deploy runner per Swarm, labelled kit-deploy-<environment> (see infra/runners/stack.yaml).
