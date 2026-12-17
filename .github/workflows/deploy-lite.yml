@@ -99,7 +99,11 @@ jobs:
           password: ${{ github.token }}
       - name: Resolve the image digest built for this commit
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}/$(case "$APP" in ai) echo kit-ai-grpc ;; *) echo "kit-$APP" ;; esac)"
+          case "$APP" in
+            ai) name=kit-ai-grpc ;; # kit:ai
+            *) name="kit-$APP" ;;
+          esac
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/$name"
           digest="$(docker buildx imagetools inspect "$image:$GITHUB_SHA" --format '{{.Manifest.Digest}}')"
           echo "IMAGE_REF=$image@$digest" >> "$GITHUB_ENV"
       - name: Connect to the VM

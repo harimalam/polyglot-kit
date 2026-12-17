@@ -4,18 +4,19 @@ Everything needed to run the kit on your own servers: local dependencies for dev
 
 ## Layout
 
-| Path                                                             | What                                                                                  | Scope          |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------- |
-| `compose.dev.yaml`                                               | Local dependencies (includes the per-app files)                                       | dev            |
-| `apps/api/compose.dev.yaml`, `services/ai-grpc/compose.dev.yaml` | Valkey + Postgres (pgvector) for that app                                             | dev, per app   |
-| `apps/api/stack.yaml`, `services/ai-grpc/stack.yaml`             | App + its own Valkey + Postgres                                                       | Swarm, per app |
-| `apps/web/stack.yaml`                                            | Web (stateless, no data store)                                                        | Swarm, per app |
-| `infra/traefik`                                                  | Edge proxy, TLS, health-checked routing                                               | Swarm, central |
-| `infra/infisical`, `infra/keycloak`                              | Secrets manager, SSO (each with its own Postgres)                                     | Swarm, central |
-| `infra/observability`                                            | OpenTelemetry Collector, Tempo, Loki, Prometheus, Grafana                             | Swarm, central |
-| `infra/harbor`                                                   | Registry (official installer, see below)                                              | one node       |
-| `infra/runners`                                                  | Ephemeral self-hosted GitHub runners                                                  | Swarm, central |
-| `infra/scripts`                                                  | `up.sh`, `deploy.sh`, `sync-secrets.sh`, `smoke.sh`, `rollback.sh`, `release-info.sh` |                |
+| Path                                                               | What                                                                                  | Scope            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ---------------- |
+| `compose.dev.yaml`                                                 | Local dependencies (includes the per-app files)                                       | dev              |
+| `apps/api/compose.dev.*.yaml`, `services/ai-grpc/compose.dev.yaml` | Postgres, Valkey and S3 storage for the API; Valkey + Postgres for the AI service     | dev, per feature |
+| `apps/api/stack.yaml`, `services/ai-grpc/stack.yaml`               | App + its own Valkey + Postgres                                                       | Swarm, per app   |
+| `apps/web/stack.yaml`                                              | Web (stateless, no data store)                                                        | Swarm, per app   |
+| `infra/traefik`                                                    | Edge proxy, TLS, health-checked routing                                               | Swarm, central   |
+| `infra/infisical`                                                  | Secrets manager (with its own Postgres)                                               | Swarm, central   |
+| `infra/keycloak`                                                   | SSO (with its own Postgres)                                                           | Swarm, central   | <!-- kit:auth --> |
+| `infra/observability`                                              | OpenTelemetry Collector, Tempo, Loki, Prometheus, Grafana                             | Swarm, central   |
+| `infra/harbor`                                                     | Registry (official installer, see below)                                              | one node         |
+| `infra/runners`                                                    | Ephemeral self-hosted GitHub runners                                                  | Swarm, central   |
+| `infra/scripts`                                                    | `up.sh`, `deploy.sh`, `sync-secrets.sh`, `smoke.sh`, `rollback.sh`, `release-info.sh` |                  |
 
 Rule of thumb: a data store belongs to the **app** that owns it and ships in that app's stack (one Valkey and one Postgres per app, never shared, so apps scale, fail and migrate separately). Anything several apps use is **central**.
 
@@ -28,11 +29,11 @@ pnpm dev              # apps still run natively
 
 | Service             | Address (127.0.0.1)                                               |
 | ------------------- | ----------------------------------------------------------------- |
-| API Valkey          | `6381`                                                            |
-| API Postgres        | `5441`, user/password `kit`/`kit`, database `api`                 |
-| AI service Valkey   | `6382`                                                            |
-| AI service Postgres | `5442`, user/password `kit`/`kit`, database `ai`                  |
-| Mailpit             | SMTP `1025`, UI http://localhost:8025                             |
+| API Valkey          | `6381`                                                            | <!-- kit:cache -->    |
+| API Postgres        | `5441`, user/password `kit`/`kit`, database `api`                 | <!-- kit:database --> |
+| AI service Valkey   | `6382`                                                            | <!-- kit:ai -->       |
+| AI service Postgres | `5442`, user/password `kit`/`kit`, database `ai`                  | <!-- kit:ai -->       |
+| Mailpit             | SMTP `1025`, UI http://localhost:8025                             | <!-- kit:mail -->     |
 | Grafana (otel-lgtm) | http://localhost:3030 (login `admin`/`admin`); OTLP `4317`/`4318` |
 
 Credentials are dev-only and bound to localhost. Ports are overridable through the variables in `.env.example` (Compose reads the root `.env`). Use a unique project name (`docker compose -p <name> ...`) if you run a second checkout.
@@ -58,7 +59,7 @@ Databases are pinned to `data=true` nodes because their volumes are local. Move 
 cp infra/.env.example infra/.env     # on the manager; fill it in. It is gitignored.
 infra/scripts/up.sh traefik          # creates the shared kit-platform network
 infra/scripts/up.sh infisical
-infra/scripts/up.sh keycloak
+infra/scripts/up.sh keycloak # kit:auth
 infra/scripts/up.sh observability
 infra/harbor/install.sh              # registry
 infra/scripts/up.sh runners
@@ -113,12 +114,12 @@ Each app is its own stack, so each scales on its own:
 
 ```bash
 API_REPLICAS=4 infra/scripts/deploy.sh api <image@digest> prod   # or: docker service scale kit-api-prod_api=4
-docker service scale kit-ai-prod_ai-grpc=6
+docker service scale kit-ai-prod_ai-grpc=6 # kit:ai
 ```
 
 Defaults are 2 replicas (`API_REPLICAS`, `WEB_REPLICAS`, `AI_REPLICAS`), with rolling updates that start the new task before stopping the old one (`start-first`) and automatic rollback if the new task fails its health check. Resource limits are set per service so one app cannot starve another.
 
-- **gRPC balancing.** Three pieces work together. The AI service publishes with `endpoint_mode: dnsrr`, so DNS returns every replica. The API dials `dns:///ai-grpc:50051` with the `round_robin` policy (the `grpc-js` default, `pick_first`, pins every call to one replica even then; this was measured). The AI server recycles connections every ~5 minutes (`grpc.max_connection_age_ms`), so clients re-resolve DNS and pick up replicas added by scaling out.
+- **gRPC balancing.** Three pieces work together. The AI service publishes with `endpoint_mode: dnsrr`, so DNS returns every replica. The API dials `dns:///ai-grpc:50051` with the `round_robin` policy (the `grpc-js` default, `pick_first`, pins every call to one replica even then; this was measured). The AI server recycles connections every ~5 minutes (`grpc.max_connection_age_ms`), so clients re-resolve DNS and pick up replicas added by scaling out. <!-- kit:ai -->
 - **Stateful services stay at one replica** (Valkey, Postgres). Scaling them means replication, which is a per-database decision this kit does not make for you.
 - **Secrets** are Swarm secrets mounted as files, with the content hash in the name, because Swarm secrets are immutable: changing a value creates a new secret and the next deploy rolls onto it. Postgres reads its password natively through `POSTGRES_PASSWORD_FILE`. The apps read plain environment variables, so when they start using a secret, add a small `*_FILE` read in their config code; do not put the value in `environment:`.
 - **Placement**: web and the stateless services can run anywhere; add constraints if you want to keep them off data nodes.

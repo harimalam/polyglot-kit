@@ -4,5 +4,10 @@
 set -euo pipefail
 app="${1:?usage: rollback.sh <api|web|ai> <dev|staging|prod>}"
 env="${2:?usage: rollback.sh <api|web|ai> <dev|staging|prod>}"
-case "$app" in api) svc=api ;; web) svc=web ;; ai) svc=ai-grpc ;; *) echo "unknown app: $app" >&2; exit 1 ;; esac
+case "$app" in
+  api) svc=api ;;
+  web) svc=web ;;
+  ai) svc=ai-grpc ;; # kit:ai
+  *) echo "unknown app: $app" >&2; exit 1 ;;
+esac
 docker service rollback "kit-${app}-${env}_${svc}"

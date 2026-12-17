@@ -27,7 +27,7 @@ Know these before relying on the template:
 
 ## Secrets
 
-- A new variable goes in `.env.example`, `docs/development.md` and `turbo.json` (`pnpm docs:check` enforces it). A secret is read in `apps/api` or `services/ai-grpc` only.
+- A new variable goes in `.env.example`, `docs/development.md` and `turbo.json` (`pnpm docs:check` enforces it). A secret is read server-side only (`apps/api`, or the AI service if you kept it).
 - Locally, `.env` is gitignored. Teams can use Infisical (`pnpm dev:secrets`).
 - Deployed, secrets are Swarm secrets named with a content hash (`<app>_<env>_postgres_password_<hash>`). Swarm secrets are immutable, so a changed value becomes a new secret and the next deploy rolls onto it.
 

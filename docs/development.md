@@ -3,9 +3,9 @@
 ## Setup
 
 ```bash
-mise install       # Node, pnpm, Python, uv, buf at the pinned versions
-mise run setup     # pnpm install, uv sync, generate gRPC stubs
-pnpm dev           # web, api, ai-grpc and the contracts watcher
+mise install       # the pinned toolchain: Node and pnpm (plus Python, uv and buf for the AI service)
+mise run setup     # pnpm install (plus uv sync and gRPC stubs for the AI service)
+pnpm dev           # web, api, the AI service if you kept it, and the contracts watcher
 pnpm dev:mobile    # Expo (separate terminal) # kit:mobile
 ```
 
@@ -17,10 +17,10 @@ pnpm dev:mobile    # Expo (separate terminal) # kit:mobile
 | ----------------- | ----- | ---------------------------------------- |
 | Web               | 3000  |                                          |
 | API               | 3001  | Chosen so it does not clash with Next.js |
-| AI service (HTTP) | 8000  | `/healthz`                               |
-| AI service (gRPC) | 50051 |                                          |
+| AI service (HTTP) | 8000  | `/healthz`                               | <!-- kit:ai --> |
+| AI service (gRPC) | 50051 |                                          | <!-- kit:ai --> |
 
-Local infrastructure (`pnpm infra:dev`, see [Infrastructure](infrastructure.md)) adds Valkey and Postgres per app (6381/5441 for the API, 6382/5442 for the AI service), Mailpit (SMTP 1025, UI 8025) and Grafana with OTLP (3030, 4317, 4318). All bind to `127.0.0.1`.
+Local infrastructure (`pnpm infra:dev`, see [Infrastructure](infrastructure.md)) adds the backing services for the modules you kept (Postgres, Valkey, Mailpit, S3 storage; ports in the variable table below) and Grafana with OTLP (3030, 4317, 4318). All bind to `127.0.0.1`.
 
 If something else already uses a port, the dev server fails to start. Free the port or set the variable below.
 
@@ -69,7 +69,7 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `KEYCLOAK_AUDIENCE`              | api     | none                    | Expected `aud` of access tokens (the API's client id); also selects client roles <!-- kit:auth -->                           |
 | `API_STORAGE_PORT`               | compose | `9000`                  | Host port of the dev S3 storage in `compose.dev.yaml` <!-- kit:storage -->                                                   |
 | `HOST`                           | ai-grpc | `0.0.0.0`               | HTTP bind address <!-- kit:ai -->                                                                                            |
-| `PORT`                           | ai-grpc | `8000`                  | HTTP port                                                                                                                    |
+| `PORT`                           | ai-grpc | `8000`                  | HTTP port                                                                                                                    | <!-- kit:ai --> |
 | `GRPC_ADDRESS`                   | ai-grpc | `[::]:50051`            | gRPC bind address <!-- kit:ai -->                                                                                            |
 | `API_URL`                        | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret                              |
 | `EXPO_PUBLIC_API_URL`            | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP <!-- kit:mobile -->         |
@@ -78,8 +78,8 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `OPENAI_API_KEY`                 | ai-grpc | none                    | **Secret.** Same as above <!-- kit:ai -->                                                                                    |
 | `API_VALKEY_PORT`                | compose | `6381`                  | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps                                    |
 | `API_POSTGRES_PORT`              | compose | `5441`                  | Host port of the API's Postgres. Read by Docker Compose, not by the apps                                                     |
-| `AI_VALKEY_PORT`                 | compose | `6382`                  | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                                                |
-| `AI_POSTGRES_PORT`               | compose | `5442`                  | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                                              |
+| `AI_VALKEY_PORT`                 | compose | `6382`                  | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                                                | <!-- kit:ai --> |
+| `AI_POSTGRES_PORT`               | compose | `5442`                  | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                                              | <!-- kit:ai --> |
 | `MAILPIT_SMTP_PORT`              | compose | `1025`                  | Mailpit SMTP. Read by Docker Compose, not by the apps                                                                        |
 | `MAILPIT_UI_PORT`                | compose | `8025`                  | Mailpit web UI. Read by Docker Compose, not by the apps                                                                      |
 | `GRAFANA_PORT`                   | compose | `3030`                  | Grafana (dev telemetry). Read by Docker Compose, not by the apps                                                             |
@@ -94,7 +94,7 @@ cp .env.example .env    # gitignored; every default already works locally
 
 `mise` loads the root `.env` for every command run under it, and `turbo.json` lists the variables in `globalPassThroughEnv` so Turborepo's strict mode does not strip them. `pnpm dev` therefore picks them up with no extra setup. Without mise, export the variables in your shell.
 
-- `PORT` and `HOST` are deliberately **not** in `.env.example`: the API, web and AI service each have their own default, and one shared variable would collide. Set them per process or per container.
+- `PORT` and `HOST` are deliberately **not** in `.env.example`: each app and service has its own default, and one shared variable would collide. Set them per process or per container.
 - When you add a variable, add it to `.env.example`, to the table above, and (if it must survive Turborepo strict mode) to `globalPassThroughEnv` in `turbo.json`. `pnpm docs:check` fails if `.env.example` lists a variable this document does not mention.
 - `NEXT_PUBLIC_*` and `EXPO_PUBLIC_*` are part of the `build` task's cache key (`turbo.json`), so changing them invalidates cached builds.
 - Next.js and Expo also load `.env*` files from their own app folder, per their own conventions. Never commit secrets: `.env*` is gitignored, except `.env.example`.
@@ -110,7 +110,7 @@ Solo developers and small projects can ignore this and use `.env`. Once several 
 | Public / non-secret config | `CORS_ORIGINS`, addresses, timeouts, `NEXT_PUBLIC_*`, `EXPO_PUBLIC_*` | `.env.example` / `.env`     |
 | Secrets                    | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, anything you add later         | Infisical `dev` environment |
 
-`NEXT_PUBLIC_*` and `EXPO_PUBLIC_*` are inlined into client bundles, so they are public by design and must never hold a secret. Secrets belong to `services/ai-grpc` and `apps/api` only.
+Client-side variables (`NEXT_PUBLIC_*`, and `EXPO_PUBLIC_*` or `VITE_*` in the mobile and desktop apps) are inlined into client bundles, so they are public by design and must never hold a secret. Secrets belong to the server side only (`apps/api`, and the AI service if you kept it).
 
 **Setup (once per developer)**
 
@@ -136,9 +136,12 @@ pnpm dev:secrets                 # same as `pnpm dev`, with the `dev` environmen
 
 ## Add a feature end to end
 
+A feature travels the same path through the shared packages: contracts, a route in the BFF, a client method, a hook, then the UI, and finally `pnpm check`.
+
+<!-- kit:begin ai -->
 Use the **generate** feature as the worked example. To add a new capability (say `summarize`):
 
-1. **Proto.** Add the RPC and messages to `packages/proto/kit/ai/v1/ai.proto`. Use a unique request and response message per RPC (buf lint requires it). Run `pnpm lint:proto`, then `pnpm proto:gen`. <!-- kit:ai -->
+1. **Proto.** Add the RPC and messages to `packages/proto/kit/ai/v1/ai.proto`. Use a unique request and response message per RPC (buf lint requires it). Run `pnpm lint:proto`, then `pnpm proto:gen`.
 2. **AI service.** Implement the method in `services/ai-grpc/src/ai_grpc/server.py` (async). Add a test in `services/ai-grpc/tests/`.
 3. **Contracts.** Add the matching Zod schemas to `packages/contracts/src` and export them from `index.ts`.
 4. **BFF.** Add a method to `apps/api/src/ai/ai.service.ts` (gRPC call, deadline, error mapping) and a route in `ai.controller.ts` using `@Body({ schema })`. Add a controller test.
@@ -146,6 +149,7 @@ Use the **generate** feature as the worked example. To add a new capability (say
 6. **Hook.** Add a hook in `packages/features/src` and export it.
 7. **UI.** Use the hook from `apps/web` and `apps/mobile`. Keep rendering in the app; share only logic.
 8. Run `pnpm check`.
+<!-- kit:end ai -->
 
 ## Testing
 
@@ -153,7 +157,7 @@ Use the **generate** feature as the worked example. To add a new capability (say
 | ------------------------------------------ | ------------------------------------------------ | ------------------------------------------- |
 | `apps/api`                                 | Vitest (`*.spec.ts` beside code, e2e in `test/`) | `pnpm test` or `pnpm --filter api test:e2e` |
 | `packages/api-client`, `packages/features` | Vitest (+ jsdom for hooks)                       | `pnpm test`                                 |
-| `services/ai-grpc`                         | pytest (includes a real gRPC round trip)         | `pnpm test`                                 |
+| `services/ai-grpc`                         | pytest (includes a real gRPC round trip)         | `pnpm test`                                 | <!-- kit:ai --> |
 
 ## Linting
 

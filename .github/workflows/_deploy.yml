@@ -27,7 +27,7 @@ on:
         {
           type: string,
           required: true,
-          description: "kit-api | kit-web | kit-ai-grpc",
+          description: "the image name, for example kit-api or kit-web",
         }
       environment:
         {

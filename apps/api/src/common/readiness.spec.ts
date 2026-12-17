@@ -9,9 +9,9 @@ describe("ReadinessService", () => {
 		const readiness = new ReadinessService();
 		readiness.register("database", async () => "up");
 		readiness.register("cache", async () => "disabled");
-		readiness.register("aiGrpc", async () => {
+		readiness.register("upstream", async () => {
 			throw new Error("boom");
 		});
-		expect(await readiness.run()).toEqual({ database: "up", aiGrpc: "down" });
+		expect(await readiness.run()).toEqual({ database: "up", upstream: "down" });
 	});
 });

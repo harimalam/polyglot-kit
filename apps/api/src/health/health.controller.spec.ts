@@ -20,17 +20,17 @@ describe("HealthController", () => {
 		await expect(ready.ready()).resolves.toEqual({ status: "ok", checks: {} });
 		const r = new ReadinessService();
 		r.register("database", async () => "up");
-		r.register("aiGrpc", async () => "up");
+		r.register("upstream", async () => "up");
 		await expect(new HealthController(r).ready()).resolves.toEqual({
 			status: "ok",
-			checks: { database: "up", aiGrpc: "up" },
+			checks: { database: "up", upstream: "up" },
 		});
 	});
 
 	it("readiness is 503 when any dependency is down", async () => {
 		const r = new ReadinessService();
 		r.register("database", async () => "up");
-		r.register("aiGrpc", async () => "down");
+		r.register("upstream", async () => "down");
 		await expect(new HealthController(r).ready()).rejects.toBeInstanceOf(
 			ServiceUnavailableException,
 		);

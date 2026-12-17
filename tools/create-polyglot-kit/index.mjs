@@ -290,6 +290,79 @@ async function ask() {
 	};
 }
 
+/** A README for the new project, listing only what it still contains (the template's own README is about the template). */
+function projectReadme(dir, name, source) {
+	const has = (rel) => existsSync(join(dir, rel));
+	const apps = [
+		["apps/web", "Next.js web app", "http://localhost:3000"],
+		["apps/api", "NestJS backend-for-frontend", "http://localhost:3001"],
+		["apps/mobile", "Expo mobile app (iOS, Android)", "`pnpm dev:mobile`"],
+		[
+			"apps/desktop",
+			"Desktop app (Vite + React in a Tauri or Electron shell)",
+			has("apps/desktop/src-tauri")
+				? "`pnpm dev:tauri`"
+				: "`pnpm dev:electron`",
+		],
+		[
+			"services/ai-grpc",
+			"Python AI service (FastAPI + gRPC)",
+			"HTTP :8000, gRPC :50051",
+		],
+	].filter(([path]) => has(path));
+	const docs = [
+		["architecture", "how the pieces fit"],
+		["development", "environment variables, ports, adding a feature"],
+		["api-modules", "database, cache, mail, storage and auth modules"],
+		["deployment", "Docker images, health checks, scaling"],
+		["hackathon", "one VM, one command (`pnpm bootstrap`)"],
+		["infrastructure", "the self-hosted Swarm platform and CI/CD"],
+		["desktop", "Tauri or Electron shells: develop, release, sign"],
+		["security", "threat model, rotation, leak response"],
+		["cli", "add or remove features with `pnpm kit`"],
+	].filter(([file]) => has(`docs/${file}.md`));
+	return `# ${name}
+
+Created with [create-polyglot-kit](https://github.com/harimalam/polyglot-kit) (${source}). \`pnpm versions\` lists the framework versions you are on.
+
+## What is inside
+
+| Path | What | Runs on |
+| --- | --- | --- |
+${apps.map(([path, what, where]) => `| \`${path}\` | ${what} | ${where} |`).join("\n")}
+| \`packages/*\` | Shared contracts, API client, hooks and design tokens | |
+
+## Quickstart
+
+\`\`\`bash
+mise install        # the pinned toolchain (once)
+mise run setup      # install dependencies
+cp .env.example .env # optional: every default works locally
+pnpm dev            # starts everything
+\`\`\`
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| \`pnpm dev\` | Run the apps locally |
+| \`pnpm check\` | Lint, tests, typecheck: the definition of done |
+| \`pnpm test\` | Run the tests |
+| \`pnpm build\` | Build everything |
+| \`pnpm versions\` | Show the framework versions in use |
+| \`pnpm kit list\` | Show the optional features and remove one with \`pnpm kit remove <feature> --yes\` |
+
+## Documentation
+
+${docs.map(([file, what]) => `- [${file}](docs/${file}.md): ${what}.`).join("\n")}
+- [AGENTS.md](AGENTS.md): rules for AI coding agents working in this repo.
+
+## License
+
+[MIT](LICENSE). Replace the copyright holder with your own.
+`;
+}
+
 async function main() {
 	const { values, positionals } = parseArgs({
 		allowPositionals: true,
@@ -452,6 +525,17 @@ async function main() {
 				const args = ["tools/kit/cli.ts", "init", ...choice.kitArgs, "--yes"];
 				if (!committed) args.push("--force");
 				await must("the kit CLI", process.execPath, args, { cwd: dir });
+				writeFileSync(
+					join(dir, "README.md"),
+					projectReadme(
+						dir,
+						basename(dir),
+						ref ? `template ${ref}` : "local template",
+					),
+				);
+				await sh("pnpm", ["exec", "biome", "format", "--write", "README.md"], {
+					cwd: dir,
+				});
 				if (committed) await commit("Choose features with the kit CLI");
 				if (!existsSync(join(dir, "node_modules")))
 					await must("pnpm install", "pnpm", ["install"], { cwd: dir });
