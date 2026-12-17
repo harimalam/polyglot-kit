@@ -177,6 +177,7 @@ export function* textFiles(root: string, dir = root): Generator<string> {
 export type JsonOp =
 	| { file: string; delete: string[] }
 	| { file: string; set: string[]; value: unknown }
+	| { file: string; replace: string[]; from: string; to: string }
 	| { file: string; drop: string[]; values: unknown[] };
 
 export interface Feature {
@@ -263,6 +264,12 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 		if ("delete" in op) {
 			const hit = getPath(data, op.delete);
 			if (hit) delete hit.parent[hit.key];
+		} else if ("replace" in op) {
+			const hit = getPath(data, op.replace);
+			const current = hit?.parent[hit.key];
+			if (hit && typeof current === "string") {
+				hit.parent[hit.key] = current.replace(op.from, op.to);
+			}
 		} else if ("set" in op) {
 			const hit = getPath(data, op.set);
 			if (hit) hit.parent[hit.key] = op.value;

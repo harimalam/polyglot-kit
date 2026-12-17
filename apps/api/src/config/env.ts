@@ -17,6 +17,8 @@ export const envSchema = z.object({
 		.default("development"),
 	PORT: port.default(3001),
 	CORS_ORIGINS: z.string().default("http://localhost:3000"),
+	// Added to CORS_ORIGINS: e.g. the desktop app's origins (tauri://localhost).
+	CORS_EXTRA_ORIGINS: z.string().default(""),
 	LOG_LEVEL: z.enum(["debug", "log", "warn", "error"]).default("log"),
 	THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
 	THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
@@ -116,3 +118,15 @@ export function databaseUrl(env: DatabaseEnv): string | undefined {
 	return `postgres://${auth}@${env.DB_HOST}:${env.DB_PORT}/${env.DB_NAME}`;
 }
 // kit:end database
+
+/** Joins comma-separated origin lists, trimming blanks and duplicates. */
+export function parseOrigins(...lists: string[]): string[] {
+	return [
+		...new Set(
+			lists
+				.flatMap((list) => list.split(","))
+				.map((origin) => origin.trim())
+				.filter(Boolean),
+		),
+	];
+}

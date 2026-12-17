@@ -22,6 +22,7 @@ export const features: Feature[] = [
 			"packages/api-client/src/index.test.ts",
 			"apps/web/src/app/demo",
 			"apps/web/src/components/generate-demo.tsx",
+			"apps/desktop/src/generate-demo.tsx",
 			"apps/mobile/src/app/demo.tsx",
 			".github/workflows/deploy-ai.yml",
 		],
@@ -37,9 +38,9 @@ export const features: Feature[] = [
 			},
 			{
 				file: "package.json",
-				set: ["scripts", "check"],
-				value:
-					"pnpm lint && pnpm docs:check && pnpm test:kit && turbo run typecheck test",
+				replace: ["scripts", "check"],
+				from: " && pnpm lint:py && pnpm lint:proto",
+				to: "",
 			},
 			{
 				file: "biome.json",
@@ -119,11 +120,48 @@ export const features: Feature[] = [
 					},
 				],
 			},
-			{ file: "package.json", set: ["scripts", "dev"], value: "turbo run dev" },
+			{
+				file: "package.json",
+				replace: ["scripts", "dev"],
+				from: " --filter=!mobile",
+				to: "",
+			},
 			{
 				file: "turbo.json",
 				drop: ["globalPassThroughEnv"],
 				values: ["EXPO_PUBLIC_API_URL"],
+			},
+		],
+	},
+	{
+		id: "desktop",
+		title: "Desktop app",
+		description:
+			"Tauri app for macOS, Windows and Linux (64-bit), released by desktop-v* tags",
+		paths: [
+			"apps/desktop",
+			".github/workflows/release-desktop.yml",
+			"docs/desktop.md",
+		],
+		json: [
+			{ file: "package.json", delete: ["scripts", "dev:desktop"] },
+			{ file: "package.json", delete: ["scripts", "lint:rust"] },
+			{
+				file: "package.json",
+				replace: ["scripts", "check"],
+				from: " && pnpm lint:rust",
+				to: "",
+			},
+			{
+				file: "package.json",
+				replace: ["scripts", "dev"],
+				from: " --filter=!desktop",
+				to: "",
+			},
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: ["VITE_API_URL"],
 			},
 		],
 	},
@@ -303,12 +341,12 @@ export const presets: Record<
 	hackathon: {
 		description:
 			"Fastest path: web, api, database and the AI service; one environment (dev)",
-		remove: ["mobile", "cache", "mail", "storage", "auth"],
+		remove: ["mobile", "desktop", "cache", "mail", "storage", "auth"],
 		environments: "dev",
 	},
 	solo: {
 		description: "Everything a product needs except desktop and Keycloak",
-		remove: ["auth"],
+		remove: ["desktop", "auth"],
 		environments: "dev,prod",
 	},
 	enterprise: {

@@ -1,0 +1,29 @@
+{
+	"name": "desktop",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"tauri": "tauri",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@kit/api-client": "workspace:*",
+		"@kit/contracts": "workspace:*",
+		"@kit/features": "workspace:*",
+		"@kit/tokens": "workspace:*",
+		"@tanstack/react-query": "^5.90.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@tauri-apps/cli": "^2.13.1",
+		"@types/react": "^19",
+		"@types/react-dom": "^19",
+		"@vitejs/plugin-react": "^6.3.1",
+		"typescript": "catalog:",
+		"vite": "^8.4.4"
+	}
+}

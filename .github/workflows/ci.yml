@@ -41,9 +41,13 @@ jobs:
               name: core only,
               remove: "ai mobile database cache mail storage auth",
             }
-          - { name: hackathon, remove: "mobile cache mail storage auth" }
+          - {
+              name: hackathon,
+              remove: "mobile desktop cache mail storage auth",
+            }
           - { name: no ai, remove: "ai" }
           - { name: no mobile, remove: "mobile" }
+          - { name: no desktop, remove: "desktop" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -73,3 +77,33 @@ jobs:
           cache: true
       - name: Audit production dependencies (high and critical)
         run: pnpm audit --audit-level high --prod
+
+  # kit:begin desktop
+  # The Rust shell: formatting, lints and a full compile (needs the Linux WebKit libraries).
+  desktop:
+    name: desktop (clippy and build)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          install_args: node pnpm
+          cache: true
+      - name: Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter desktop build
+      - run: cargo fmt --check
+        working-directory: apps/desktop/src-tauri
+      - run: cargo clippy --all-targets -- -D warnings
+        working-directory: apps/desktop/src-tauri
+  # kit:end desktop

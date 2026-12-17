@@ -2,6 +2,8 @@
 	"$schema": "https://turbo.build/schema.json",
 	"globalPassThroughEnv": [
 		"CORS_ORIGINS",
+		"CORS_EXTRA_ORIGINS",
+		"VITE_API_URL",
 		"AI_GRPC_ADDRESS",
 		"LOG_LEVEL",
 		"THROTTLE_LIMIT",

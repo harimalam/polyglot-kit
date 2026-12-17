@@ -30,6 +30,7 @@ If something else already uses a port, the dev server fails to start. Free the p
 | -------------------------------- | ------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `PORT`                           | api     | `3001`                  |                                                                                                                      |
 | `CORS_ORIGINS`                   | api     | `http://localhost:3000` | Comma-separated list of allowed browser origins                                                                      |
+| `CORS_EXTRA_ORIGINS`             | api     | _(empty)_               | Added to `CORS_ORIGINS`; the desktop app's origins (`tauri://localhost`, `http://tauri.localhost`) go here           |
 | `AI_GRPC_ADDRESS`                | api     | `127.0.0.1:50051`       | Where the AI service listens <!-- kit:ai -->                                                                         |
 | `AI_GRPC_TIMEOUT_MS`             | api     | `30000`                 | Deadline for unary gRPC calls <!-- kit:ai -->                                                                        |
 | `AI_GRPC_STREAM_TIMEOUT_MS`      | api     | `120000`                | Deadline for streaming calls <!-- kit:ai -->                                                                         |
@@ -72,6 +73,7 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `GRPC_ADDRESS`                   | ai-grpc | `[::]:50051`            | gRPC bind address <!-- kit:ai -->                                                                                    |
 | `API_URL`                        | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret                      |
 | `EXPO_PUBLIC_API_URL`            | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP <!-- kit:mobile --> |
+| `VITE_API_URL`                   | desktop | `http://localhost:3001` | **Build time**, public. The API the packaged desktop app talks to <!-- kit:desktop -->                               |
 | `ANTHROPIC_API_KEY`              | ai-grpc | none                    | **Secret.** Not read yet; for when you replace the placeholder model. Server-side only <!-- kit:ai -->               |
 | `OPENAI_API_KEY`                 | ai-grpc | none                    | **Secret.** Same as above <!-- kit:ai -->                                                                            |
 | `API_VALKEY_PORT`                | compose | `6381`                  | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps                            |

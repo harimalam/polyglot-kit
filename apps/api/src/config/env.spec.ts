@@ -1,4 +1,4 @@
-import { validateEnv } from "./env.js";
+import { parseOrigins, validateEnv } from "./env.js";
 
 describe("validateEnv", () => {
 	it("applies defaults for an empty environment", () => {
@@ -20,5 +20,17 @@ describe("validateEnv", () => {
 		expect(() => validateEnv({ PORT: "abc", NODE_ENV: "staging" })).toThrow(
 			/PORT[\s\S]*NODE_ENV|NODE_ENV[\s\S]*PORT/,
 		);
+	});
+});
+
+describe("parseOrigins", () => {
+	it("joins lists, trims, drops blanks and duplicates", () => {
+		expect(
+			parseOrigins(
+				"http://a.test, http://b.test",
+				"",
+				"http://a.test,tauri://localhost",
+			),
+		).toEqual(["http://a.test", "http://b.test", "tauri://localhost"]);
 	});
 });

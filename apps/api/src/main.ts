@@ -5,7 +5,7 @@ import { type NestNodeApplication, NodeAdapter } from "@nestjs/platform-node";
 import helmet from "helmet";
 import { AppModule } from "./app.module.js";
 import { requestId } from "./common/request-id.js";
-import type { Env } from "./config/env.js";
+import { type Env, parseOrigins } from "./config/env.js";
 
 async function bootstrap() {
 	// If this runs behind a reverse proxy / load balancer, pass
@@ -27,8 +27,13 @@ async function bootstrap() {
 	app.use(requestId);
 	// Security headers (an API returns JSON, so the default CSP is already tight enough).
 	app.use(helmet());
-	// Browsers on another origin (apps/web) need CORS; native mobile does not.
-	app.enableCors({ origin: config.get("CORS_ORIGINS").split(",") });
+	// Browsers on another origin (apps/web) and desktop webviews need CORS; native mobile does not.
+	app.enableCors({
+		origin: parseOrigins(
+			config.get("CORS_ORIGINS"),
+			config.get("CORS_EXTRA_ORIGINS"),
+		),
+	});
 	// Node's default keep-alive is 5s; keep it above the load balancer's idle timeout
 	// (commonly 60s) to avoid sporadic 502s.
 	app.getHttpServer().keepAliveTimeout = 72_000;
