@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs ON the VM, as root, via `pnpm bootstrap` (scripts/bootstrap.sh). Idempotent.
-#   - installs Docker if it is missing and makes the VM a one-node Swarm
+#   - installs Docker if it is missing and makes the VM a one-node Swarm labelled ingress=true and data=true
 #   - creates the shared overlay network the edge proxy and apps join
 #   - creates the user CI deploys as, whose key can do exactly one thing: talk to Docker
 # Environment: DEPLOY_PUBKEY (required). Set SKIP_DOCKER_INSTALL=1 to refuse installing Docker.
@@ -20,7 +20,8 @@ if [ "$(docker info --format '{{.Swarm.LocalNodeState}}')" != active ]; then
   addr="$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n1)"
   docker swarm init --advertise-addr "$addr" >&2
 fi
-docker node update --label-add ingress=true "$(docker info --format '{{.Swarm.NodeID}}')" >/dev/null
+# One node plays every role: it takes public traffic (ingress) and holds the databases (data).
+docker node update --label-add ingress=true --label-add data=true "$(docker info --format '{{.Swarm.NodeID}}')" >/dev/null
 docker network inspect kit-platform >/dev/null 2>&1 \
   || docker network create --driver overlay --attachable kit-platform >/dev/null
 

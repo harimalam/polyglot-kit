@@ -21,11 +21,11 @@ gh auth login                                   # once, for this repository
 pnpm bootstrap ubuntu@203.0.113.10 --email you@example.com
 ```
 
-`--email` is the Let's Encrypt contact (certificate expiry notices). It is never read from git config. Optional: `--domain example.com` (point `app.` and `api.` at the VM first) and `--ssh-key <path>`.
+`--email` is the Let's Encrypt contact (certificate expiry notices). It is never read from git config. Optional: `--domain example.com` (point `app.` and `api.` at the VM first), `--ssh-key <path>` and `--port <n>` (when SSH is not on 22).
 
 It does this, in order:
 
-1. Installs Docker if missing, makes the VM a one-node Swarm, and creates a `kit-deploy` user. Its SSH key can run only `docker system dial-stdio` (the Docker API bridge), so a leaked CI key does not give a shell. It still controls Docker, which is root-equivalent on that VM.
+1. Installs Docker if missing, makes the VM a one-node Swarm (labelled `ingress` and `data`, so Traefik and the databases schedule on it), and creates a `kit-deploy` user. Its SSH key can run only `docker system dial-stdio` (the Docker API bridge), so a leaked CI key does not give a shell. It still controls Docker, which is root-equivalent on that VM.
 2. Starts Traefik with automatic Let's Encrypt certificates.
 3. Stores the deploy key, the VM address, its host key and generated database passwords as GitHub **secrets**. The private key exists on your machine only for the duration of the command.
 4. Sets the repository variables `TIER=lite` and `BASE_DOMAIN`.
@@ -54,4 +54,5 @@ Go back to the full platform at any time: `gh variable set TIER --body full`. Th
 
 - **Deploy fails at "Connect to the VM":** the secrets are missing. Re-run `pnpm bootstrap`; it is safe to repeat and keeps existing database passwords.
 - **Smoke test times out on a new domain:** certificate issuance. Check `docker service logs kit-traefik_traefik` on the VM for ACME errors (port 80 must be reachable).
+- **A database or cache service stays at 0/1:** the node is missing its `data=true` label (`docker node update --label-add data=true <node>`). Current bootstrap sets it; re-run `pnpm bootstrap` on a VM prepared by an older version.
 - **GHCR pull fails:** the repository's package settings must allow this repository's Actions to read the packages; the workflow logs in with `GITHUB_TOKEN`.
