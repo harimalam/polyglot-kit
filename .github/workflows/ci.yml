@@ -134,6 +134,6 @@ jobs:
       - run: pnpm exec electron-builder --linux --dir
         working-directory: apps/desktop
       - name: Smoke test the packaged app
-        run: KIT_SMOKE=1 xvfb-run -a release/linux-unpacked/desktop --no-sandbox
+        run: KIT_SMOKE=1 xvfb-run -a release/linux-unpacked/kit-desktop --no-sandbox
         working-directory: apps/desktop
   # kit:end electron
