@@ -27,3 +27,27 @@ jobs:
       - run: mise run setup
       - run: pnpm check
       - run: pnpm infra:check
+
+  # Proves the kit CLI: each combination is generated from this commit and must pass its own checks.
+  kit-matrix:
+    name: kit (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              name: core only,
+              remove: "ai mobile database cache mail storage auth",
+            }
+          - { name: hackathon, remove: "mobile cache mail storage auth" }
+          - { name: no ai, remove: "ai" }
+          - { name: no mobile, remove: "mobile" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          cache: true
+      - run: tools/kit/matrix.sh ${{ matrix.remove }}

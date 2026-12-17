@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
-// Unused when every optional module has been removed from the project.
-// biome-ignore lint/correctness/noUnusedVariables: used inside the kit:begin blocks below
-const optional = z.string().min(1).optional();
+// Exported so it is never "unused" once every optional module has been removed.
+export const optional = z.string().min(1).optional();
 const port = z.coerce.number().int().min(1).max(65535);
 
 /**

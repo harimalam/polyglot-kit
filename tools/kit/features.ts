@@ -18,6 +18,8 @@ export const features: Feature[] = [
 			"packages/contracts/src/ai.ts",
 			"packages/features/src/use-generate.ts",
 			"packages/features/src/use-generate-stream.ts",
+			"packages/features/src/use-generate-stream.test.tsx",
+			"packages/api-client/src/index.test.ts",
 			"apps/web/src/app/demo",
 			"apps/web/src/components/generate-demo.tsx",
 			"apps/mobile/src/app/demo.tsx",
@@ -25,6 +27,41 @@ export const features: Feature[] = [
 		],
 		json: [
 			{ file: "package.json", delete: ["scripts", "proto:gen"] },
+			{ file: "package.json", delete: ["scripts", "lint:proto"] },
+			{ file: "package.json", delete: ["scripts", "lint:py"] },
+			{ file: "package.json", delete: ["scripts", "docker:build:ai"] },
+			{
+				file: "package.json",
+				set: ["scripts", "docker:build"],
+				value: "pnpm docker:build:api && pnpm docker:build:web",
+			},
+			{
+				file: "package.json",
+				set: ["scripts", "check"],
+				value:
+					"pnpm lint && pnpm docs:check && pnpm test:kit && turbo run typecheck test",
+			},
+			{
+				file: "biome.json",
+				drop: ["files", "includes"],
+				values: ["!services/ai-grpc/uv.lock"],
+			},
+			{ file: "turbo.json", delete: ["tasks", "proto:gen"] },
+			{
+				file: "turbo.json",
+				drop: ["tasks", "build", "dependsOn"],
+				values: ["proto:gen"],
+			},
+			{
+				file: "turbo.json",
+				drop: ["tasks", "test", "dependsOn"],
+				values: ["proto:gen"],
+			},
+			{
+				file: "turbo.json",
+				drop: ["tasks", "dev", "dependsOn"],
+				values: ["proto:gen"],
+			},
 			{
 				file: "apps/api/package.json",
 				delete: ["dependencies", "@grpc/grpc-js"],
@@ -34,6 +71,16 @@ export const features: Feature[] = [
 				delete: ["dependencies", "@grpc/proto-loader"],
 			},
 			{ file: "apps/api/package.json", delete: ["dependencies", "@kit/proto"] },
+			{
+				file: "packages/api-client/package.json",
+				set: ["scripts", "test"],
+				value: "vitest run --passWithNoTests",
+			},
+			{
+				file: "packages/features/package.json",
+				set: ["scripts", "test"],
+				value: "vitest run --passWithNoTests",
+			},
 			{
 				file: "turbo.json",
 				drop: ["globalPassThroughEnv"],
@@ -57,6 +104,21 @@ export const features: Feature[] = [
 		paths: ["apps/mobile"],
 		json: [
 			{ file: "package.json", delete: ["scripts", "dev:mobile"] },
+			{
+				file: "biome.json",
+				drop: ["files", "includes"],
+				values: ["!apps/mobile/assets"],
+			},
+			{
+				file: "biome.json",
+				drop: ["overrides"],
+				values: [
+					{
+						includes: ["apps/mobile/**"],
+						linter: { rules: { correctness: { noReactNativeRawText: "off" } } },
+					},
+				],
+			},
 			{ file: "package.json", set: ["scripts", "dev"], value: "turbo run dev" },
 			{
 				file: "turbo.json",

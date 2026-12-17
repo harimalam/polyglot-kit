@@ -48,7 +48,7 @@ Mobile streaming needs `fetch` from `expo/fetch` (the global React Native `fetch
 - **uv + a `codegen` dependency group.** `grpcio-tools` (the protoc plugin) is a build-time group, never installed in the runtime image. `protobuf` is an explicit runtime dependency.
 - **pnpm 12 blocks dependency build scripts.** Approved or denied explicitly in `allowBuilds` (`pnpm-workspace.yaml`). `protobufjs` is denied; its script is not needed.
 - **Distroless runtimes.** The Node images run on distroless with a numeric non-root user; Python runs on `python:slim`. Details in [deployment.md](deployment.md).
-- **Generated stubs are not committed.** They are produced at dev time (`pnpm proto:gen`), by turbo before `dev`/`test`/`build`, and inside the Docker build.
+- **Generated stubs are not committed.** They are produced at dev time (`pnpm proto:gen`), by turbo before `dev`/`test`/`build`, and inside the Docker build. <!-- kit:ai -->
 
 ## Repository layout
 

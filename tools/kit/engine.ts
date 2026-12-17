@@ -19,9 +19,10 @@ import { basename, extname, join, relative } from "node:path";
  * The comment leader can be `//`, `#` or `<!--`. Removing a feature deletes its lines and blocks;
  * keeping it leaves the markers in place so it can still be removed later.
  */
-const BEGIN = /(?:\/\/|#|<!--)\s*kit:begin\s+([a-z0-9-]+)/;
-const END = /(?:\/\/|#|<!--)\s*kit:end\s+([a-z0-9-]+)/;
-const LINE = /(?:\/\/|#|<!--)\s*kit:(?!begin\b|end\b)([a-z0-9-]+)\b/g;
+const BEGIN = /(?<![:\w])(?:\/\/|#|<!--|\/\*)\s*kit:begin\s+([a-z0-9-]+)/;
+const END = /(?<![:\w])(?:\/\/|#|<!--|\/\*)\s*kit:end\s+([a-z0-9-]+)/;
+const LINE =
+	/(?<![:\w])(?:\/\/|#|<!--|\/\*)\s*kit:(?!begin\b|end\b)([a-z0-9-]+)\b/g;
 
 export class MarkerError extends Error {}
 
@@ -176,7 +177,7 @@ export function* textFiles(root: string, dir = root): Generator<string> {
 export type JsonOp =
 	| { file: string; delete: string[] }
 	| { file: string; set: string[]; value: unknown }
-	| { file: string; drop: string[]; values: string[] };
+	| { file: string; drop: string[]; values: unknown[] };
 
 export interface Feature {
 	id: string;
@@ -270,7 +271,8 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 			const list = hit?.parent[hit.key];
 			if (hit && Array.isArray(list)) {
 				hit.parent[hit.key] = list.filter(
-					(v) => !op.values.includes(String(v)),
+					(v) =>
+						!op.values.some((x) => JSON.stringify(x) === JSON.stringify(v)),
 				);
 			}
 		}
@@ -306,7 +308,12 @@ export function doctor(
 				problems.push(
 					`${path} should be gone (feature "${feature.id}" was removed)`,
 				);
-			if (!removed.has(feature.id) && !present)
+			const underRemoved = features.some(
+				(other) =>
+					removed.has(other.id) &&
+					other.paths.some((p) => path.startsWith(`${p}/`)),
+			);
+			if (!removed.has(feature.id) && !present && !underRemoved)
 				problems.push(
 					`${path} is missing but feature "${feature.id}" is still enabled`,
 				);

@@ -38,6 +38,7 @@ mise.toml
 **/.coverage
 **/htmlcov
 
+# kit:begin ai
 # ── Generated code (produced during the build by `proto:gen`) ─
 services/ai-grpc/src/ai_grpc/generated
 
@@ -55,9 +56,11 @@ services/ai-grpc/src/ai_grpc/generated
 **/*.mobileprovision
 .infisical*
 
+# kit:begin mobile
 # ── Mobile native output (not containerised) ─────────────────
 apps/mobile/ios
 apps/mobile/android
+# kit:end mobile
 **/.kotlin
 
 # ── Logs / runtime ───────────────────────────────────────────
@@ -91,3 +94,4 @@ apps/mobile/android
 #    negations above must never resurrect files inside dependency folders.
 **/node_modules
 **/.venv
+# kit:end ai

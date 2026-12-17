@@ -6,7 +6,7 @@
 mise install       # Node, pnpm, Python, uv, buf at the pinned versions
 mise run setup     # pnpm install, uv sync, generate gRPC stubs
 pnpm dev           # web, api, ai-grpc and the contracts watcher
-pnpm dev:mobile    # Expo (separate terminal)
+pnpm dev:mobile    # Expo (separate terminal) # kit:mobile
 ```
 
 `pnpm dev` runs through Turborepo, which builds `@kit/contracts` and generates the gRPC stubs first.
@@ -136,7 +136,7 @@ pnpm dev:secrets                 # same as `pnpm dev`, with the `dev` environmen
 
 Use the **generate** feature as the worked example. To add a new capability (say `summarize`):
 
-1. **Proto.** Add the RPC and messages to `packages/proto/kit/ai/v1/ai.proto`. Use a unique request and response message per RPC (buf lint requires it). Run `pnpm lint:proto`, then `pnpm proto:gen`.
+1. **Proto.** Add the RPC and messages to `packages/proto/kit/ai/v1/ai.proto`. Use a unique request and response message per RPC (buf lint requires it). Run `pnpm lint:proto`, then `pnpm proto:gen`. <!-- kit:ai -->
 2. **AI service.** Implement the method in `services/ai-grpc/src/ai_grpc/server.py` (async). Add a test in `services/ai-grpc/tests/`.
 3. **Contracts.** Add the matching Zod schemas to `packages/contracts/src` and export them from `index.ts`.
 4. **BFF.** Add a method to `apps/api/src/ai/ai.service.ts` (gRPC call, deadline, error mapping) and a route in `ai.controller.ts` using `@Body({ schema })`. Add a controller test.
@@ -156,15 +156,15 @@ Use the **generate** feature as the worked example. To add a new capability (say
 ## Linting
 
 - **JS/TS/JSON/CSS/Markdown/YAML:** Biome only (`pnpm lint`, `pnpm lint:fix`). Config in `biome.json`, with per-app overrides (NestJS decorators, React Native).
-- **Python:** Ruff (`pnpm lint:py`).
-- **Proto:** buf (`pnpm lint:proto`). Run through `mise exec`, so buf is found without a global install.
+- **Python:** Ruff (`pnpm lint:py`). <!-- kit:ai -->
+- **Proto:** buf (`pnpm lint:proto`). Run through `mise exec`, so buf is found without a global install. <!-- kit:ai -->
 - **Docs:** `pnpm docs:check` (referenced scripts exist, links resolve, no orphan docs).
 
 ## Troubleshooting
 
-- **`ModuleNotFoundError: ai_grpc.generated`** or missing stubs: run `pnpm proto:gen`.
-- **`buf: command not found`** in a plain shell: use `pnpm lint:proto`, or `mise exec -- buf …`.
-- **Mobile `tsc` cannot find CSS modules:** `expo-env.d.ts` is generated; `pnpm --filter mobile typecheck` creates it if missing.
+- **`ModuleNotFoundError: ai_grpc.generated`** or missing stubs: run `pnpm proto:gen`. <!-- kit:ai -->
+- **`buf: command not found`** in a plain shell: use `pnpm lint:proto`, or `mise exec -- buf …`. <!-- kit:ai -->
+- **Mobile `tsc` cannot find CSS modules:** `expo-env.d.ts` is generated; `pnpm --filter mobile typecheck` creates it if missing. <!-- kit:mobile -->
 - **Mobile cannot reach the API on a device or emulator:** `localhost` is the device itself. Set `EXPO_PUBLIC_API_URL` (see the table above).
 - **pnpm reports ignored build scripts:** decide per package with `pnpm approve-builds` (or `!pkg` to deny); it records the choice in `pnpm-workspace.yaml`.
 - **Known warning:** `pnpm peers check` reports a `@react-native/metro-config` version mismatch inside the Expo/React Native toolchain. It is not caused by this repo's code.

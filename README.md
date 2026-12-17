@@ -6,17 +6,17 @@ One working feature ships as a reference: **generate** (one-shot and streaming).
 
 ## What's inside
 
-| Path                  | What                                               | Runs on                                  |
-| --------------------- | -------------------------------------------------- | ---------------------------------------- |
-| `apps/web`            | Next.js (App Router)                               | http://localhost:3000 (demo at `/demo`)  |
-| `apps/mobile`         | Expo + Expo Router (iOS, Android, web)             | Expo dev server (demo in the **AI** tab) |
-| `apps/api`            | NestJS 12 BFF on the Node adapter                  | http://localhost:3001                    |
-| `services/ai-grpc`    | FastAPI + gRPC AI service (placeholder echo model) | HTTP `:8000`, gRPC `:50051`              |
-| `packages/contracts`  | Zod schemas shared by clients and the BFF          | —                                        |
-| `packages/proto`      | `.proto` files, the source of truth for gRPC       | —                                        |
-| `packages/api-client` | Typed BFF client (unary + streaming)               | —                                        |
-| `packages/features`   | Platform-agnostic React hooks                      | —                                        |
-| `packages/tokens`     | Design tokens (colors, spacing, …)                 | —                                        |
+| Path                  | What                                               | Runs on                                                      |
+| --------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| `apps/web`            | Next.js (App Router)                               | http://localhost:3000 (demo at `/demo`)                      |
+| `apps/mobile`         | Expo + Expo Router (iOS, Android, web)             | Expo dev server (demo in the **AI** tab) <!-- kit:mobile --> |
+| `apps/api`            | NestJS 12 BFF on the Node adapter                  | http://localhost:3001                                        |
+| `services/ai-grpc`    | FastAPI + gRPC AI service (placeholder echo model) | HTTP `:8000`, gRPC `:50051`                                  |
+| `packages/contracts`  | Zod schemas shared by clients and the BFF          | —                                                            |
+| `packages/proto`      | `.proto` files, the source of truth for gRPC       | —                                                            |
+| `packages/api-client` | Typed BFF client (unary + streaming)               | —                                                            |
+| `packages/features`   | Platform-agnostic React hooks                      | —                                                            |
+| `packages/tokens`     | Design tokens (colors, spacing, …)                 | —                                                            |
 
 Tooling: pnpm workspaces + Turborepo, Biome (JS/TS), Ruff + pytest (Python), buf (proto), uv, mise.
 
@@ -31,21 +31,22 @@ cp .env.example .env  # optional: every default already works locally
 pnpm dev              # web + api + ai-grpc
 ```
 
-Then open http://localhost:3000/demo and press **Generate** or **Stream**. For mobile, run `pnpm dev:mobile` in a second terminal.
+Then open http://localhost:3000/demo and press **Generate** or **Stream**. <!-- kit:ai -->
+For mobile, run `pnpm dev:mobile` in a second terminal. <!-- kit:mobile -->
 
 ## Commands
 
 | Command                       | What it does                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
 | `pnpm dev`                    | Web, API, AI service and the contracts watcher (not mobile)                           |
-| `pnpm dev:mobile`             | Expo dev server                                                                       |
+| `pnpm dev:mobile`             | Expo dev server <!-- kit:mobile -->                                                   |
 | `pnpm check`                  | Everything CI should run: lint, docs check, typecheck, tests, Python lint, proto lint |
 | `pnpm lint` / `pnpm lint:fix` | Biome across all JS/TS/JSON/CSS                                                       |
 | `pnpm format`                 | Biome formatter                                                                       |
 | `pnpm typecheck`              | `tsc` in every package                                                                |
 | `pnpm test`                   | Vitest (API, shared packages) and pytest (AI service)                                 |
 | `pnpm build`                  | Build everything                                                                      |
-| `pnpm proto:gen`              | Regenerate Python gRPC stubs from `packages/proto`                                    |
+| `pnpm proto:gen`              | Regenerate Python gRPC stubs from `packages/proto` <!-- kit:ai -->                    |
 | `pnpm docs:check`             | Verify docs reference real scripts and valid links                                    |
 | `pnpm docker:build`           | Build the three container images                                                      |
 | `pnpm infra:dev`              | Start local Valkey, Postgres+pgvector, Mailpit and Grafana (`infra:dev:down` stops)   |

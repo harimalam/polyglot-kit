@@ -10,7 +10,7 @@ The Docker build context is the **repository root** (the pnpm workspace and `pac
 pnpm docker:build            # all three
 pnpm docker:build:api        # kit-api
 pnpm docker:build:web        # kit-web
-pnpm docker:build:ai         # kit-ai-grpc
+pnpm docker:build:ai         # kit-ai-grpc # kit:ai
 ```
 
 Each Dockerfile sits beside its app (`apps/api/Dockerfile`, `apps/web/Dockerfile`, `services/ai-grpc/Dockerfile`) and is built with `-f` from the root. `.dockerignore` keeps the context small (a few MB) and keeps secrets and local artifacts out of layers.

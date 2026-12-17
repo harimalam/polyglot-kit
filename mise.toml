@@ -1,25 +1,27 @@
 [tools]
 node = "26"
 pnpm = "12"
-python = "3.12"
-uv = "latest"
-buf = "latest"
+python = "3.12" # kit:ai
+uv = "latest" # kit:ai
+buf = "latest" # kit:ai
 # infisical = "latest"  # optional: uncomment for team secrets (docs/development.md#team-secrets-with-infisical-optional)
 
 [tasks.check]
 description = "Lint, typecheck and test every workspace"
 run = "pnpm check"
 
+# kit:begin ai
 [tasks.gen]
 description = "Generate gRPC stubs from packages/proto"
 run = "pnpm proto:gen"
+# kit:end ai
 
 [tasks.setup]
-description = "One-time setup: install JS + Python deps and generate gRPC stubs"
+description = "One-time setup: install dependencies (and Python + gRPC stubs when the AI service is kept)"
 run = [
   "pnpm install",
-  "cd services/ai-grpc && uv sync",
-  "pnpm proto:gen",
+  "cd services/ai-grpc && uv sync", # kit:ai
+  "pnpm proto:gen", # kit:ai
 ]
 
 [env]

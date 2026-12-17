@@ -12,8 +12,8 @@
 			"!**/next-env.d.ts",
 			"!**/pnpm-lock.yaml",
 			"!services/ai-grpc/uv.lock",
-			"!**/public",
-			"!apps/mobile/assets"
+			"!apps/mobile/assets",
+			"!**/public"
 		]
 	},
 	"formatter": {

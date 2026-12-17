@@ -39,6 +39,8 @@ Then it runs `pnpm install` and `pnpm lint:fix`, and `doctor` verifies the resul
 ## Limits
 
 - **Removal only.** The CLI cannot add a feature back, because the source is gone. Decide up front, or restore it from git history.
+- Prose in the docs is not rewritten: lines that name a removed script or file are removed, but paragraphs that still mention the AI service or mobile app are yours to edit.
+- CI generates four combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`.
 - The working tree must be clean (or pass `--force`), so each removal is one reviewable diff.
 - `pnpm test:kit` unit-tests the engine. `tools/kit/matrix.sh <features...>` generates a project without those features in a temp copy and runs `pnpm check` and `pnpm infra:check` on it; run it after tagging new code.
 

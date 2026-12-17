@@ -1,3 +1,4 @@
+// kit:begin ai
 import {
 	type GenerateRequest,
 	GenerateRequestSchema,
@@ -8,6 +9,7 @@ import {
 	type GenerateStreamResponse,
 	GenerateStreamResponseSchema,
 } from "@kit/contracts";
+// kit:end ai
 
 export class ApiError extends Error {
 	readonly status: number;
@@ -65,6 +67,9 @@ export function createApiClient(options: ApiClientOptions) {
 	}
 
 	return {
+		/** POST JSON and return the raw Response (throws ApiError on a non-2xx status). */
+		post,
+		// kit:begin ai
 		async generate(
 			input: GenerateRequest,
 			{ signal }: RequestOptions = {},
@@ -85,11 +90,13 @@ export function createApiClient(options: ApiClientOptions) {
 				yield GenerateStreamResponseSchema.parse(JSON.parse(line));
 			}
 		},
+		// kit:end ai
 	};
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
+// kit:begin ai
 async function* readLines(res: Response): AsyncGenerator<string> {
 	// Runtimes without a streamable body degrade to "all at once" instead of failing.
 	if (!res.body) {
@@ -119,3 +126,4 @@ async function* readLines(res: Response): AsyncGenerator<string> {
 		reader.releaseLock();
 	}
 }
+// kit:end ai

@@ -13,7 +13,7 @@ Run `pnpm check` and make it pass before finishing any change. It runs Biome, th
 - Shared packages export TypeScript **source** (no build step) and use **erasable syntax only**: no `enum`, no parameter properties, no namespaces. Imports inside them are extensionless.
 - `packages/contracts` is the exception: it is **built** (`dist/`), because the Node API consumes it. Imports in it end in `.js`.
 - Clients talk **only** to the BFF (`apps/api`). Never call `services/ai-grpc` from web or mobile.
-- Service-to-service contracts live in `packages/proto`. Generated Python stubs (`services/ai-grpc/src/ai_grpc/generated/`) are gitignored; never edit or commit them. Run `pnpm proto:gen`.
+- Service-to-service contracts live in `packages/proto`. Generated Python stubs (`services/ai-grpc/src/ai_grpc/generated/`) are gitignored; never edit or commit them. Run `pnpm proto:gen`. <!-- kit:ai -->
 - The same shape is declared in `packages/proto` (gRPC) and `packages/contracts` (HTTP). Change both together.
 
 ## Health checks
@@ -24,7 +24,7 @@ Every deployable service exposes `GET /healthz` (liveness, no downstream calls) 
 
 - **API (`apps/api`)**: ESM; relative imports end in `.js`; validate bodies with the shared Zod schemas via `@Body({ schema })`; tests are Vitest (`vi.fn()`, not `jest.fn()`); the HTTP adapter is `NodeAdapter`, do not switch to Express or Fastify. Framework guidance is in `apps/api/AGENTS.md` and the skills under `apps/api/.claude/skills`.
 - **Web**: Next.js has breaking changes versus your training data. Read `apps/web/AGENTS.md` and the docs in `node_modules/next/dist/docs/` first.
-- **Mobile**: Expo changes every SDK. Read `apps/mobile/AGENTS.md`, and install packages with `pnpm --filter mobile exec expo install <pkg>` so versions match the SDK.
+- **Mobile**: Expo changes every SDK. Read `apps/mobile/AGENTS.md`, and install packages with `pnpm --filter mobile exec expo install <pkg>` so versions match the SDK. <!-- kit:mobile -->
 - **Python**: managed with `uv` (`uv add`, `uv sync`), never `pip`. Lint and format with Ruff.
 - **JS/TS (and Markdown/YAML) lint and format**: Biome only. Do not add ESLint or Prettier.
 - **TypeScript version** is pinned once in the pnpm `catalog` (`pnpm-workspace.yaml`); use `"typescript": "catalog:"`.

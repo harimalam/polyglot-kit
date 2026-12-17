@@ -29,6 +29,7 @@ export default function AppTabs() {
 				/>
 			</NativeTabs.Trigger>
 
+			{/* kit:begin ai */}
 			<NativeTabs.Trigger name="demo">
 				<NativeTabs.Trigger.Label>AI</NativeTabs.Trigger.Label>
 				<NativeTabs.Trigger.Icon
@@ -36,6 +37,7 @@ export default function AppTabs() {
 					renderingMode="template"
 				/>
 			</NativeTabs.Trigger>
+			{/* kit:end ai */}
 		</NativeTabs>
 	);
 }
