@@ -6,7 +6,8 @@
 	"license": "MIT",
 	"type": "module",
 	"files": [
-		"dist"
+		"dist",
+		"drizzle"
 	],
 	"scripts": {
 		"build": "nest build",
@@ -21,7 +22,8 @@
 		"test:debug": "vitest --inspect-brk --no-file-parallelism",
 		"test:e2e": "vitest run --config ./vitest.config.e2e.ts",
 		"typecheck": "tsc --noEmit",
-		"dev": "nest start --watch"
+		"dev": "nest start --watch",
+		"db:generate": "drizzle-kit generate"
 	},
 	"dependencies": {
 		"@grpc/grpc-js": "^1.14.0",
@@ -29,10 +31,17 @@
 		"@kit/contracts": "workspace:*",
 		"@kit/proto": "workspace:*",
 		"@nestjs/common": "^12.0.1",
+		"@nestjs/config": "^12.1.1",
 		"@nestjs/core": "^12.0.1",
+		"@nestjs/drizzle": "^0.0.2",
 		"@nestjs/platform-node": "^12.7.0",
+		"@nestjs/throttler": "^6.8.0",
+		"drizzle-orm": "^0.45.4",
+		"helmet": "^9.0.0",
+		"pg": "^8.23.1",
 		"reflect-metadata": "^0.2.2",
-		"rxjs": "^7.8.1"
+		"rxjs": "^7.8.1",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@nestjs/cli": "^12.0.0",
@@ -40,7 +49,9 @@
 		"@nestjs/schematics": "^12.0.0",
 		"@nestjs/testing": "^12.0.1",
 		"@types/node": "^24.0.0",
+		"@types/pg": "^8.23.1",
 		"@vitest/coverage-v8": "^4.1.2",
+		"drizzle-kit": "^0.31.11",
 		"source-map-support": "^0.5.21",
 		"typescript": "catalog:",
 		"vite": "^8.0.0",

@@ -33,6 +33,16 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `AI_GRPC_ADDRESS`           | api     | `127.0.0.1:50051`       | Where the AI service listens                                                                     |
 | `AI_GRPC_TIMEOUT_MS`        | api     | `30000`                 | Deadline for unary gRPC calls                                                                    |
 | `AI_GRPC_STREAM_TIMEOUT_MS` | api     | `120000`                | Deadline for streaming calls                                                                     |
+| `LOG_LEVEL`                 | api     | `log`                   | `debug`, `log`, `warn` or `error`                                                                |
+| `THROTTLE_LIMIT`            | api     | `100`                   | Requests allowed per client per window                                                           |
+| `THROTTLE_TTL_MS`           | api     | `60000`                 | Rate-limit window, in milliseconds                                                               |
+| `DB_HOST`                   | api     | none                    | PostgreSQL host. Unset means no database (readiness skips it)                                    |
+| `DB_PORT`                   | api     | `5432`                  | PostgreSQL port (`5441` for the `compose.dev.yaml` database)                                     |
+| `DB_USER`                   | api     | `kit`                   | PostgreSQL user                                                                                  |
+| `DB_NAME`                   | api     | `api`                   | PostgreSQL database                                                                              |
+| `DB_PASSWORD`               | api     | none                    | **Secret.** Use `DB_PASSWORD_FILE` in deployments                                                |
+| `DB_PASSWORD_FILE`          | api     | none                    | **Secret.** Path of a file holding the password (a Swarm secret); wins over `DB_PASSWORD`        |
+| `DB_MIGRATE_ON_START`       | api     | `true`                  | Apply pending migrations at startup, under an advisory lock                                      |
 | `HOST`                      | ai-grpc | `0.0.0.0`               | HTTP bind address                                                                                |
 | `PORT`                      | ai-grpc | `8000`                  | HTTP port                                                                                        |
 | `GRPC_ADDRESS`              | ai-grpc | `[::]:50051`            | gRPC bind address                                                                                |

@@ -48,6 +48,7 @@ WORKDIR /app
 COPY --from=builder --chown=nonroot:nonroot /out/package.json ./package.json
 COPY --from=builder --chown=nonroot:nonroot /out/node_modules ./node_modules
 COPY --from=builder --chown=nonroot:nonroot /out/dist ./dist
+COPY --from=builder --chown=nonroot:nonroot /out/drizzle ./drizzle
 USER 65532:65532
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \

@@ -4,6 +4,7 @@ packages:
   - "services/*"
 
 allowBuilds:
+  esbuild: false
   protobufjs: false
 
 catalog:

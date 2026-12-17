@@ -10,6 +10,10 @@ services:
       CORS_ORIGINS: https://app${ENV_SUFFIX:-}.${BASE_DOMAIN:?BASE_DOMAIN is required}
       # dns:/// resolves every ai-grpc task (dnsrr) and round-robins per request.
       AI_GRPC_ADDRESS: dns:///ai-grpc${ENV_SUFFIX:-}:50051
+      DB_HOST: api-postgres
+      DB_PASSWORD_FILE: /run/secrets/api_postgres_password
+    secrets:
+      - api_postgres_password
     networks:
       - default
       - platform

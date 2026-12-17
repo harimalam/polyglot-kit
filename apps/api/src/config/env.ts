@@ -1,0 +1,72 @@
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+
+const optional = z.string().min(1).optional();
+const port = z.coerce.number().int().min(1).max(65535);
+
+/**
+ * Every environment variable the API reads, validated once at boot: a missing or malformed value
+ * stops the process immediately instead of failing on the first request that needs it.
+ * Secrets use the `*_FILE` convention (Swarm/Docker secrets are mounted as files, never as env).
+ * Add new variables here, to `.env.example`, to docs/development.md and to turbo.json.
+ */
+export const envSchema = z.object({
+	NODE_ENV: z
+		.enum(["development", "test", "production"])
+		.default("development"),
+	PORT: port.default(3001),
+	CORS_ORIGINS: z.string().default("http://localhost:3000"),
+	LOG_LEVEL: z.enum(["debug", "log", "warn", "error"]).default("log"),
+	THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+	THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
+	// PostgreSQL. Unset DB_HOST means "no database": the module stays idle and readiness skips it.
+	DB_HOST: optional,
+	DB_PORT: port.default(5432),
+	DB_USER: z.string().min(1).default("kit"),
+	DB_NAME: z.string().min(1).default("api"),
+	DB_PASSWORD: optional,
+	DB_PASSWORD_FILE: optional,
+	DB_MIGRATE_ON_START: z
+		.enum(["true", "false"])
+		.default("true")
+		.transform((v) => v === "true"),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export function validateEnv(raw: Record<string, unknown>): Env {
+	const parsed = envSchema.safeParse(raw);
+	if (!parsed.success) {
+		const problems = parsed.error.issues
+			.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`)
+			.join("\n");
+		throw new Error(`Invalid environment:\n${problems}`);
+	}
+	return parsed.data;
+}
+
+/** A secret from `NAME_FILE` (preferred) or `NAME`. */
+export function readSecret(value?: string, file?: string): string | undefined {
+	if (file) return readFileSync(file, "utf8").trim();
+	return value;
+}
+
+/** The PostgreSQL connection string, or undefined when no database is configured. */
+export type DatabaseEnv = Pick<
+	Env,
+	| "DB_HOST"
+	| "DB_PORT"
+	| "DB_USER"
+	| "DB_NAME"
+	| "DB_PASSWORD"
+	| "DB_PASSWORD_FILE"
+>;
+
+export function databaseUrl(env: DatabaseEnv): string | undefined {
+	if (!env.DB_HOST) return undefined;
+	const password = readSecret(env.DB_PASSWORD, env.DB_PASSWORD_FILE);
+	const auth = password
+		? `${encodeURIComponent(env.DB_USER)}:${encodeURIComponent(password)}`
+		: encodeURIComponent(env.DB_USER);
+	return `postgres://${auth}@${env.DB_HOST}:${env.DB_PORT}/${env.DB_NAME}`;
+}
