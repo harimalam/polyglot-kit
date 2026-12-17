@@ -55,7 +55,7 @@ pnpm check          # everything passes
 pnpm dev            # web :3000, api :3001
 ```
 
-Other options: `--yes`, `--ref <tag|branch>` picks a template version, `--no-git` skips `git init`, `--repo owner/name` uses a fork, and `GITHUB_TOKEN` lets it download a private repository. You get two commits: the untouched template, then your feature choices, so `git show HEAD` is exactly what was removed.
+Versions are not a choice: you get the latest tested release and the scaffolder prints what you are on (`pnpm versions` later). Other options: `--yes`, `--ref <tag|branch>` picks a template version, `--no-git` skips `git init`, `--repo owner/name` uses a fork, and `GITHUB_TOKEN` lets it download a private repository. You get two commits: the untouched template, then your feature choices, so `git show HEAD` is exactly what was removed.
 
 | Preset       | Keeps                                  | Environments       |
 | ------------ | -------------------------------------- | ------------------ |

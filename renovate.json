@@ -1,9 +1,13 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
 	"extends": ["config:best-practices"],
-	"description": "Images and GitHub Actions are pinned by digest/SHA; Renovate keeps them current.",
-	"dockerfile": { "fileMatch": ["(^|/)Dockerfile$"] },
-	"docker-compose": { "fileMatch": ["(^|/)(compose\\.dev|stack)\\.ya?ml$"] },
+	"description": "Everything is pinned and Renovate keeps it current: CI is the gate. Minor and patch updates merge themselves when CI is green; majors and the lockstep groups wait for a human.",
+	"dockerfile": {
+		"fileMatch": ["(^|/)Dockerfile$"]
+	},
+	"docker-compose": {
+		"fileMatch": ["(^|/)(compose\\.dev|stack)\\.ya?ml$"]
+	},
 	"packageRules": [
 		{
 			"description": "Group the observability images so they move together",
@@ -15,6 +19,71 @@
 			"matchPackageNames": ["postgres", "pgvector/pgvector", "valkey/valkey"],
 			"matchUpdateTypes": ["major"],
 			"dependencyDashboardApproval": true
+		},
+		{
+			"description": "Minor and patch updates merge themselves once CI passes",
+			"matchUpdateTypes": ["minor", "patch", "digest", "pin"],
+			"matchCurrentVersion": "!/^0\\./",
+			"automerge": true
+		},
+		{
+			"description": "Majors always need a human",
+			"matchUpdateTypes": ["major"],
+			"automerge": false,
+			"dependencyDashboardApproval": true
+		},
+		{
+			"description": "Expo SDK moves React Native and React with it: one group, never automerged",
+			"matchPackageNames": [
+				"expo",
+				"expo-*",
+				"@expo/**",
+				"react-native",
+				"react-native-*",
+				"@react-native/**"
+			],
+			"groupName": "expo sdk",
+			"automerge": false
+		},
+		{
+			"description": "NestJS packages move together",
+			"matchPackageNames": ["@nestjs/**"],
+			"groupName": "nestjs"
+		},
+		{
+			"description": "Next.js and React for the web app",
+			"matchPackageNames": ["next", "eslint-config-next", "@next/**"],
+			"groupName": "nextjs"
+		},
+		{
+			"description": "Tauri crates and its CLI move together",
+			"matchPackageNames": ["tauri", "tauri-build", "@tauri-apps/**"],
+			"groupName": "tauri"
+		},
+		{
+			"description": "Electron and its packager move together",
+			"matchPackageNames": ["electron", "electron-builder"],
+			"groupName": "electron"
+		},
+		{
+			"description": "TypeScript 7 lacks the compiler API that Nest, Next and Expo use: stay on 6.x until they support it",
+			"matchPackageNames": ["typescript"],
+			"matchUpdateTypes": ["major"],
+			"enabled": false
 		}
-	]
+	],
+	"enabledManagers": [
+		"npm",
+		"pep621",
+		"cargo",
+		"dockerfile",
+		"docker-compose",
+		"github-actions",
+		"mise"
+	],
+	"minimumReleaseAge": "3 days",
+	"schedule": ["before 6am on monday"],
+	"lockFileMaintenance": {
+		"enabled": true
+	}
 }

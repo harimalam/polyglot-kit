@@ -22,6 +22,12 @@ npx create-polyglot-kit my-app --preset hackathon    # or --without mobile,mail
 
 Without options it asks where to create the project, what you are building (a preset or Custom), and for Custom a feature checklist and the desktop shell. It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `-y` / `--yes` (accept the defaults, the `solo` preset), `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
 
+### Versions
+
+You do not pick framework versions: every template release ships one set (NestJS, Next.js, Expo, TypeScript, Node, Postgres and so on) that CI proved works together, and `npx create-polyglot-kit` downloads the **latest release** by default. It prints the versions you got; `pnpm versions` prints them again later and only lists what you still have. `--ref v1.2.0` pins an older release, `--ref main` takes the unreleased tip.
+
+How the set stays current: Renovate opens upgrade pull requests, merges minor and patch updates when CI is green, and holds majors and the Expo SDK group for review. A weekly canary (`canary-latest.yml`) tries the newest of everything and opens an issue if `pnpm check` breaks. Pushing a tag `v1.3.0` runs `pnpm check`, then publishes a release whose notes list the versions.
+
 Maintainers publish it from `tools/create-polyglot-kit`: bump `version` there, then push a tag `create-v<version>`. The `publish-create.yml` workflow checks the tag against the version and publishes with provenance; it needs the repository secret `NPM_TOKEN`. The template repository must be public for anonymous users to download it.
 
 ## Features

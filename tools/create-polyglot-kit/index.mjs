@@ -82,7 +82,7 @@ const HELP = `create-polyglot-kit [directory] [options]
   -y, --yes           accept the defaults (the "solo" preset) without asking
   --no-git            do not initialize a git repository
   --repo owner/name   template repository (default ${DEFAULT_REPO})
-  --ref <ref>         branch, tag or commit to download (default main)
+  --ref <ref>         release tag, branch or commit to download (default: the latest release)
   --from <path>       use a local git checkout of the template instead of downloading
   -h, --help
 
@@ -135,6 +135,25 @@ async function step(message, done, work) {
 		s.error(`${message} failed`);
 		throw error;
 	}
+}
+
+/** The newest published release tag, so users get a tested set and not whatever is on main. */
+async function latestRef(repo) {
+	const token = process.env.GITHUB_TOKEN;
+	try {
+		const response = await fetch(
+			`https://api.github.com/repos/${repo}/releases/latest`,
+			{
+				headers: {
+					accept: "application/vnd.github+json",
+					"user-agent": "create-polyglot-kit",
+					...(token ? { authorization: `Bearer ${token}` } : {}),
+				},
+			},
+		);
+		if (response.ok) return (await response.json()).tag_name;
+	} catch {}
+	return "main"; // no release yet (or offline): fall back to the default branch
 }
 
 async function download(repo, ref, into) {
@@ -280,7 +299,7 @@ async function main() {
 			yes: { type: "boolean", short: "y", default: false },
 			"no-git": { type: "boolean", default: false },
 			repo: { type: "string", default: DEFAULT_REPO },
-			ref: { type: "string", default: "main" },
+			ref: { type: "string" },
 			from: { type: "string" },
 			help: { type: "boolean", short: "h", default: false },
 		},
@@ -360,18 +379,20 @@ async function main() {
 			[
 				`${dim("Directory")}  ${relative(process.cwd(), dir) || "."}`,
 				`${dim("Setup")}      ${choice.summary}`,
-				`${dim("Template")}   ${values.from ?? `${values.repo}@${values.ref}`}`,
+				`${dim("Template")}   ${values.from ?? `${values.repo}@${values.ref ?? "latest release"}`}`,
 			].join("\n"),
 			"Creating",
 		);
 
 	mkdirSync(dir, { recursive: true });
 	try {
-		await step("Downloading the template", "Template downloaded", () =>
-			values.from
-				? fromLocal(values.from, dir)
-				: download(values.repo, values.ref, dir),
-		);
+		let ref = values.ref;
+		await step("Downloading the template", "Template downloaded", async () => {
+			if (values.from) return fromLocal(values.from, dir);
+			ref ??= await latestRef(values.repo);
+			await download(values.repo, ref, dir);
+		});
+		if (ref) p.log.info(`Template ${dim(`${values.repo}@${ref}`)}`);
 
 		// The scaffolder and its publish workflow belong to the template, not to your project.
 		rmSync(join(dir, "tools", "create-polyglot-kit"), {
@@ -452,6 +473,11 @@ async function main() {
 		`${dim("Change it")}   pnpm kit list   |   pnpm kit remove <feature> --yes`,
 		`${dim("Deploy")}      docs/hackathon.md (one VM) or docs/infrastructure.md`,
 	];
+	const listed = await sh(process.execPath, ["scripts/versions.mjs"], {
+		cwd: dir,
+	});
+	if (listed.code === 0 && listed.out.trim())
+		p.note(listed.out.trim(), "Versions you are on (tested together)");
 	p.note(`${steps.join("\n")}\n\n${more.join("\n")}`, "Next steps");
 	p.outro(`${bold("Your project is ready.")} ${dim("Happy building!")}`);
 }

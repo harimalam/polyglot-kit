@@ -24,6 +24,7 @@
 		"format": "biome format --write .",
 		"docs:check": "node scripts/check-docs.mjs",
 		"kit": "node tools/kit/cli.ts",
+		"versions": "node scripts/versions.mjs",
 		"bootstrap": "bash scripts/bootstrap.sh",
 		"test:kit": "node --test tools/kit/engine.test.ts",
 		"infra:check": "bash scripts/validate-infra.sh",

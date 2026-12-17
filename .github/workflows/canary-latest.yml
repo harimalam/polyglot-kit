@@ -1,0 +1,64 @@
+# Weekly: what happens if every dependency moved to its newest release? Runs the full check on a
+# throwaway copy and opens (or updates) one issue when it breaks, so you hear about ecosystem changes
+# without watching for them. Nothing here changes the repository.
+# Held back on purpose: TypeScript (6.x until Nest/Next/Expo support 7) and the Expo SDK lockstep
+# (expo, react-native and react move only with a new Expo SDK).
+name: Canary (latest dependencies)
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Move everything to the newest release
+        run: >
+          pnpm update --recursive --latest
+          '!typescript' '!expo' '!expo-*' '!@expo/*' '!react-native' '!react-native-*' '!react' '!react-dom' '!@types/react' '!@types/react-dom'
+      - name: Full check on the newest versions
+        id: check
+        run: pnpm check 2>&1 | tee check.log
+        continue-on-error: true
+      - name: Report
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The weekly canary updated every dependency to its newest release and \`pnpm check\` failed."
+            echo
+            echo "Run: $RUN_URL"
+            echo
+            echo '```'
+            tail -n 40 check.log
+            echo '```'
+          } > body.md
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --label canary --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file body.md
+          else
+            gh label create canary --repo "$GITHUB_REPOSITORY" --color FBCA04 --description "Weekly newest-dependencies check" 2>/dev/null || true
+            gh issue create --repo "$GITHUB_REPOSITORY" --label canary --title "Canary: newest dependencies break pnpm check" --body-file body.md
+          fi
+      - name: Fail the run when the check failed
+        if: steps.check.outcome == 'failure'
+        run: exit 1

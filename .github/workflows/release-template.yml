@@ -1,0 +1,43 @@
+# Template releases: git tag v1.2.0 publishes a GitHub release whose notes list the exact versions of
+# every framework in it. `npx create-polyglot-kit` downloads the latest release, so users get a set
+# that CI proved works together. (App deploy tags such as api-v1.2.3 do not match v*.)
+name: Release template
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Publish the release with its versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          {
+            echo "## Versions in this release"
+            echo
+            echo '```'
+            pnpm --silent versions
+            echo '```'
+            echo
+            echo "Create a project: \`npx create-polyglot-kit my-app\` (this release is the default). Pin it with \`--ref $TAG\`."
+          } > notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file notes.md --generate-notes --latest
