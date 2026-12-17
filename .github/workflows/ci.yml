@@ -101,7 +101,8 @@ jobs:
         with:
           workspaces: apps/desktop/src-tauri
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter desktop build
+      # turbo builds @kit/contracts first (it is compiled, the other shared packages are source)
+      - run: pnpm turbo run build --filter=desktop
       - run: cargo fmt --check
         working-directory: apps/desktop/src-tauri
       - run: cargo clippy --all-targets -- -D warnings
