@@ -1,0 +1,27 @@
+name: Bug report
+description: Something in the template or the CLI does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The exact command, for example `npx create-polyglot-kit my-app --preset hackathon`, then what you ran.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Template release and create-polyglot-kit version
+      placeholder: v1.0.0 / 0.3.0
+  - type: input
+    id: env
+    attributes:
+      label: OS, Node and pnpm versions
+      placeholder: Ubuntu 24.04, Node 26, pnpm 12

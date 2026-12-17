@@ -46,7 +46,7 @@ Every deployable service exposes `GET /healthz` (liveness, no downstream calls) 
 
 ## Docs are part of the change
 
-If you change a script, port, environment variable, package or the request flow, update the matching file in `docs/` (or the README) in the same change. `pnpm docs:check` fails on references to scripts that do not exist, broken links and orphaned docs. Do not add new `.md` files outside `docs/`, `README.md` and `AGENTS.md`.
+If you change a script, port, environment variable, package or the request flow, update the matching file in `docs/` (or the README) in the same change. `pnpm docs:check` fails on references to scripts that do not exist, broken links and orphaned docs. Do not add new `.md` files outside `docs/`, `README.md`, `AGENTS.md` and the GitHub community files in `.github/`.
 
 ## Files you must not hand-edit
 

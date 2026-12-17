@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest something the template should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+      description: Say whether it should be a removable feature (`kit remove`) or part of the core.

@@ -17,7 +17,7 @@ What the template protects, how, what it deliberately does not, and what to do w
 
 Know these before relying on the template:
 
-- **The Docker socket on build runners.** The full tier's `kit-ci` runners mount it, which is root on that node. They run only your own workflows on `main`; CI for pull requests runs on GitHub-hosted runners for that reason. Never enable them for forks.
+- **The Docker socket on build runners.** The full tier's `kit-ci` runners mount it, which is root on that node. They run only your own workflows on `main`; CI for pull requests runs on GitHub-hosted runners for that reason. Never enable them for forks. `pnpm workflows:check` fails the build if a workflow that can reach a self-hosted runner is ever triggered by a pull request or another event an outsider can cause, which matters most once the repository is public.
 - **Docker access is root.** The lite deploy user and any Swarm manager credential can start a privileged container. The forced SSH command only removes the shell, not the power over Docker.
 - **No WAF, no DDoS protection, no per-tenant isolation.** Put a CDN in front for public launches.
 - **Apps share one overlay network** (`kit-platform`). A compromised app can reach other apps' ports. Databases are on per-app private networks, not on that one.

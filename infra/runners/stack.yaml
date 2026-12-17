@@ -6,7 +6,8 @@
 # (DOCKER_HOST=ssh://..., configured by the deploy workflow from Infisical), so it can sit on any host.
 #
 # SECURITY: both runner types mount the Docker socket, which is root-equivalent on the host.
-# Use only for a PRIVATE repository whose workflows you trust. Never enable on public repos or forks.
+# Use them for a PRIVATE repository, or for a public one only while no workflow that reaches them can be
+# triggered by a pull request, fork or comment. `pnpm workflows:check` (part of `pnpm check`) enforces that.
 x-runner: &runner
   image: myoung34/github-runner:2.339.0@sha256:1a92e729a02f458e5a44b30204d3c28ba69b2132167d61b6bed79f65575eafd0
   environment: &runner-env

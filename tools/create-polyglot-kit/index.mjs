@@ -402,6 +402,14 @@ async function main() {
 		rmSync(join(dir, ".github", "workflows", "publish-create.yml"), {
 			force: true,
 		});
+		// Community files that name the template's maintainers, repository and security contact.
+		for (const name of [
+			"SECURITY.md",
+			"CONTRIBUTING.md",
+			"CODEOWNERS",
+			"ISSUE_TEMPLATE",
+		])
+			rmSync(join(dir, ".github", name), { recursive: true, force: true });
 		const pkgFile = join(dir, "package.json");
 		const pkg = JSON.parse(readFileSync(pkgFile, "utf8"));
 		pkg.name = basename(dir).toLowerCase();
