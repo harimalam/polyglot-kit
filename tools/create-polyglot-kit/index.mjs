@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// npx create-polyglot-kit my-app [--preset hackathon | --without mobile,mail]
-// Dependency-free: downloads the template tarball from GitHub, unpacks it, initializes git, then runs the
-// template's own `kit init` (see docs/cli.md) so the choices are made in one place.
-import { spawnSync } from "node:child_process";
+// npx create-polyglot-kit [directory] [--preset hackathon | --without mobile,mail]
+// Downloads the template tarball from GitHub, unpacks it, initializes git, then runs the template's own
+// `kit init` (see docs/cli.md) so the choices are applied in one place.
+import { spawn, spawnSync } from "node:child_process";
 import {
 	existsSync,
 	mkdirSync,
@@ -13,78 +13,172 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
-import { createInterface } from "node:readline/promises";
+import { basename, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import * as p from "@clack/prompts";
 
 const DEFAULT_REPO = "harimalam/polyglot-kit";
-const PRESETS = ["minimal", "hackathon", "solo", "enterprise"];
+const styled = process.stdout.isTTY && !process.env.NO_COLOR;
+const wrap = (open, close) => (text) =>
+	styled ? `\x1b[${open}m${text}\x1b[${close}m` : text;
+const cyan = wrap(36, 39);
+const dim = wrap(2, 22);
+const bold = wrap(1, 22);
+
+/** What the questions offer. The ids are the kit CLI's feature ids (tools/kit/features.ts). */
+const PRESETS = [
+	{
+		value: "hackathon",
+		label: "Hackathon / MVP",
+		hint: "web, API, database and the AI service; deploys from one VM",
+	},
+	{
+		value: "solo",
+		label: "Product",
+		hint: "everything except the desktop app and Keycloak",
+	},
+	{
+		value: "enterprise",
+		label: "Enterprise",
+		hint: "everything, with dev, staging and prod environments",
+	},
+	{ value: "minimal", label: "Minimal", hint: "only NestJS and Next.js" },
+	{ value: "custom", label: "Custom", hint: "choose each feature yourself" },
+];
+const FEATURES = [
+	{
+		value: "ai",
+		label: "AI service",
+		hint: "Python FastAPI + gRPC, with a generate demo",
+	},
+	{
+		value: "database",
+		label: "Database",
+		hint: "PostgreSQL + Drizzle, migrations",
+	},
+	{ value: "cache", label: "Cache", hint: "Valkey (Redis-compatible)" },
+	{ value: "mail", label: "Mail", hint: "SMTP or Resend, Mailpit in dev" },
+	{
+		value: "storage",
+		label: "Object storage",
+		hint: "S3-compatible, presigned uploads",
+	},
+	{
+		value: "auth",
+		label: "Keycloak auth",
+		hint: "token guard, roles, Keycloak stack",
+	},
+	{ value: "mobile", label: "Mobile app", hint: "Expo for iOS and Android" },
+	{ value: "desktop", label: "Desktop app", hint: "macOS, Windows and Linux" },
+];
+const SOLO_KEEPS = ["ai", "database", "cache", "mail", "storage", "mobile"];
+const PRESET_IDS = ["minimal", "hackathon", "solo", "enterprise"];
+const ALL_IDS = FEATURES.map((f) => f.value);
 
 const HELP = `create-polyglot-kit [directory] [options]
 
-  --preset <name>     ${PRESETS.join(" | ")} (skips the questions)
-  --without a,b       drop these features instead (ai, mobile, desktop, tauri, electron, database, cache, mail, storage, auth)
-  --no-git            do not initialize a git repository (the kit CLI then needs --force; see docs/cli.md)
+  --preset <name>     ${PRESET_IDS.join(" | ")} (skips the questions)
+  --without a,b       drop these features (${[...ALL_IDS, "tauri", "electron"].join(", ")})
+  -y, --yes           accept the defaults (the "solo" preset) without asking
+  --no-git            do not initialize a git repository
   --repo owner/name   template repository (default ${DEFAULT_REPO})
   --ref <ref>         branch, tag or commit to download (default main)
   --from <path>       use a local git checkout of the template instead of downloading
   -h, --help
 
-With no --preset or --without you are asked what to keep. Set GITHUB_TOKEN to download from a private repository.`;
+With no options you are asked what to keep. Set GITHUB_TOKEN to download from a private repository.`;
 
-function fail(message) {
-	console.error(`\ncreate-polyglot-kit: ${message}`);
-	process.exit(1);
+class Failure extends Error {}
+const fail = (message) => {
+	throw new Failure(message);
+};
+
+/** Run a command quietly; resolves with its exit code and combined output. */
+function sh(cmd, args, options = {}) {
+	return new Promise((done) => {
+		let out = "";
+		const child = spawn(cmd, args, {
+			stdio: ["ignore", "pipe", "pipe"],
+			...options,
+		});
+		child.stdout.on("data", (d) => {
+			out += d;
+		});
+		child.stderr.on("data", (d) => {
+			out += d;
+		});
+		child.on("error", (error) =>
+			done({ code: 127, out: String(error.message) }),
+		);
+		child.on("close", (code) => done({ code: code ?? 1, out }));
+	});
 }
 
-function run(cmd, args, options = {}) {
-	const result = spawnSync(cmd, args, { stdio: "inherit", ...options });
-	if (result.error?.code === "ENOENT")
-		fail(`"${cmd}" is not installed or not on PATH`);
-	return result.status ?? 1;
+const has = (cmd) =>
+	spawnSync(cmd, ["--version"], { stdio: "ignore" }).status === 0;
+
+async function must(label, cmd, args, options) {
+	const result = await sh(cmd, args, options);
+	if (result.code !== 0)
+		fail(
+			`${label} failed:\n${result.out.trim().split("\n").slice(-25).join("\n")}`,
+		);
 }
 
-function has(cmd) {
-	return spawnSync(cmd, ["--version"], { stdio: "ignore" }).status === 0;
+async function step(message, done, work) {
+	const s = p.spinner();
+	s.start(message);
+	try {
+		await work();
+		s.stop(done);
+	} catch (error) {
+		s.error(`${message} failed`);
+		throw error;
+	}
 }
 
 async function download(repo, ref, into) {
 	if (!/^[\w.-]+\/[\w.-]+$/.test(repo))
 		fail(`--repo must look like owner/name, got "${repo}"`);
 	const token = process.env.GITHUB_TOKEN;
-	const url = `https://api.github.com/repos/${repo}/tarball/${encodeURIComponent(ref)}`;
-	const response = await fetch(url, {
-		headers: {
-			accept: "application/vnd.github+json",
-			"user-agent": "create-polyglot-kit",
-			...(token ? { authorization: `Bearer ${token}` } : {}),
+	const response = await fetch(
+		`https://api.github.com/repos/${repo}/tarball/${encodeURIComponent(ref)}`,
+		{
+			headers: {
+				accept: "application/vnd.github+json",
+				"user-agent": "create-polyglot-kit",
+				...(token ? { authorization: `Bearer ${token}` } : {}),
+			},
+			redirect: "follow",
 		},
-		redirect: "follow",
-	});
-	if (!response.ok) {
+	);
+	if (!response.ok)
 		fail(
 			response.status === 404
 				? `could not download ${repo}@${ref} (404). Is the repository public? For a private one set GITHUB_TOKEN.`
 				: `download failed: HTTP ${response.status}`,
 		);
+	const scratch = mkdtempSync(join(tmpdir(), "create-kit-"));
+	try {
+		const archive = join(scratch, "template.tgz");
+		writeFileSync(archive, Buffer.from(await response.arrayBuffer()));
+		await must("unpacking the template", "tar", [
+			"-xzf",
+			archive,
+			"-C",
+			into,
+			"--strip-components=1",
+		]);
+	} finally {
+		rmSync(scratch, { recursive: true, force: true });
 	}
-	const archive = join(
-		mkdtempSync(join(tmpdir(), "create-kit-")),
-		"template.tgz",
-	);
-	writeFileSync(archive, Buffer.from(await response.arrayBuffer()));
-	if (run("tar", ["-xzf", archive, "-C", into, "--strip-components=1"]) !== 0)
-		fail("could not unpack the template (is tar available?)");
-	rmSync(join(archive, ".."), { recursive: true, force: true });
 }
 
-function fromLocal(path, into) {
-	const archive = join(
-		mkdtempSync(join(tmpdir(), "create-kit-")),
-		"template.tar",
-	);
-	if (
-		run("git", [
+async function fromLocal(path, into) {
+	const scratch = mkdtempSync(join(tmpdir(), "create-kit-"));
+	try {
+		const archive = join(scratch, "template.tar");
+		await must("reading the local checkout", "git", [
 			"-C",
 			resolve(path),
 			"archive",
@@ -92,132 +186,280 @@ function fromLocal(path, into) {
 			"-o",
 			archive,
 			"HEAD",
-		]) !== 0
-	)
-		fail(`${path} is not a git checkout`);
-	if (run("tar", ["-xf", archive, "-C", into]) !== 0)
-		fail("could not unpack the template");
-	rmSync(join(archive, ".."), { recursive: true, force: true });
-}
-
-async function ask(question, fallback) {
-	if (!process.stdin.isTTY) return fallback;
-	const rl = createInterface({ input: process.stdin, output: process.stdout });
-	try {
-		return (await rl.question(`${question} (${fallback}) `)).trim() || fallback;
+		]);
+		await must("unpacking the template", "tar", ["-xf", archive, "-C", into]);
 	} finally {
-		rl.close();
+		rmSync(scratch, { recursive: true, force: true });
 	}
 }
 
-const { values, positionals } = parseArgs({
-	allowPositionals: true,
-	options: {
-		preset: { type: "string" },
-		without: { type: "string" },
-		"no-git": { type: "boolean", default: false },
-		repo: { type: "string", default: DEFAULT_REPO },
-		ref: { type: "string", default: "main" },
-		from: { type: "string" },
-		help: { type: "boolean", short: "h", default: false },
-	},
-});
-if (values.help) {
-	console.log(HELP);
-	process.exit(0);
-}
-if (values.preset && !PRESETS.includes(values.preset))
-	fail(`unknown preset "${values.preset}" (${PRESETS.join(", ")})`);
-if (values.preset && values.without !== undefined)
-	fail("use --preset or --without, not both");
-if (!process.stdin.isTTY && !values.preset && values.without === undefined)
-	fail("not interactive: pass --preset <name> or --without a,b");
-
-const name = positionals[0] ?? (await ask("Project directory?", "my-app"));
-const dir = resolve(name);
-if (existsSync(dir) && readdirSync(dir).length > 0)
-	fail(`${dir} already exists and is not empty`);
-if (!/^[a-z0-9][a-z0-9._-]*$/i.test(basename(dir)))
-	fail(
-		`"${basename(dir)}" is not a good directory name (letters, digits, . _ -)`,
-	);
-mkdirSync(dir, { recursive: true });
-
-console.log(`\nCreating ${dir}`);
-if (values.from) fromLocal(values.from, dir);
-else await download(values.repo, values.ref, dir);
-
-// The scaffolder and its publish workflow belong to the template, not to your project.
-rmSync(join(dir, "tools", "create-polyglot-kit"), {
-	recursive: true,
-	force: true,
-});
-rmSync(join(dir, ".github", "workflows", "publish-create.yml"), {
-	force: true,
-});
-const pkgFile = join(dir, "package.json");
-const pkg = JSON.parse(readFileSync(pkgFile, "utf8"));
-pkg.name = basename(dir).toLowerCase();
-writeFileSync(pkgFile, `${JSON.stringify(pkg, null, "\t")}\n`);
-
-function commit(message) {
-	run("git", ["add", "-A"], { cwd: dir, stdio: "ignore" });
-	const generic = [
-		"-c",
-		"user.name=create-polyglot-kit",
-		"-c",
-		"user.email=noreply@example.invalid",
-	];
-	return (
-		run("git", ["commit", "-q", "-m", message], {
-			cwd: dir,
-			stdio: "ignore",
-		}) === 0 ||
-		// No git identity configured: commit with a generic one so the tree stays clean.
-		run("git", [...generic, "commit", "-q", "-m", message], {
-			cwd: dir,
-			stdio: "ignore",
-		}) === 0
-	);
+function validateDir(value) {
+	const name = (value ?? "").trim();
+	if (!name) return "Enter a directory name";
+	if (!/^[a-z0-9][a-z0-9._-]*$/i.test(basename(resolve(name))))
+		return "Use letters, digits, . _ - (no spaces)";
+	const dir = resolve(name);
+	if (existsSync(dir) && readdirSync(dir).length > 0)
+		return `${name} already exists and is not empty`;
 }
 
-let committed = false;
-if (!values["no-git"] && has("git")) {
-	run("git", ["init", "-q", "-b", "main"], { cwd: dir });
-	run("git", ["add", "-A"], { cwd: dir });
-	committed = commit("Initial commit from create-polyglot-kit");
-	if (!committed)
-		console.warn("git commit failed; continuing without a first commit");
+function cancelled(value) {
+	if (p.isCancel(value)) {
+		p.cancel("Cancelled. Nothing was created.");
+		process.exit(130);
+	}
+	return value;
 }
 
-const kitArgs = ["tools/kit/cli.ts", "init"];
-if (values.preset) kitArgs.push("--preset", values.preset, "--yes");
-if (values.without !== undefined)
-	kitArgs.push("--without", values.without, "--yes");
-if (!committed) kitArgs.push("--force");
-if (run(process.execPath, kitArgs, { cwd: dir }) !== 0)
-	fail(
-		`the kit CLI failed; the project is in ${dir} (run \`node tools/kit/cli.ts init\` there to retry)`,
+/** Ask the questions; returns the kit CLI arguments that apply the answers plus a short description. */
+async function ask() {
+	const preset = cancelled(
+		await p.select({
+			message: "What are you building?",
+			options: PRESETS,
+			initialValue: "solo",
+		}),
 	);
+	if (preset !== "custom")
+		return {
+			kitArgs: ["--preset", preset],
+			summary: PRESETS.find((x) => x.value === preset)?.label ?? preset,
+		};
 
-if (committed) commit("Choose features with the kit CLI");
-if (!existsSync(join(dir, "node_modules"))) {
-	if (!has("pnpm"))
-		console.warn(
-			"pnpm is not installed: install mise (https://mise.jdx.dev) then run `mise install && pnpm install`",
+	const kept = cancelled(
+		await p.multiselect({
+			message:
+				"Which features do you want? (space to toggle, enter to confirm)",
+			options: FEATURES,
+			initialValues: SOLO_KEEPS,
+			required: false,
+		}),
+	);
+	const without = ALL_IDS.filter((id) => !kept.includes(id));
+	let shell = "";
+	if (kept.includes("desktop")) {
+		shell = cancelled(
+			await p.select({
+				message: "Which desktop shell?",
+				options: [
+					{
+						value: "tauri",
+						label: "Tauri",
+						hint: "small installers, system webview, Rust",
+					},
+					{
+						value: "electron",
+						label: "Electron",
+						hint: "all TypeScript, same Chromium everywhere, ~100 MB",
+					},
+					{ value: "both", label: "Both", hint: "keep both and decide later" },
+				],
+				initialValue: "tauri",
+			}),
 		);
-	else run("pnpm", ["install"], { cwd: dir });
+		if (shell === "tauri") without.push("electron");
+		if (shell === "electron") without.push("tauri");
+	}
+	const keptNames = FEATURES.filter((f) => kept.includes(f.value)).map((f) =>
+		f.value === "desktop" && shell && shell !== "both"
+			? `desktop (${shell})`
+			: f.label,
+	);
+	return {
+		kitArgs: ["--without", without.join(",")],
+		summary: `Custom: ${keptNames.join(", ") || "core only"}`,
+	};
 }
 
-const rel = basename(dir);
-console.log(`
-Done. Next:
+async function main() {
+	const { values, positionals } = parseArgs({
+		allowPositionals: true,
+		options: {
+			preset: { type: "string" },
+			without: { type: "string" },
+			yes: { type: "boolean", short: "y", default: false },
+			"no-git": { type: "boolean", default: false },
+			repo: { type: "string", default: DEFAULT_REPO },
+			ref: { type: "string", default: "main" },
+			from: { type: "string" },
+			help: { type: "boolean", short: "h", default: false },
+		},
+	});
+	if (values.help) return void console.log(HELP);
+	if (values.preset && !PRESET_IDS.includes(values.preset))
+		fail(`unknown preset "${values.preset}" (${PRESET_IDS.join(", ")})`);
+	if (values.preset && values.without !== undefined)
+		fail("use --preset or --without, not both");
 
-  cd ${rel}
-  mise install              # pinned Node, pnpm, Python, uv, buf (once)
-  pnpm check                # everything passes
-  pnpm dev                  # web :3000, api :3001
+	const interactive =
+		process.stdin.isTTY &&
+		process.stdout.isTTY &&
+		!values.preset &&
+		values.without === undefined &&
+		!values.yes;
+	if (
+		!interactive &&
+		!process.stdin.isTTY &&
+		!values.preset &&
+		values.without === undefined &&
+		!values.yes
+	)
+		fail("not interactive: pass --preset <name>, --without a,b or --yes");
 
-Change your mind later: pnpm kit list | remove <feature> --yes
-Deploy: docs/hackathon.md (one VM, pnpm bootstrap) or docs/infrastructure.md
-`);
+	p.intro(
+		`${bold(cyan(" create-polyglot-kit "))} ${dim("NestJS + Next.js, plus what you choose")}`,
+	);
+
+	if (Number(process.versions.node.split(".")[0]) < 22)
+		fail(`Node 22 or newer is required (this is ${process.versions.node})`);
+	if (!has("pnpm"))
+		fail(
+			"pnpm is not installed. Install it (https://pnpm.io/installation, or `corepack enable`), or install mise (https://mise.jdx.dev) and run `mise install`.",
+		);
+	if (!has("tar")) fail("`tar` is required to unpack the template");
+
+	let name = positionals[0];
+	if (name !== undefined) {
+		const problem = validateDir(name);
+		if (problem) fail(problem);
+	} else if (interactive) {
+		name = cancelled(
+			await p.text({
+				message: "Where should we create your project?",
+				placeholder: "my-app",
+				defaultValue: "my-app",
+				validate: (v) => validateDir(v || "my-app"),
+			}),
+		);
+	} else {
+		name = "my-app";
+		const problem = validateDir(name);
+		if (problem) fail(problem);
+	}
+	const dir = resolve(name);
+
+	let choice;
+	if (interactive) choice = await ask();
+	else if (values.without !== undefined)
+		choice = {
+			kitArgs: ["--without", values.without],
+			summary: `Custom: without ${values.without || "nothing"}`,
+		};
+	else
+		choice = {
+			kitArgs: ["--preset", values.preset ?? "solo"],
+			summary: values.preset ?? "solo",
+		};
+
+	const useGit = !values["no-git"] && has("git");
+	if (!values["no-git"] && !useGit)
+		p.log.warn("git was not found: skipping git init");
+
+	if (interactive)
+		p.note(
+			[
+				`${dim("Directory")}  ${relative(process.cwd(), dir) || "."}`,
+				`${dim("Setup")}      ${choice.summary}`,
+				`${dim("Template")}   ${values.from ?? `${values.repo}@${values.ref}`}`,
+			].join("\n"),
+			"Creating",
+		);
+
+	mkdirSync(dir, { recursive: true });
+	try {
+		await step("Downloading the template", "Template downloaded", () =>
+			values.from
+				? fromLocal(values.from, dir)
+				: download(values.repo, values.ref, dir),
+		);
+
+		// The scaffolder and its publish workflow belong to the template, not to your project.
+		rmSync(join(dir, "tools", "create-polyglot-kit"), {
+			recursive: true,
+			force: true,
+		});
+		rmSync(join(dir, ".github", "workflows", "publish-create.yml"), {
+			force: true,
+		});
+		const pkgFile = join(dir, "package.json");
+		const pkg = JSON.parse(readFileSync(pkgFile, "utf8"));
+		pkg.name = basename(dir).toLowerCase();
+		writeFileSync(pkgFile, `${JSON.stringify(pkg, null, "\t")}\n`);
+
+		const identity = [
+			"-c",
+			"user.name=create-polyglot-kit",
+			"-c",
+			"user.email=noreply@example.invalid",
+		];
+		const commit = async (message) => {
+			await sh("git", ["add", "-A"], { cwd: dir });
+			const first = await sh("git", ["commit", "-q", "-m", message], {
+				cwd: dir,
+			});
+			if (first.code === 0) return true;
+			// No git identity configured: commit with a generic one so the tree stays clean.
+			return (
+				(
+					await sh("git", [...identity, "commit", "-q", "-m", message], {
+						cwd: dir,
+					})
+				).code === 0
+			);
+		};
+		let committed = false;
+		if (useGit)
+			await step("Initializing git", "Git repository created", async () => {
+				await must("git init", "git", ["init", "-q", "-b", "main"], {
+					cwd: dir,
+				});
+				committed = await commit("Initial commit from create-polyglot-kit");
+			});
+
+		await step(
+			"Applying your choices and installing dependencies (about a minute)",
+			"Features applied and dependencies installed",
+			async () => {
+				const args = ["tools/kit/cli.ts", "init", ...choice.kitArgs, "--yes"];
+				if (!committed) args.push("--force");
+				await must("the kit CLI", process.execPath, args, { cwd: dir });
+				if (committed) await commit("Choose features with the kit CLI");
+				if (!existsSync(join(dir, "node_modules")))
+					await must("pnpm install", "pnpm", ["install"], { cwd: dir });
+			},
+		);
+	} catch (error) {
+		p.log.error(error instanceof Failure ? error.message : String(error));
+		p.log.info(`The project was left in ${dir} so you can inspect it.`);
+		process.exit(1);
+	}
+
+	const exists = (rel) => existsSync(join(dir, rel));
+	const cd = relative(process.cwd(), dir) || ".";
+	const steps = [
+		`cd ${cd}`,
+		"mise install        # pinned Node, pnpm, Python, uv, buf (once)",
+		"mise run setup      # install dependencies, generate gRPC stubs",
+		"pnpm dev            # web http://localhost:3000, api http://localhost:3001",
+	];
+	if (cd === ".") steps.shift();
+	const more = [
+		`${dim("Verify")}      pnpm check`,
+		...(exists("apps/desktop")
+			? [`${dim("Desktop")}     pnpm dev:tauri  or  pnpm dev:electron`]
+			: []),
+		...(exists("apps/mobile") ? [`${dim("Mobile")}      pnpm dev:mobile`] : []),
+		`${dim("Change it")}   pnpm kit list   |   pnpm kit remove <feature> --yes`,
+		`${dim("Deploy")}      docs/hackathon.md (one VM) or docs/infrastructure.md`,
+	];
+	p.note(`${steps.join("\n")}\n\n${more.join("\n")}`, "Next steps");
+	p.outro(`${bold("Your project is ready.")} ${dim("Happy building!")}`);
+}
+
+main().catch((error) => {
+	if (error instanceof Failure) {
+		p.log.error(error.message);
+		process.exit(1);
+	}
+	throw error;
+});

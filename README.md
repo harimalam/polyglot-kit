@@ -46,7 +46,7 @@ npx create-polyglot-kit my-app --without mobile,mail,auth
 pnpm dlx create-polyglot-kit my-app       # same thing with pnpm
 ```
 
-Requires Node 22+, git and [pnpm](https://pnpm.io) (or [mise](https://mise.jdx.dev), which installs the pinned toolchain). Then:
+With no options it asks three things with arrow-key menus: where to create the project, what you are building (Hackathon / MVP, Product, Enterprise, Minimal or Custom), and, for Custom, a checklist of features plus the desktop shell (Tauri, Electron or both). Add `-y` to accept the defaults. Requires Node 22+, git and [pnpm](https://pnpm.io) (or [mise](https://mise.jdx.dev), which installs the pinned toolchain). Then:
 
 ```bash
 cd my-app
@@ -55,7 +55,7 @@ pnpm check          # everything passes
 pnpm dev            # web :3000, api :3001
 ```
 
-Other options: `--ref <tag|branch>` picks a template version, `--no-git` skips `git init`, `--repo owner/name` uses a fork, and `GITHUB_TOKEN` lets it download a private repository. You get two commits: the untouched template, then your feature choices, so `git show HEAD` is exactly what was removed.
+Other options: `--yes`, `--ref <tag|branch>` picks a template version, `--no-git` skips `git init`, `--repo owner/name` uses a fork, and `GITHUB_TOKEN` lets it download a private repository. You get two commits: the untouched template, then your feature choices, so `git show HEAD` is exactly what was removed.
 
 | Preset       | Keeps                                  | Environments       |
 | ------------ | -------------------------------------- | ------------------ |
