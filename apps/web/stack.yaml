@@ -1,11 +1,13 @@
 # Docker Swarm stack: Next.js web app (stateless; no data store).
 # Required environment: WEB_IMAGE, BASE_DOMAIN   Optional: WEB_REPLICAS
-# NEXT_PUBLIC_* values are baked in at image build time (CI passes them as build args).
+# Runtime config: API_URL is read when the container serves a request, so one image serves every environment.
 services:
   web:
     image: ${WEB_IMAGE:?WEB_IMAGE is required}
     networks:
       - platform
+    environment:
+      API_URL: https://api.${BASE_DOMAIN:?BASE_DOMAIN is required}
     stop_grace_period: 30s
     deploy:
       placement:

@@ -15,10 +15,11 @@ pnpm docker:build:ai         # kit-ai-grpc
 
 Each Dockerfile sits beside its app (`apps/api/Dockerfile`, `apps/web/Dockerfile`, `services/ai-grpc/Dockerfile`) and is built with `-f` from the root. `.dockerignore` keeps the context small (a few MB) and keeps secrets and local artifacts out of layers.
 
-Web values prefixed `NEXT_PUBLIC_` are baked in at build time:
+The web image contains no environment-specific values. Its API URL is read at runtime (`API_URL`) and handed to the browser by `/runtime-config.js`, so one image serves every environment:
 
 ```bash
-docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_API_URL=https://api.example.com -t kit-web .
+docker build -f apps/web/Dockerfile -t kit-web .
+docker run -e API_URL=https://api.example.com -p 3000:3000 kit-web
 ```
 
 ## Run

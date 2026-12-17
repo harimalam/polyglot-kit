@@ -153,10 +153,10 @@ Each app is versioned and released on its own with a **git tag**:
 git tag api-v1.2.3 && git push origin api-v1.2.3     # also web-v..., ai-v...
 ```
 
-| Tag                            | Result                                                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `api-v1.2.3`                   | build, then staging, then production (waits for approval; api and ai promote the staging image, web rebuilds) |
-| `api-v1.3.0-rc.1` (prerelease) | build, then staging only                                                                                      |
+| Tag                            | Result                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `api-v1.2.3`                   | build, then staging, then production (waits for approval; production promotes the staging image) |
+| `api-v1.3.0-rc.1` (prerelease) | build, then staging only                                                                         |
 
 | Workflow                                            | Trigger                   | Does                                                                             |
 | --------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
@@ -173,7 +173,7 @@ Pull requests run on GitHub-hosted runners only; the self-hosted runners never e
 | Where                 | Variable                                                                          |
 | --------------------- | --------------------------------------------------------------------------------- |
 | Repository variables  | `INFISICAL_DOMAIN`, `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_SLUG`, `REGISTRY` |
-| Environment variables | `BASE_DOMAIN`; `NEXT_PUBLIC_API_URL` (web build)                                  |
+| Environment variables | `BASE_DOMAIN`                                                                     |
 
 Setup checklist: create Infisical environments `staging` and `prod` with folders `/ci`, `/api`, `/ai`; create a machine identity with OIDC auth bound to your repository; create the GitHub environments `staging` and `production` (add required reviewers to production); generate a cosign key pair (`cosign generate-key-pair`) and store `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD` in `/ci`.
 
@@ -187,7 +187,7 @@ Setup checklist: create Infisical environments `staging` and `prod` with folders
 
 `pnpm infra:check` renders every compose and stack file offline and fails if an image is not pinned by digest. `pnpm docs:check` verifies that every variable these files use is documented here.
 
-**Why web rebuilds for production:** Next.js bakes `NEXT_PUBLIC_API_URL` into the bundle at build time, so a staging image would call the staging API. `api` and `ai` have no build-time environment, so production deploys the very image staging built, scanned and signed for the same commit (found by its `:<sha>` tag). This skips the second build and means production runs exactly what staging tested. Promoting a commit that was never released to staging fails with a clear error.
+**One image for every environment:** no app bakes environment-specific values into its image. The web app reads `API_URL` at runtime and the browser receives it from `/runtime-config.js` (`apps/web/src/app/runtime-config.js/route.ts`), so production deploys the very image staging built, scanned and signed for the same commit (found by its `:<sha>` tag). This skips the second build and means production runs exactly what staging tested. Promoting a commit that was never released to staging fails with a clear error. Mobile (Expo) still inlines its API URL at build time, because it ships as a store binary.
 
 ## Verified and not verified
 

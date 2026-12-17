@@ -6,7 +6,7 @@
 #   INFISICAL_IDENTITY_ID   machine identity using OIDC auth, bound to this repo and environment
 #   INFISICAL_PROJECT_SLUG
 #   REGISTRY                e.g. registry.example.com
-# Environment variable (per GitHub Environment): BASE_DOMAIN, NEXT_PUBLIC_API_URL (web only)
+# Environment variable (per GitHub Environment): BASE_DOMAIN
 #
 # Infisical holds: HARBOR_USERNAME / HARBOR_PASSWORD, COSIGN_PRIVATE_KEY / COSIGN_PASSWORD, and
 # SWARM_SSH_HOST / SWARM_SSH_KEY / SWARM_KNOWN_HOSTS (optional, see the deploy job) at /ci,
@@ -88,8 +88,6 @@ jobs:
           tags: |
             ${{ vars.REGISTRY }}/kit/${{ inputs.image }}:${{ inputs.version }}
             ${{ vars.REGISTRY }}/kit/${{ inputs.image }}:${{ github.sha }}
-          build-args: |
-            ${{ inputs.app == 'web' && format('NEXT_PUBLIC_API_URL={0}', vars.NEXT_PUBLIC_API_URL) || '' }}
           cache-from: type=registry,ref=${{ vars.REGISTRY }}/kit/${{ inputs.image }}:buildcache
           cache-to: type=registry,ref=${{ vars.REGISTRY }}/kit/${{ inputs.image }}:buildcache,mode=max
           provenance: mode=max

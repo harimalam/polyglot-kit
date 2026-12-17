@@ -33,10 +33,8 @@ COPY --from=pruner /repo/out/json/ .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile
 COPY --from=pruner /repo/out/full/ .
-# NEXT_PUBLIC_* values are inlined into the client bundle at BUILD time:
-#   docker build --build-arg NEXT_PUBLIC_API_URL=https://api.example.com ...
-ARG NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+# No environment-specific values are baked in: the API URL is read at runtime (API_URL), so one
+# image serves every environment.
 RUN --mount=type=cache,target=/repo/apps/web/.next/cache \
     pnpm turbo run build --filter=web
 

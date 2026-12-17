@@ -36,7 +36,7 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `HOST`                      | ai-grpc | `0.0.0.0`               | HTTP bind address                                                                                |
 | `PORT`                      | ai-grpc | `8000`                  | HTTP port                                                                                        |
 | `GRPC_ADDRESS`              | ai-grpc | `[::]:50051`            | gRPC bind address                                                                                |
-| `NEXT_PUBLIC_API_URL`       | web     | `http://localhost:3001` | **Build time.** Inlined into the client bundle                                                   |
+| `API_URL`                   | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret  |
 | `EXPO_PUBLIC_API_URL`       | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP |
 | `ANTHROPIC_API_KEY`         | ai-grpc | none                    | **Secret.** Not read yet; for when you replace the placeholder model. Server-side only           |
 | `OPENAI_API_KEY`            | ai-grpc | none                    | **Secret.** Same as above                                                                        |
