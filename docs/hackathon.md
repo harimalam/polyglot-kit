@@ -43,12 +43,14 @@ Open `https://app.<domain>`. The first request for each hostname waits a few sec
 | Lite                                | Full                                          |
 | ----------------------------------- | --------------------------------------------- |
 | One environment, every push deploys | dev, staging and production, promoted by tag  |
-| Images in GHCR                      | Harbor with scanning and cosign signatures    |
+| Images in GHCR, scanned by Trivy    | Harbor, a gating scan and cosign signatures   |
 | Secrets in GitHub                   | Infisical, short-lived per-job credentials    |
 | GitHub-hosted runners               | Self-hosted runners that can live on any node |
 | One node                            | Multi-node Swarm                              |
 
 Go back to the full platform at any time: `gh variable set TIER --body full`. The deploy-lite workflow does nothing unless `TIER` is `lite`, and the full workflows do nothing when it is.
+
+The Trivy scan only warns by default, so a new CVE never stops a hackathon. Set the repository variable `SCAN_ENFORCE` to `true` (`gh variable set SCAN_ENFORCE --body true`) to fail the build on fixable HIGH and CRITICAL findings.
 
 ## Troubleshooting
 

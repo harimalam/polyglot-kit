@@ -1,7 +1,8 @@
 # The lite pipeline: one VM, GitHub-hosted runners, images in GHCR, no tags and no Harbor/Infisical.
 # Active only when the repository variable TIER is "lite" (set by `pnpm bootstrap`; see docs/hackathon.md).
 # Every push to main builds each app and deploys it to the single environment, with a smoke test and an
-# automatic rollback. Use the full pipeline (deploy-*.yml) when you need staging, signing or scanning gates.
+# automatic rollback and a vulnerability scan of every image. Use the full pipeline (deploy-*.yml) when you
+# need staging, signed images or promotion gates.
 name: Deploy lite
 
 on:
@@ -47,6 +48,7 @@ jobs:
         id: name
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.image }}" >> "$GITHUB_OUTPUT"
       - name: Build and push
+        id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -56,6 +58,17 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,scope=${{ matrix.app }},mode=max
           provenance: false
+
+      - name: Scan the image (warns; set the repository variable SCAN_ENFORCE=true to fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.name.outputs.name }}@${{ steps.push.outputs.digest }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: ${{ vars.SCAN_ENFORCE == 'true' && '1' || '0' }}
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ github.token }}
 
   deploy:
     needs: build
