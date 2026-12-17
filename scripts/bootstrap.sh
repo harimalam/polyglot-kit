@@ -20,7 +20,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$email" ] || { echo "--email is required (Let's Encrypt expiry notices go there)" >&2; echo "$usage" >&2; exit 1; }
-for tool in ssh ssh-keygen ssh-agent docker gh openssl; do
+for tool in ssh ssh-keygen docker gh openssl; do
   command -v "$tool" >/dev/null 2>&1 || { echo "missing tool: $tool" >&2; exit 1; }
 done
 gh auth status >/dev/null 2>&1 || { echo "run 'gh auth login' first" >&2; exit 1; }
@@ -30,8 +30,7 @@ case "$port" in ''|*[!0-9]*) echo "--port must be a number" >&2; exit 1 ;; esac
 if [ "$port" = 22 ]; then hostport="$host"; known_name="$host"; else hostport="$host:$port"; known_name="[$host]:$port"; fi
 
 work="$(mktemp -d)"
-agent_pid=""
-cleanup() { [ -z "$agent_pid" ] || kill "$agent_pid" 2>/dev/null || true; rm -rf "$work"; }
+cleanup() { rm -rf "$work"; }
 trap cleanup EXIT
 
 echo "1/5  preparing the VM (Docker, Swarm, deploy user) ..."
@@ -46,12 +45,15 @@ ip="$(ssh "${ssh_opts[@]}" "$target" "sudo env DEPLOY_PUBKEY='$pubkey' SKIP_DOCK
 echo "     domain: $domain (apps at app.$domain and api.$domain)"
 
 echo "2/5  starting the edge proxy (Traefik + Let's Encrypt) ..."
-eval "$(ssh-agent -s)" >/dev/null; agent_pid="$SSH_AGENT_PID"
-ssh-add -q "$work/deploy_key"
-export DOCKER_HOST="ssh://kit-deploy@$hostport"
-ACME_EMAIL="$email" BASE_DOMAIN="$domain" TRAEFIK_DYNAMIC=./dynamic/none.yml \
+# Docker runs `ssh` from PATH. A wrapper names the deploy key explicitly: an ssh-agent would not do, because
+# a user config with `IdentitiesOnly yes` (common) never offers agent keys.
+mkdir "$work/bin"
+real_ssh="$(command -v ssh)"
+printf '#!/bin/sh\nexec "%s" -i "%s" -o IdentitiesOnly=yes "$@"\n' "$real_ssh" "$work/deploy_key" > "$work/bin/ssh"
+chmod +x "$work/bin/ssh"
+PATH="$work/bin:$PATH" DOCKER_HOST="ssh://kit-deploy@$hostport" \
+  ACME_EMAIL="$email" BASE_DOMAIN="$domain" TRAEFIK_DYNAMIC=./dynamic/none.yml \
   docker stack deploy --detach=false -c infra/traefik/stack.yaml kit-traefik >/dev/null
-unset DOCKER_HOST
 
 echo "3/5  saving deploy credentials as GitHub secrets ..."
 known="$(ssh-keygen -F "$known_name" | grep -v '^#')"
