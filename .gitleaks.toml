@@ -1,0 +1,10 @@
+title = "kit"
+
+[extend]
+useDefault = true
+
+# Both files contain no secrets: a directory path that looks like a key, and the throwaway
+# placeholder values `pnpm infra:check` feeds to `docker stack config`.
+[[allowlists]]
+description = "known false positives"
+paths = ['''^tools/kit/features\.ts$''', '''^scripts/validate-infra\.sh$''']

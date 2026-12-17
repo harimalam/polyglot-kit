@@ -5,6 +5,12 @@
 services:
   api:
     image: ${API_IMAGE:?API_IMAGE is required}
+    # Hardening: immutable root filesystem, no Linux capabilities; only these paths are writable (RAM).
+    read_only: true
+    cap_drop: [ALL]
+    volumes:
+      - type: tmpfs
+        target: /tmp
     environment:
       PORT: "3001"
       CORS_ORIGINS: https://app${ENV_SUFFIX:-}.${BASE_DOMAIN:?BASE_DOMAIN is required}

@@ -5,6 +5,12 @@
 services:
   ai-grpc:
     image: ${AI_IMAGE:?AI_IMAGE is required}
+    # Hardening: immutable root filesystem, no Linux capabilities; only these paths are writable (RAM).
+    read_only: true
+    cap_drop: [ALL]
+    volumes:
+      - type: tmpfs
+        target: /tmp
     environment:
       PORT: "8000"
       GRPC_ADDRESS: "[::]:50051"

@@ -5,6 +5,14 @@
 services:
   web:
     image: ${WEB_IMAGE:?WEB_IMAGE is required}
+    # Hardening: immutable root filesystem, no Linux capabilities; only these paths are writable (RAM).
+    read_only: true
+    cap_drop: [ALL]
+    volumes:
+      - type: tmpfs
+        target: /tmp
+      - type: tmpfs
+        target: /app/apps/web/.next/cache
     networks:
       - platform
     environment:
