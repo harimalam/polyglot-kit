@@ -5,9 +5,11 @@ import {
 	Logger,
 	Module,
 	type OnModuleDestroy,
+	type OnModuleInit,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Redis } from "ioredis";
+import { ReadinessService } from "../common/readiness.js";
 import { type Env, readSecret } from "../config/env.js";
 
 export const VALKEY = Symbol("VALKEY");
@@ -18,10 +20,17 @@ export const VALKEY = Symbol("VALKEY");
  * Never cache anything per user without the user id in the key.
  */
 @Injectable()
-export class CacheService implements OnModuleDestroy {
+export class CacheService implements OnModuleInit, OnModuleDestroy {
 	private readonly logger = new Logger(CacheService.name);
 
-	constructor(@Inject(VALKEY) private readonly client: Redis | null) {}
+	constructor(
+		@Inject(VALKEY) private readonly client: Redis | null,
+		private readonly readiness?: ReadinessService,
+	) {}
+
+	onModuleInit() {
+		this.readiness?.register("cache", () => this.status());
+	}
 
 	get enabled() {
 		return this.client !== null;

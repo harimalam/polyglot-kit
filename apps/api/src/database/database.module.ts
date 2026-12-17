@@ -9,6 +9,7 @@ import { ConfigService } from "@nestjs/config";
 import { DrizzleModule, InjectDrizzle } from "@nestjs/drizzle";
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { ReadinessService } from "../common/readiness.js";
 import { databaseUrl, type Env } from "../config/env.js";
 import { runMigrations } from "./migrate.js";
 import * as schema from "./schema.js";
@@ -25,9 +26,11 @@ export class DatabaseService implements OnModuleInit {
 		@InjectDrizzle() private readonly db: Database,
 		@Inject(DATABASE_ENABLED) readonly enabled: boolean,
 		private readonly config: ConfigService<Env, true>,
+		private readonly readiness: ReadinessService,
 	) {}
 
 	async onModuleInit() {
+		this.readiness.register("database", () => this.status());
 		if (!this.enabled || !this.config.get("DB_MIGRATE_ON_START")) return;
 		await runMigrations(this.db as unknown as NodePgDatabase);
 		this.logger.log("Database migrations are up to date");

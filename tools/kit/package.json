@@ -1,0 +1,5 @@
+{
+	"type": "module",
+	"private": true,
+	"description": "The kit CLI: dependency-free, run with node (see docs/cli.md)"
+}

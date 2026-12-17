@@ -2,16 +2,17 @@ import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
-import { AiModule } from "./ai/ai.module.js";
+import { AiModule } from "./ai/ai.module.js"; // kit:ai
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
-import { AuthModule } from "./auth/auth.module.js";
-import { CacheModule } from "./cache/cache.module.js";
+import { AuthModule } from "./auth/auth.module.js"; // kit:auth
+import { CacheModule } from "./cache/cache.module.js"; // kit:cache
+import { ReadinessModule } from "./common/readiness.js";
 import { type Env, validateEnv } from "./config/env.js";
-import { DatabaseModule } from "./database/database.module.js";
+import { DatabaseModule } from "./database/database.module.js"; // kit:database
 import { HealthModule } from "./health/health.module.js";
-import { MailModule } from "./mail/mail.module.js";
-import { StorageModule } from "./storage/storage.module.js";
+import { MailModule } from "./mail/mail.module.js"; // kit:mail
+import { StorageModule } from "./storage/storage.module.js"; // kit:storage
 
 @Module({
 	imports: [
@@ -32,12 +33,13 @@ import { StorageModule } from "./storage/storage.module.js";
 				],
 			}),
 		}),
-		DatabaseModule,
-		CacheModule,
-		MailModule,
-		StorageModule,
-		AuthModule,
-		AiModule,
+		ReadinessModule,
+		DatabaseModule, // kit:database
+		CacheModule, // kit:cache
+		MailModule, // kit:mail
+		StorageModule, // kit:storage
+		AuthModule, // kit:auth
+		AiModule, // kit:ai
 		HealthModule,
 	],
 	controllers: [AppController],

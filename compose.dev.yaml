@@ -5,10 +5,13 @@
 name: kit-dev
 
 include:
-  - apps/api/compose.dev.yaml
-  - services/ai-grpc/compose.dev.yaml
+  - apps/api/compose.dev.cache.yaml # kit:cache
+  - apps/api/compose.dev.database.yaml # kit:database
+  - apps/api/compose.dev.storage.yaml # kit:storage
+  - services/ai-grpc/compose.dev.yaml # kit:ai
 
 services:
+  # kit:begin mail
   mailpit:
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports:
@@ -19,6 +22,7 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+  # kit:end mail
 
   # Grafana + Loki + Tempo + Prometheus + OpenTelemetry collector in one container.
   # Development only; self-hosting uses infra/observability.

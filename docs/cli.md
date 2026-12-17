@@ -1,0 +1,47 @@
+# The kit CLI
+
+`pnpm kit` removes the parts of this template you do not need. NestJS (`apps/api`) and Next.js (`apps/web`) are the core and always stay. Everything else is a **feature** you can drop.
+
+```sh
+pnpm kit list                       # features and whether each is still present
+pnpm kit init --preset hackathon    # or: minimal | solo | enterprise (interactive without flags)
+pnpm kit init --without mobile,mail # pick features yourself
+pnpm kit remove cache --yes         # remove one later (a dry run without --yes)
+pnpm kit doctor                     # check the project is consistent
+pnpm kit env dev,prod --apply       # choose environments (sets the ENVIRONMENTS repo variable)
+```
+
+Flags: `--yes` applies instead of previewing, `--force` allows a dirty git tree, `--no-install` skips `pnpm install`, `--commit` commits the result.
+
+## Features
+
+| Feature    | What goes                                                  |
+| ---------- | ---------------------------------------------------------- |
+| `ai`       | Python gRPC service, `packages/proto`, the API's AI module |
+| `mobile`   | `apps/mobile` (Expo)                                       |
+| `database` | Postgres + Drizzle module, migrations, dev Postgres        |
+| `cache`    | Valkey module and dev Valkey                               |
+| `mail`     | SMTP / Resend module and Mailpit                           |
+| `storage`  | S3-compatible module and RustFS                            |
+| `auth`     | Keycloak token verification                                |
+
+Presets: `minimal` (core only), `hackathon` (web, api, database, AI; one environment), `solo` (everything but Keycloak), `enterprise` (everything, three environments).
+
+## How it works
+
+A removal deletes the feature's paths, edits JSON (dependencies, scripts, env passthrough) and strips tagged source. Source is tagged with markers in comments:
+
+- `// kit:<id>` (or `# kit:<id>`, `<!-- kit:<id> -->`) at the end of a line removes that line.
+- `kit:begin <id>` ... `kit:end <id>` removes the block, markers included.
+
+Then it runs `pnpm install` and `pnpm lint:fix`, and `doctor` verifies the result. Removed features are recorded in `.kit.json`.
+
+## Limits
+
+- **Removal only.** The CLI cannot add a feature back, because the source is gone. Decide up front, or restore it from git history.
+- The working tree must be clean (or pass `--force`), so each removal is one reviewable diff.
+- `pnpm test:kit` unit-tests the engine. `tools/kit/matrix.sh <features...>` generates a project without those features in a temp copy and runs `pnpm check` and `pnpm infra:check` on it; run it after tagging new code.
+
+## Tagging new code
+
+When you add code that belongs to a feature, tag it the same way and add anything else it owns (files, dependencies, env variables) to `tools/kit/features.ts`. Then run `tools/kit/matrix.sh <feature>`.

@@ -93,13 +93,20 @@ for (const key of envKeys) {
 // Variables used by compose/stack files and infra/.env.example must be documented in
 // docs/infrastructure.md.
 const infraDoc = readFileSync("docs/infrastructure.md", "utf8");
+// Discovered, not listed, so the check follows whichever features a project kept.
 const infraFiles = [
 	"compose.dev.yaml",
-	"apps/api/compose.dev.yaml",
-	"apps/api/stack.yaml",
-	"apps/web/stack.yaml",
-	"services/ai-grpc/compose.dev.yaml",
-	"services/ai-grpc/stack.yaml",
+	...["apps", "services"].flatMap((top) =>
+		existsSync(top)
+			? readdirSync(top, { withFileTypes: true })
+					.filter((d) => d.isDirectory())
+					.flatMap((d) =>
+						readdirSync(`${top}/${d.name}`)
+							.filter((f) => /^(stack|compose\.dev.*)\.yaml$/.test(f))
+							.map((f) => `${top}/${d.name}/${f}`),
+					)
+			: [],
+	),
 	...readdirSync("infra", { withFileTypes: true })
 		.filter((d) => d.isDirectory())
 		.map((d) => `infra/${d.name}/stack.yaml`)

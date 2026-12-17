@@ -1,0 +1,16 @@
+# Dev-only storage for the api (included by the root compose.dev.yaml).
+services:
+  # S3-compatible object storage for local development (RustFS, Apache-2.0). Any S3 service works
+  # in production; point STORAGE_ENDPOINT at it. Credentials here are for localhost only.
+  api-storage:
+    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    environment:
+      RUSTFS_ACCESS_KEY: kit-dev
+      RUSTFS_SECRET_KEY: kit-dev-secret
+    ports:
+      - "127.0.0.1:${API_STORAGE_PORT:-9000}:9000"
+    volumes:
+      - api-storage-data:/data
+
+volumes:
+  api-storage-data:

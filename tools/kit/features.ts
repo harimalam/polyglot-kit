@@ -1,0 +1,257 @@
+import type { Feature } from "./engine.ts";
+
+/**
+ * Everything the CLI can remove. `paths` are deleted; `json` edits JSON files; text files carry
+ * `kit:<id>` markers that the engine strips (see engine.ts). The core (apps/api, apps/web and the
+ * shared packages they use) is never removable.
+ */
+export const features: Feature[] = [
+	{
+		id: "ai",
+		title: "AI service",
+		description:
+			"Python (FastAPI + gRPC) service, the proto contracts, the API's gRPC client and the generate demo in web and mobile",
+		paths: [
+			"services/ai-grpc",
+			"packages/proto",
+			"apps/api/src/ai",
+			"packages/contracts/src/ai.ts",
+			"packages/features/src/use-generate.ts",
+			"packages/features/src/use-generate-stream.ts",
+			"apps/web/src/app/demo",
+			"apps/web/src/components/generate-demo.tsx",
+			"apps/mobile/src/app/demo.tsx",
+			".github/workflows/deploy-ai.yml",
+		],
+		json: [
+			{ file: "package.json", delete: ["scripts", "proto:gen"] },
+			{
+				file: "apps/api/package.json",
+				delete: ["dependencies", "@grpc/grpc-js"],
+			},
+			{
+				file: "apps/api/package.json",
+				delete: ["dependencies", "@grpc/proto-loader"],
+			},
+			{ file: "apps/api/package.json", delete: ["dependencies", "@kit/proto"] },
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: [
+					"AI_GRPC_ADDRESS",
+					"AI_GRPC_TIMEOUT_MS",
+					"AI_GRPC_STREAM_TIMEOUT_MS",
+					"GRPC_ADDRESS",
+					"ANTHROPIC_API_KEY",
+					"OPENAI_API_KEY",
+					"AI_VALKEY_PORT",
+					"AI_POSTGRES_PORT",
+				],
+			},
+		],
+	},
+	{
+		id: "mobile",
+		title: "Mobile app",
+		description: "Expo / React Native app (iOS and Android)",
+		paths: ["apps/mobile"],
+		json: [
+			{ file: "package.json", delete: ["scripts", "dev:mobile"] },
+			{ file: "package.json", set: ["scripts", "dev"], value: "turbo run dev" },
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: ["EXPO_PUBLIC_API_URL"],
+			},
+		],
+	},
+	{
+		id: "database",
+		title: "PostgreSQL + Drizzle",
+		description:
+			"Database module, schema, migrations and the API's Postgres in dev and deploy stacks",
+		paths: [
+			"apps/api/src/database",
+			"apps/api/drizzle",
+			"apps/api/drizzle.config.ts",
+			"apps/api/src/config/env.database.spec.ts",
+			"apps/api/test/database.integration.spec.ts",
+			"apps/api/compose.dev.database.yaml",
+		],
+		json: [
+			{ file: "apps/api/package.json", delete: ["scripts", "db:generate"] },
+			{
+				file: "apps/api/package.json",
+				delete: ["dependencies", "@nestjs/drizzle"],
+			},
+			{
+				file: "apps/api/package.json",
+				delete: ["dependencies", "drizzle-orm"],
+			},
+			{ file: "apps/api/package.json", delete: ["dependencies", "pg"] },
+			{
+				file: "apps/api/package.json",
+				delete: ["devDependencies", "drizzle-kit"],
+			},
+			{
+				file: "apps/api/package.json",
+				delete: ["devDependencies", "@types/pg"],
+			},
+			{ file: "apps/api/package.json", drop: ["files"], values: ["drizzle"] },
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: [
+					"DB_HOST",
+					"DB_PORT",
+					"DB_USER",
+					"DB_NAME",
+					"DB_PASSWORD",
+					"DB_PASSWORD_FILE",
+					"DB_MIGRATE_ON_START",
+					"API_POSTGRES_PORT",
+				],
+			},
+		],
+	},
+	{
+		id: "cache",
+		title: "Valkey cache",
+		description: "Cache module and the API's Valkey in dev and deploy stacks",
+		paths: [
+			"apps/api/src/cache",
+			"apps/api/test/cache.integration.spec.ts",
+			"apps/api/compose.dev.cache.yaml",
+		],
+		json: [
+			{ file: "apps/api/package.json", delete: ["dependencies", "ioredis"] },
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: [
+					"VALKEY_HOST",
+					"VALKEY_PORT",
+					"VALKEY_PASSWORD",
+					"VALKEY_PASSWORD_FILE",
+					"API_VALKEY_PORT",
+				],
+			},
+		],
+	},
+	{
+		id: "mail",
+		title: "Mail",
+		description: "Mail module (SMTP and Resend) and Mailpit in dev",
+		paths: ["apps/api/src/mail", "apps/api/test/mail.integration.spec.ts"],
+		json: [
+			{ file: "apps/api/package.json", delete: ["dependencies", "nodemailer"] },
+			{
+				file: "apps/api/package.json",
+				delete: ["devDependencies", "@types/nodemailer"],
+			},
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: [
+					"MAIL_PROVIDER",
+					"MAIL_FROM",
+					"SMTP_HOST",
+					"SMTP_PORT",
+					"SMTP_SECURE",
+					"SMTP_USER",
+					"SMTP_PASSWORD",
+					"SMTP_PASSWORD_FILE",
+					"RESEND_API_KEY",
+					"RESEND_API_KEY_FILE",
+					"MAILPIT_SMTP_PORT",
+					"MAILPIT_UI_PORT",
+				],
+			},
+		],
+	},
+	{
+		id: "storage",
+		title: "Object storage",
+		description:
+			"S3-compatible storage module (presigned URLs) and RustFS in dev",
+		paths: [
+			"apps/api/src/storage",
+			"apps/api/test/storage.integration.spec.ts",
+			"apps/api/compose.dev.storage.yaml",
+		],
+		json: [
+			{
+				file: "apps/api/package.json",
+				delete: ["dependencies", "@aws-sdk/client-s3"],
+			},
+			{
+				file: "apps/api/package.json",
+				delete: ["dependencies", "@aws-sdk/s3-request-presigner"],
+			},
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: [
+					"STORAGE_BUCKET",
+					"STORAGE_ENDPOINT",
+					"STORAGE_REGION",
+					"STORAGE_ACCESS_KEY_ID",
+					"STORAGE_SECRET_ACCESS_KEY",
+					"STORAGE_SECRET_ACCESS_KEY_FILE",
+					"STORAGE_FORCE_PATH_STYLE",
+					"API_STORAGE_PORT",
+				],
+			},
+		],
+	},
+	{
+		id: "auth",
+		title: "Keycloak authentication",
+		description: "Token verification guard, roles, and the Keycloak stack",
+		paths: ["apps/api/src/auth", "infra/keycloak"],
+		json: [
+			{ file: "apps/api/package.json", delete: ["dependencies", "jose"] },
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: ["KEYCLOAK_ISSUER", "KEYCLOAK_AUDIENCE"],
+			},
+		],
+	},
+];
+
+export const presets: Record<
+	string,
+	{ description: string; remove: string[]; environments: string }
+> = {
+	minimal: {
+		description: "NestJS + Next.js only",
+		remove: [
+			"ai",
+			"mobile",
+			"desktop",
+			"database",
+			"cache",
+			"mail",
+			"storage",
+			"auth",
+		],
+		environments: "dev,prod",
+	},
+	hackathon: {
+		description:
+			"Fastest path: web, api, database and the AI service; one environment (dev)",
+		remove: ["mobile", "cache", "mail", "storage", "auth"],
+		environments: "dev",
+	},
+	solo: {
+		description: "Everything a product needs except desktop and Keycloak",
+		remove: ["auth"],
+		environments: "dev,prod",
+	},
+	enterprise: {
+		description: "Everything, with dev, staging and prod",
+		remove: [],
+		environments: "dev,staging,prod",
+	},
+};

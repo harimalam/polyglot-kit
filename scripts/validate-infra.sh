@@ -14,7 +14,11 @@ export GITHUB_REPOSITORY=owner/repo RUNNER_ACCESS_TOKEN=x
 echo "compose.dev.yaml"
 docker compose -f compose.dev.yaml config -q
 
-for f in apps/api/stack.yaml apps/web/stack.yaml services/ai-grpc/stack.yaml infra/*/stack.yaml; do
+# App stacks are discovered, not listed: whichever features the project kept are validated.
+app_stacks=(apps/api/stack.yaml apps/web/stack.yaml)
+for f in services/*/stack.yaml; do [ -f "$f" ] && app_stacks+=("$f"); done
+
+for f in "${app_stacks[@]}" infra/*/stack.yaml; do
   echo "$f"
   docker stack config -c "$f" >/dev/null
 done
@@ -31,15 +35,15 @@ fi
 
 # The rendered image must be exactly what was passed in (an error message inside ${VAR:?...} once
 # silently replaced it, because Swarm's parser treats "-" in the message as a default separator).
-for pair in "apps/api/stack.yaml:$API_IMAGE" "apps/web/stack.yaml:$WEB_IMAGE" "services/ai-grpc/stack.yaml:$AI_IMAGE"; do
-  f="${pair%%:*}"; want="${pair#*:}"
+for f in "${app_stacks[@]}"; do
+  case "$f" in apps/api/*) want="$API_IMAGE" ;; apps/web/*) want="$WEB_IMAGE" ;; *) want="$AI_IMAGE" ;; esac
   docker stack config -c "$f" | grep -qE "^\s+image: ${want}$" \
     || { echo "error: $f does not render image $want" >&2; exit 1; }
 done
 
 # Environments must not collide on a shared Swarm: with ENV_SUFFIX set, every hostname, Traefik
 # router/service name and gRPC alias changes, and the prod render must not contain the suffix.
-for f in apps/api/stack.yaml apps/web/stack.yaml services/ai-grpc/stack.yaml; do
+for f in "${app_stacks[@]}"; do
   prod="$(ENV_SUFFIX= docker stack config -c "$f")"
   dev="$(ENV_SUFFIX=-dev docker stack config -c "$f")"
   echo "$prod" | grep -q -- '-dev' && { echo "error: $f prod render contains -dev" >&2; exit 1; }
@@ -47,13 +51,16 @@ for f in apps/api/stack.yaml apps/web/stack.yaml services/ai-grpc/stack.yaml; do
 done
 ENV_SUFFIX=-dev docker stack config -c apps/api/stack.yaml | grep -q 'Host(`api-dev.example.test`)' \
   || { echo "error: api stack does not use the environment hostname" >&2; exit 1; }
-ENV_SUFFIX=-dev docker stack config -c services/ai-grpc/stack.yaml | grep -q 'ai-grpc-dev' \
-  || { echo "error: ai stack does not use the environment alias" >&2; exit 1; }
+if [ -f services/ai-grpc/stack.yaml ]; then
+  ENV_SUFFIX=-dev docker stack config -c services/ai-grpc/stack.yaml | grep -q 'ai-grpc-dev' \
+    || { echo "error: ai stack does not use the environment alias" >&2; exit 1; }
+fi
 for s in infra/scripts/*.sh; do bash -n "$s"; done
 
 # Every image must be pinned by digest.
-if grep -nE '^\s*image:' compose.dev.yaml apps/*/compose.dev.yaml apps/*/stack.yaml \
-     services/*/compose.dev.yaml services/*/stack.yaml infra/*/stack.yaml | grep -vE '@sha256:|\$\{[A-Z_]+_IMAGE'; then
+image_files="$(find compose.dev.yaml apps services infra -maxdepth 3 \( -name 'compose.dev*.yaml' -o -name 'stack.yaml' \) -not -path '*/node_modules/*' 2>/dev/null)"
+# shellcheck disable=SC2086
+if grep -nE '^\s*image:' $image_files | grep -vE '@sha256:|\$\{[A-Z_]+_IMAGE'; then
   echo "error: image above is not pinned by digest" >&2
   exit 1
 fi

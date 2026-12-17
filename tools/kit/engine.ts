@@ -1,0 +1,335 @@
+import {
+	existsSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
+import { basename, extname, join, relative } from "node:path";
+
+/**
+ * Feature markers are comments in source files:
+ *
+ *   import { AiModule } from "./ai/ai.module.js"; // kit:ai          <- this line belongs to "ai"
+ *   // kit:begin ai                                                  <- a block, inclusive of both lines
+ *   ...
+ *   // kit:end ai
+ *
+ * The comment leader can be `//`, `#` or `<!--`. Removing a feature deletes its lines and blocks;
+ * keeping it leaves the markers in place so it can still be removed later.
+ */
+const BEGIN = /(?:\/\/|#|<!--)\s*kit:begin\s+([a-z0-9-]+)/;
+const END = /(?:\/\/|#|<!--)\s*kit:end\s+([a-z0-9-]+)/;
+const LINE = /(?:\/\/|#|<!--)\s*kit:(?!begin\b|end\b)([a-z0-9-]+)\b/g;
+
+export class MarkerError extends Error {}
+
+const PRUNABLE_YAML_KEYS = new Set(["volumes", "secrets", "configs"]);
+
+/**
+ * Removing the last entry of a Compose/Swarm `volumes:`, `secrets:` or `configs:` map leaves a
+ * bare key, which is invalid. Drop top-level keys that ended up with no children.
+ */
+export function pruneEmptyYamlKeys(text: string): string {
+	const lines = text.split("\n");
+	const out: string[] = [];
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i] as string;
+		const key = /^([a-z]+):\s*$/.exec(line)?.[1];
+		if (key && PRUNABLE_YAML_KEYS.has(key)) {
+			let next = i + 1;
+			while (next < lines.length && /^\s*(#.*)?$/.test(lines[next] as string))
+				next++;
+			const following = lines[next];
+			if (following === undefined || !/^\s/.test(following)) continue; // no children: drop the key
+		}
+		out.push(line);
+	}
+	return out.join("\n");
+}
+
+export function stripMarkers(
+	text: string,
+	removed: ReadonlySet<string>,
+	where = "text",
+): { text: string; changed: boolean } {
+	const out: string[] = [];
+	const stack: { id: string; line: number }[] = [];
+	let changed = false;
+	const lines = text.split("\n");
+	lines.forEach((line, index) => {
+		const at = `${where}:${index + 1}`;
+		const begin = BEGIN.exec(line);
+		const end = END.exec(line);
+		if (begin?.[1]) {
+			const drop =
+				removed.has(begin[1]) || stack.some((b) => removed.has(b.id));
+			stack.push({ id: begin[1], line: index + 1 });
+			if (drop) changed = true;
+			else out.push(line);
+			return;
+		}
+		if (end?.[1]) {
+			const open = stack.pop();
+			if (!open || open.id !== end[1]) {
+				throw new MarkerError(
+					`${at}: kit:end ${end[1]} does not match the open block`,
+				);
+			}
+			if (removed.has(end[1]) || stack.some((b) => removed.has(b.id)))
+				changed = true;
+			else out.push(line);
+			return;
+		}
+		if (stack.some((block) => removed.has(block.id))) {
+			changed = true;
+			return;
+		}
+		const ids = [...line.matchAll(LINE)].map((m) => m[1] as string);
+		if (ids.some((id) => removed.has(id))) {
+			changed = true;
+			return;
+		}
+		out.push(line);
+	});
+	if (stack.length > 0) {
+		const open = stack[stack.length - 1];
+		throw new MarkerError(
+			`${where}:${open?.line}: kit:begin ${open?.id} is never closed`,
+		);
+	}
+	return { text: out.join("\n"), changed };
+}
+
+/** Every feature id mentioned by a marker in a text. */
+export function markerIds(text: string): Set<string> {
+	const ids = new Set<string>();
+	for (const line of text.split("\n")) {
+		const begin = BEGIN.exec(line);
+		if (begin?.[1]) ids.add(begin[1]);
+		for (const m of line.matchAll(LINE)) ids.add(m[1] as string);
+	}
+	return ids;
+}
+
+const SKIP_DIRS = new Set([
+	"node_modules",
+	".git",
+	".next",
+	".turbo",
+	"dist",
+	".venv",
+	".expo",
+	"target",
+	".claude",
+	".agents",
+]);
+const TEXT_EXT = new Set([
+	".ts",
+	".tsx",
+	".js",
+	".mjs",
+	".cjs",
+	".json",
+	".yaml",
+	".yml",
+	".md",
+	".toml",
+	".sh",
+	".py",
+	".proto",
+	".css",
+	".example",
+	".rs",
+]);
+const TEXT_NAMES = new Set([
+	"Dockerfile",
+	".gitignore",
+	".dockerignore",
+	".gitattributes",
+]);
+
+export function* textFiles(root: string, dir = root): Generator<string> {
+	for (const name of readdirSync(dir)) {
+		const path = join(dir, name);
+		const stat = statSync(path);
+		if (stat.isDirectory()) {
+			// The CLI itself (its tests contain marker examples) is never scanned.
+			if (
+				!SKIP_DIRS.has(name) &&
+				relative(root, path) !== join("tools", "kit")
+			) {
+				yield* textFiles(root, path);
+			}
+		} else if (
+			name !== "pnpm-lock.yaml" &&
+			name !== "uv.lock" &&
+			name !== "Cargo.lock" &&
+			(TEXT_EXT.has(extname(name)) || TEXT_NAMES.has(basename(name)))
+		) {
+			yield path;
+		}
+	}
+}
+
+export type JsonOp =
+	| { file: string; delete: string[] }
+	| { file: string; set: string[]; value: unknown }
+	| { file: string; drop: string[]; values: string[] };
+
+export interface Feature {
+	id: string;
+	title: string;
+	description: string;
+	/** Directories and files deleted when the feature is removed (relative to the repo root). */
+	paths: string[];
+	/** Keys deleted from, or values dropped from arrays in, JSON files. */
+	json?: JsonOp[];
+	/** Other features that cannot exist without this one: removed with it. */
+	implies?: string[];
+}
+
+function getPath(
+	obj: unknown,
+	path: string[],
+): { parent: Record<string, unknown>; key: string } | undefined {
+	let cursor = obj as Record<string, unknown> | undefined;
+	for (const key of path.slice(0, -1)) {
+		const next = cursor?.[key];
+		if (typeof next !== "object" || next === null) return undefined;
+		cursor = next as Record<string, unknown>;
+	}
+	const key = path[path.length - 1];
+	return cursor && key !== undefined ? { parent: cursor, key } : undefined;
+}
+
+export interface Plan {
+	removed: string[];
+	paths: string[];
+	jsonFiles: string[];
+	markerFiles: string[];
+}
+
+/** Resolve `implies` and describe what removing these features would touch. */
+export function plan(root: string, features: Feature[], ids: string[]): Plan {
+	const byId = new Map(features.map((f) => [f.id, f]));
+	const removed = new Set<string>();
+	const visit = (id: string) => {
+		const feature = byId.get(id);
+		if (!feature) throw new Error(`Unknown feature "${id}"`);
+		if (removed.has(id)) return;
+		removed.add(id);
+		for (const dep of feature.implies ?? []) visit(dep);
+	};
+	ids.forEach(visit);
+	const chosen = [...removed].map((id) => byId.get(id) as Feature);
+	const markerFiles: string[] = [];
+	for (const file of textFiles(root)) {
+		let text: string;
+		try {
+			text = readFileSync(file, "utf8");
+		} catch {
+			continue;
+		}
+		const present = markerIds(text);
+		if ([...removed].some((id) => present.has(id)))
+			markerFiles.push(relative(root, file));
+	}
+	return {
+		removed: [...removed],
+		paths: chosen
+			.flatMap((f) => f.paths)
+			.filter((p) => existsSync(join(root, p))),
+		jsonFiles: [
+			...new Set(chosen.flatMap((f) => (f.json ?? []).map((op) => op.file))),
+		],
+		markerFiles,
+	};
+}
+
+export function apply(root: string, features: Feature[], ids: string[]): Plan {
+	const result = plan(root, features, ids);
+	const removed = new Set(result.removed);
+	const chosen = features.filter((f) => removed.has(f.id));
+	for (const path of chosen.flatMap((f) => f.paths)) {
+		rmSync(join(root, path), { recursive: true, force: true });
+	}
+	for (const op of chosen.flatMap((f) => f.json ?? [])) {
+		const file = join(root, op.file);
+		if (!existsSync(file)) continue;
+		const data = JSON.parse(readFileSync(file, "utf8"));
+		if ("delete" in op) {
+			const hit = getPath(data, op.delete);
+			if (hit) delete hit.parent[hit.key];
+		} else if ("set" in op) {
+			const hit = getPath(data, op.set);
+			if (hit) hit.parent[hit.key] = op.value;
+		} else {
+			const hit = getPath(data, op.drop);
+			const list = hit?.parent[hit.key];
+			if (hit && Array.isArray(list)) {
+				hit.parent[hit.key] = list.filter(
+					(v) => !op.values.includes(String(v)),
+				);
+			}
+		}
+		writeFileSync(file, `${JSON.stringify(data, null, "\t")}\n`);
+	}
+	for (const file of textFiles(root)) {
+		const original = readFileSync(file, "utf8");
+		const { text, changed } = stripMarkers(
+			original,
+			removed,
+			relative(root, file),
+		);
+		if (!changed) continue;
+		const yaml = file.endsWith(".yaml") || file.endsWith(".yml");
+		writeFileSync(file, yaml ? pruneEmptyYamlKeys(text) : text);
+	}
+	return result;
+}
+
+/** Problems that would leave a project inconsistent. Empty means healthy. */
+export function doctor(
+	root: string,
+	features: Feature[],
+	removedIds: string[],
+): string[] {
+	const problems: string[] = [];
+	const removed = new Set(removedIds);
+	const known = new Set(features.map((f) => f.id));
+	for (const feature of features) {
+		for (const path of feature.paths) {
+			const present = existsSync(join(root, path));
+			if (removed.has(feature.id) && present)
+				problems.push(
+					`${path} should be gone (feature "${feature.id}" was removed)`,
+				);
+			if (!removed.has(feature.id) && !present)
+				problems.push(
+					`${path} is missing but feature "${feature.id}" is still enabled`,
+				);
+		}
+	}
+	for (const file of textFiles(root)) {
+		const text = readFileSync(file, "utf8");
+		try {
+			stripMarkers(text, new Set(), relative(root, file));
+		} catch (error) {
+			problems.push(String((error as Error).message));
+			continue;
+		}
+		for (const id of markerIds(text)) {
+			if (!known.has(id))
+				problems.push(
+					`${relative(root, file)}: marker for unknown feature "${id}"`,
+				);
+			else if (removed.has(id))
+				problems.push(
+					`${relative(root, file)}: still mentions removed feature "${id}"`,
+				);
+		}
+	}
+	return problems;
+}

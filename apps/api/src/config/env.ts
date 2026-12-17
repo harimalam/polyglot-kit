@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
+// Unused when every optional module has been removed from the project.
+// biome-ignore lint/correctness/noUnusedVariables: used inside the kit:begin blocks below
 const optional = z.string().min(1).optional();
 const port = z.coerce.number().int().min(1).max(65535);
 
@@ -19,6 +21,7 @@ export const envSchema = z.object({
 	LOG_LEVEL: z.enum(["debug", "log", "warn", "error"]).default("log"),
 	THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
 	THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
+	// kit:begin database
 	// PostgreSQL. Unset DB_HOST means "no database": the module stays idle and readiness skips it.
 	DB_HOST: optional,
 	DB_PORT: port.default(5432),
@@ -30,11 +33,15 @@ export const envSchema = z.object({
 		.enum(["true", "false"])
 		.default("true")
 		.transform((v) => v === "true"),
+	// kit:end database
+	// kit:begin cache
 	// Valkey/Redis cache. Unset VALKEY_HOST means every cache read is a miss and writes are dropped.
 	VALKEY_HOST: optional,
 	VALKEY_PORT: port.default(6379),
 	VALKEY_PASSWORD: optional,
 	VALKEY_PASSWORD_FILE: optional,
+	// kit:end cache
+	// kit:begin mail
 	// Mail. MAIL_PROVIDER=none (default) makes MailService.send() fail with a clear error.
 	MAIL_PROVIDER: z.enum(["none", "smtp", "resend"]).default("none"),
 	MAIL_FROM: optional,
@@ -49,6 +56,8 @@ export const envSchema = z.object({
 	SMTP_PASSWORD_FILE: optional,
 	RESEND_API_KEY: optional,
 	RESEND_API_KEY_FILE: optional,
+	// kit:end mail
+	// kit:begin storage
 	// S3-compatible object storage (AWS S3, RustFS, Garage, R2...). Unset STORAGE_BUCKET disables it.
 	STORAGE_BUCKET: optional,
 	STORAGE_ENDPOINT: optional,
@@ -60,9 +69,12 @@ export const envSchema = z.object({
 		.enum(["true", "false"])
 		.default("true")
 		.transform((v) => v === "true"),
+	// kit:end storage
+	// kit:begin auth
 	// Keycloak (OpenID Connect). Unset KEYCLOAK_ISSUER means protected routes answer 503 (fail closed).
 	KEYCLOAK_ISSUER: optional,
 	KEYCLOAK_AUDIENCE: optional,
+	// kit:end auth
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -85,6 +97,7 @@ export function readSecret(value?: string, file?: string): string | undefined {
 }
 
 /** The PostgreSQL connection string, or undefined when no database is configured. */
+// kit:begin database
 export type DatabaseEnv = Pick<
 	Env,
 	| "DB_HOST"
@@ -103,3 +116,4 @@ export function databaseUrl(env: DatabaseEnv): string | undefined {
 		: encodeURIComponent(env.DB_USER);
 	return `postgres://${auth}@${env.DB_HOST}:${env.DB_PORT}/${env.DB_NAME}`;
 }
+// kit:end database

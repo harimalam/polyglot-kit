@@ -59,6 +59,7 @@ Then open http://localhost:3000/demo and press **Generate** or **Stream**. For m
 - [Development](docs/development.md): environment variables, ports, adding a feature end to end, troubleshooting.
 - [Deployment](docs/deployment.md): Docker images, runtime configuration, scaling and security notes.
 - [API modules](docs/api-modules.md): config, database, cache, mail, storage and auth: how each works, how to turn it on and how to remove it.
+- [The kit CLI](docs/cli.md): choose what to keep (`pnpm kit init`), remove a feature later, and how features are tagged in the source.
 - [Infrastructure](docs/infrastructure.md): local dependencies, self-hosted Swarm platform (Traefik, Infisical, Keycloak, Harbor, observability), per-app scaling and the CI/CD pipeline.
 - [AGENTS.md](AGENTS.md): rules for AI coding agents working in this repo.
 
