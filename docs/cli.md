@@ -13,6 +13,17 @@ pnpm kit env dev,prod --apply       # choose environments (sets the ENVIRONMENTS
 
 Flags: `--yes` applies instead of previewing, `--force` allows a dirty git tree, `--no-install` skips `pnpm install`, `--commit` commits the result.
 
+## Create a project (no clone)
+
+```sh
+npx create-polyglot-ai-kit my-app                       # asks what to keep
+npx create-polyglot-ai-kit my-app --preset hackathon    # or --without mobile,mail
+```
+
+It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
+
+Maintainers publish it from `tools/create-polyglot-ai-kit`: bump `version` there, then push a tag `create-v<version>`. The `publish-create.yml` workflow checks the tag against the version and publishes with provenance; it needs the repository secret `NPM_TOKEN`. The template repository must be public for anonymous users to download it.
+
 ## Features
 
 | Feature    | What goes                                                  |

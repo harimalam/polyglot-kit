@@ -37,27 +37,25 @@ For mobile, run `pnpm dev:mobile` in a second terminal. <!-- kit:mobile -->
 
 ## Start your own project with the CLI
 
-The template ships everything. `pnpm kit` removes what you do not need (NestJS and Next.js always stay), so your project starts small. Do this once, right after you create your repo and before your first feature.
+No clone needed. Like `create-next-app`, one command downloads the template, asks what you want to keep, sets up git and installs everything. NestJS and Next.js always stay; the AI service, mobile, desktop and the data modules are your choice.
 
 ```bash
-# 1. Create your repo from this template (GitHub "Use this template", or clone and reset history), then:
-git clone <your-repo> && cd <your-repo>
-mise install && pnpm install       # toolchain and the CLI itself (it has no dependencies)
-
-# 2. See what can go
-pnpm kit list
-
-# 3. Choose: a preset, or pick features yourself. Without --yes it only previews.
-pnpm kit init --preset hackathon            # minimal | hackathon | solo | enterprise
-pnpm kit init --without mobile,mail,auth    # or choose individually
-pnpm kit init                               # no flags in a terminal: asks you question by question
-pnpm kit init --preset hackathon --yes      # apply (needs a clean git tree; one reviewable diff)
-
-# 4. Verify and run
-pnpm kit doctor                    # the project is consistent
-pnpm check                         # the definition of done
-mise run setup && pnpm dev
+npx create-polyglot-ai-kit my-app            # asks what to keep
+npx create-polyglot-ai-kit my-app --preset hackathon
+npx create-polyglot-ai-kit my-app --without mobile,mail,auth
+pnpm dlx create-polyglot-ai-kit my-app       # same thing with pnpm
 ```
+
+Requires Node 22+, git and [pnpm](https://pnpm.io) (or [mise](https://mise.jdx.dev), which installs the pinned toolchain). Then:
+
+```bash
+cd my-app
+mise install        # pinned Node, pnpm, Python, uv, buf (once)
+pnpm check          # everything passes
+pnpm dev            # web :3000, api :3001
+```
+
+Other options: `--ref <tag|branch>` picks a template version, `--no-git` skips `git init`, `--repo owner/name` uses a fork, and `GITHUB_TOKEN` lets it download a private repository. You get two commits: the untouched template, then your feature choices, so `git show HEAD` is exactly what was removed.
 
 | Preset       | Keeps                                  | Environments       |
 | ------------ | -------------------------------------- | ------------------ |
@@ -66,9 +64,9 @@ mise run setup && pnpm dev
 | `solo`       | everything except desktop and Keycloak | dev, prod          |
 | `enterprise` | everything                             | dev, staging, prod |
 
-Features you can drop: `ai`, `mobile`, `desktop`, `database`, `cache`, `mail`, `storage`, `auth`. For the desktop app, keep one shell: `pnpm kit remove tauri --yes` keeps Electron, `pnpm kit remove electron --yes` keeps Tauri.
+The questions map to these features (all optional): `ai`, `mobile`, `desktop`, `database`, `cache`, `mail`, `storage`, `auth`. For the desktop app, keep one shell: `pnpm kit remove tauri --yes` keeps Electron, `pnpm kit remove electron --yes` keeps Tauri.
 
-Later changes: `pnpm kit remove cache --yes` removes one more feature, `pnpm kit env dev,prod --apply` changes the environments, `--commit` commits the result. Removal is one-way (restore from git history to get a feature back). The CLI does not rewrite prose in `docs/`, so skim them for mentions of what you removed. Full reference: [docs/cli.md](docs/cli.md). To ship it: [docs/hackathon.md](docs/hackathon.md).
+Change your mind later inside the project: `pnpm kit list`, `pnpm kit remove cache --yes` removes one more feature, `pnpm kit env dev,prod --apply` changes the environments, `--commit` commits the result. Removal is one-way (to get a feature back, restore it from git history). The CLI does not rewrite prose in `docs/`, so skim them for mentions of what you removed. Full reference: [docs/cli.md](docs/cli.md). To ship it: [docs/hackathon.md](docs/hackathon.md).
 
 ## Commands
 
