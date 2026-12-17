@@ -30,7 +30,10 @@ fi
 
 # CI gate: the exact commit must have a successful 'pnpm check' (wait for it if still running).
 for i in $(seq 1 40); do
-  state="$(gh api "repos/$REPO/commits/$SHA/check-runs" --jq '[.check_runs[]|select(.name=="pnpm check")|.conclusion // "pending"]|join(",")')"
+  # Ask for this one check by name: a commit also carries every pipeline job, and the unfiltered
+  # list is paginated (30 per page), which once pushed 'pnpm check' out of sight.
+  state="$(gh api "repos/$REPO/commits/$SHA/check-runs?check_name=pnpm%20check&per_page=100" --jq '[.check_runs[]|.conclusion // "pending"]|join(",")')"
+  [ -n "$state" ] || state=pending
   case "$state" in
     *success*) break ;;
     *failure*|*cancelled*|*timed_out*) fail "CI failed for $SHA: not releasing" ;;
