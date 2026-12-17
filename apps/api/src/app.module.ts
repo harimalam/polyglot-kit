@@ -5,9 +5,13 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AiModule } from "./ai/ai.module.js";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
+import { AuthModule } from "./auth/auth.module.js";
+import { CacheModule } from "./cache/cache.module.js";
 import { type Env, validateEnv } from "./config/env.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { MailModule } from "./mail/mail.module.js";
+import { StorageModule } from "./storage/storage.module.js";
 
 @Module({
 	imports: [
@@ -29,6 +33,10 @@ import { HealthModule } from "./health/health.module.js";
 			}),
 		}),
 		DatabaseModule,
+		CacheModule,
+		MailModule,
+		StorageModule,
+		AuthModule,
 		AiModule,
 		HealthModule,
 	],

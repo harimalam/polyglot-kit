@@ -58,6 +58,7 @@ Then open http://localhost:3000/demo and press **Generate** or **Stream**. For m
 - [Architecture](docs/architecture.md): how the pieces fit, what is shared and what isn't, and why.
 - [Development](docs/development.md): environment variables, ports, adding a feature end to end, troubleshooting.
 - [Deployment](docs/deployment.md): Docker images, runtime configuration, scaling and security notes.
+- [API modules](docs/api-modules.md): config, database, cache, mail, storage and auth: how each works, how to turn it on and how to remove it.
 - [Infrastructure](docs/infrastructure.md): local dependencies, self-hosted Swarm platform (Traefik, Infisical, Keycloak, Harbor, observability), per-app scaling and the CI/CD pipeline.
 - [AGENTS.md](AGENTS.md): rules for AI coding agents working in this repo.
 

@@ -30,6 +30,39 @@ export const envSchema = z.object({
 		.enum(["true", "false"])
 		.default("true")
 		.transform((v) => v === "true"),
+	// Valkey/Redis cache. Unset VALKEY_HOST means every cache read is a miss and writes are dropped.
+	VALKEY_HOST: optional,
+	VALKEY_PORT: port.default(6379),
+	VALKEY_PASSWORD: optional,
+	VALKEY_PASSWORD_FILE: optional,
+	// Mail. MAIL_PROVIDER=none (default) makes MailService.send() fail with a clear error.
+	MAIL_PROVIDER: z.enum(["none", "smtp", "resend"]).default("none"),
+	MAIL_FROM: optional,
+	SMTP_HOST: optional,
+	SMTP_PORT: port.default(1025),
+	SMTP_SECURE: z
+		.enum(["true", "false"])
+		.default("false")
+		.transform((v) => v === "true"),
+	SMTP_USER: optional,
+	SMTP_PASSWORD: optional,
+	SMTP_PASSWORD_FILE: optional,
+	RESEND_API_KEY: optional,
+	RESEND_API_KEY_FILE: optional,
+	// S3-compatible object storage (AWS S3, RustFS, Garage, R2...). Unset STORAGE_BUCKET disables it.
+	STORAGE_BUCKET: optional,
+	STORAGE_ENDPOINT: optional,
+	STORAGE_REGION: z.string().min(1).default("us-east-1"),
+	STORAGE_ACCESS_KEY_ID: optional,
+	STORAGE_SECRET_ACCESS_KEY: optional,
+	STORAGE_SECRET_ACCESS_KEY_FILE: optional,
+	STORAGE_FORCE_PATH_STYLE: z
+		.enum(["true", "false"])
+		.default("true")
+		.transform((v) => v === "true"),
+	// Keycloak (OpenID Connect). Unset KEYCLOAK_ISSUER means protected routes answer 503 (fail closed).
+	KEYCLOAK_ISSUER: optional,
+	KEYCLOAK_AUDIENCE: optional,
 });
 
 export type Env = z.infer<typeof envSchema>;

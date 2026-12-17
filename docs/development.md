@@ -26,39 +26,63 @@ If something else already uses a port, the dev server fails to start. Free the p
 
 ## Environment variables
 
-| Variable                    | Used by | Default                 | Notes                                                                                            |
-| --------------------------- | ------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `PORT`                      | api     | `3001`                  |                                                                                                  |
-| `CORS_ORIGINS`              | api     | `http://localhost:3000` | Comma-separated list of allowed browser origins                                                  |
-| `AI_GRPC_ADDRESS`           | api     | `127.0.0.1:50051`       | Where the AI service listens                                                                     |
-| `AI_GRPC_TIMEOUT_MS`        | api     | `30000`                 | Deadline for unary gRPC calls                                                                    |
-| `AI_GRPC_STREAM_TIMEOUT_MS` | api     | `120000`                | Deadline for streaming calls                                                                     |
-| `LOG_LEVEL`                 | api     | `log`                   | `debug`, `log`, `warn` or `error`                                                                |
-| `THROTTLE_LIMIT`            | api     | `100`                   | Requests allowed per client per window                                                           |
-| `THROTTLE_TTL_MS`           | api     | `60000`                 | Rate-limit window, in milliseconds                                                               |
-| `DB_HOST`                   | api     | none                    | PostgreSQL host. Unset means no database (readiness skips it)                                    |
-| `DB_PORT`                   | api     | `5432`                  | PostgreSQL port (`5441` for the `compose.dev.yaml` database)                                     |
-| `DB_USER`                   | api     | `kit`                   | PostgreSQL user                                                                                  |
-| `DB_NAME`                   | api     | `api`                   | PostgreSQL database                                                                              |
-| `DB_PASSWORD`               | api     | none                    | **Secret.** Use `DB_PASSWORD_FILE` in deployments                                                |
-| `DB_PASSWORD_FILE`          | api     | none                    | **Secret.** Path of a file holding the password (a Swarm secret); wins over `DB_PASSWORD`        |
-| `DB_MIGRATE_ON_START`       | api     | `true`                  | Apply pending migrations at startup, under an advisory lock                                      |
-| `HOST`                      | ai-grpc | `0.0.0.0`               | HTTP bind address                                                                                |
-| `PORT`                      | ai-grpc | `8000`                  | HTTP port                                                                                        |
-| `GRPC_ADDRESS`              | ai-grpc | `[::]:50051`            | gRPC bind address                                                                                |
-| `API_URL`                   | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret  |
-| `EXPO_PUBLIC_API_URL`       | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP |
-| `ANTHROPIC_API_KEY`         | ai-grpc | none                    | **Secret.** Not read yet; for when you replace the placeholder model. Server-side only           |
-| `OPENAI_API_KEY`            | ai-grpc | none                    | **Secret.** Same as above                                                                        |
-| `API_VALKEY_PORT`           | compose | `6381`                  | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps        |
-| `API_POSTGRES_PORT`         | compose | `5441`                  | Host port of the API's Postgres. Read by Docker Compose, not by the apps                         |
-| `AI_VALKEY_PORT`            | compose | `6382`                  | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                    |
-| `AI_POSTGRES_PORT`          | compose | `5442`                  | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                  |
-| `MAILPIT_SMTP_PORT`         | compose | `1025`                  | Mailpit SMTP. Read by Docker Compose, not by the apps                                            |
-| `MAILPIT_UI_PORT`           | compose | `8025`                  | Mailpit web UI. Read by Docker Compose, not by the apps                                          |
-| `GRAFANA_PORT`              | compose | `3030`                  | Grafana (dev telemetry). Read by Docker Compose, not by the apps                                 |
-| `OTLP_GRPC_PORT`            | compose | `4317`                  | OTLP gRPC receiver. Read by Docker Compose, not by the apps                                      |
-| `OTLP_HTTP_PORT`            | compose | `4318`                  | OTLP HTTP receiver. Read by Docker Compose, not by the apps                                      |
+| Variable                         | Used by | Default                 | Notes                                                                                            |
+| -------------------------------- | ------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `PORT`                           | api     | `3001`                  |                                                                                                  |
+| `CORS_ORIGINS`                   | api     | `http://localhost:3000` | Comma-separated list of allowed browser origins                                                  |
+| `AI_GRPC_ADDRESS`                | api     | `127.0.0.1:50051`       | Where the AI service listens                                                                     |
+| `AI_GRPC_TIMEOUT_MS`             | api     | `30000`                 | Deadline for unary gRPC calls                                                                    |
+| `AI_GRPC_STREAM_TIMEOUT_MS`      | api     | `120000`                | Deadline for streaming calls                                                                     |
+| `LOG_LEVEL`                      | api     | `log`                   | `debug`, `log`, `warn` or `error`                                                                |
+| `THROTTLE_LIMIT`                 | api     | `100`                   | Requests allowed per client per window                                                           |
+| `THROTTLE_TTL_MS`                | api     | `60000`                 | Rate-limit window, in milliseconds                                                               |
+| `DB_HOST`                        | api     | none                    | PostgreSQL host. Unset means no database (readiness skips it)                                    |
+| `DB_PORT`                        | api     | `5432`                  | PostgreSQL port (`5441` for the `compose.dev.yaml` database)                                     |
+| `DB_USER`                        | api     | `kit`                   | PostgreSQL user                                                                                  |
+| `DB_NAME`                        | api     | `api`                   | PostgreSQL database                                                                              |
+| `DB_PASSWORD`                    | api     | none                    | **Secret.** Use `DB_PASSWORD_FILE` in deployments                                                |
+| `DB_PASSWORD_FILE`               | api     | none                    | **Secret.** Path of a file holding the password (a Swarm secret); wins over `DB_PASSWORD`        |
+| `DB_MIGRATE_ON_START`            | api     | `true`                  | Apply pending migrations at startup, under an advisory lock                                      |
+| `VALKEY_HOST`                    | api     | none                    | Valkey/Redis host. Unset means no cache: reads miss, writes are dropped                          |
+| `VALKEY_PORT`                    | api     | `6379`                  | Valkey port (`6381` for the `compose.dev.yaml` one)                                              |
+| `VALKEY_PASSWORD`                | api     | none                    | **Secret.** Use `VALKEY_PASSWORD_FILE` in deployments                                            |
+| `VALKEY_PASSWORD_FILE`           | api     | none                    | **Secret.** File holding the password; wins over `VALKEY_PASSWORD`                               |
+| `MAIL_PROVIDER`                  | api     | `none`                  | `none`, `smtp` or `resend`. `none` makes sending fail with a clear error                         |
+| `MAIL_FROM`                      | api     | none                    | Sender, e.g. `App <noreply@example.com>`; required when a provider is set                        |
+| `SMTP_HOST`                      | api     | none                    | SMTP server (Mailpit in development)                                                             |
+| `SMTP_PORT`                      | api     | `1025`                  | SMTP port                                                                                        |
+| `SMTP_SECURE`                    | api     | `false`                 | `true` for implicit TLS (port 465)                                                               |
+| `SMTP_USER`                      | api     | none                    | SMTP username                                                                                    |
+| `SMTP_PASSWORD`                  | api     | none                    | **Secret.** Use `SMTP_PASSWORD_FILE` in deployments                                              |
+| `SMTP_PASSWORD_FILE`             | api     | none                    | **Secret.** File holding the SMTP password                                                       |
+| `RESEND_API_KEY`                 | api     | none                    | **Secret.** Resend API key; use `RESEND_API_KEY_FILE` in deployments                             |
+| `RESEND_API_KEY_FILE`            | api     | none                    | **Secret.** File holding the Resend API key                                                      |
+| `STORAGE_BUCKET`                 | api     | none                    | S3 bucket. Unset disables storage                                                                |
+| `STORAGE_ENDPOINT`               | api     | none                    | S3-compatible endpoint (RustFS `http://127.0.0.1:9000`); unset for AWS S3                        |
+| `STORAGE_REGION`                 | api     | `us-east-1`             | S3 region                                                                                        |
+| `STORAGE_ACCESS_KEY_ID`          | api     | none                    | S3 access key id                                                                                 |
+| `STORAGE_SECRET_ACCESS_KEY`      | api     | none                    | **Secret.** Use `STORAGE_SECRET_ACCESS_KEY_FILE` in deployments                                  |
+| `STORAGE_SECRET_ACCESS_KEY_FILE` | api     | none                    | **Secret.** File holding the S3 secret key                                                       |
+| `STORAGE_FORCE_PATH_STYLE`       | api     | `true`                  | Path-style S3 URLs (needed by most self-hosted S3 servers)                                       |
+| `KEYCLOAK_ISSUER`                | api     | none                    | Realm URL, e.g. `https://auth.example.com/realms/kit`. Unset: protected routes answer 503        |
+| `KEYCLOAK_AUDIENCE`              | api     | none                    | Expected `aud` of access tokens (the API's client id); also selects client roles                 |
+| `API_STORAGE_PORT`               | compose | `9000`                  | Host port of the dev S3 storage in `compose.dev.yaml`                                            |
+| `HOST`                           | ai-grpc | `0.0.0.0`               | HTTP bind address                                                                                |
+| `PORT`                           | ai-grpc | `8000`                  | HTTP port                                                                                        |
+| `GRPC_ADDRESS`                   | ai-grpc | `[::]:50051`            | gRPC bind address                                                                                |
+| `API_URL`                        | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret  |
+| `EXPO_PUBLIC_API_URL`            | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP |
+| `ANTHROPIC_API_KEY`              | ai-grpc | none                    | **Secret.** Not read yet; for when you replace the placeholder model. Server-side only           |
+| `OPENAI_API_KEY`                 | ai-grpc | none                    | **Secret.** Same as above                                                                        |
+| `API_VALKEY_PORT`                | compose | `6381`                  | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps        |
+| `API_POSTGRES_PORT`              | compose | `5441`                  | Host port of the API's Postgres. Read by Docker Compose, not by the apps                         |
+| `AI_VALKEY_PORT`                 | compose | `6382`                  | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                    |
+| `AI_POSTGRES_PORT`               | compose | `5442`                  | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                  |
+| `MAILPIT_SMTP_PORT`              | compose | `1025`                  | Mailpit SMTP. Read by Docker Compose, not by the apps                                            |
+| `MAILPIT_UI_PORT`                | compose | `8025`                  | Mailpit web UI. Read by Docker Compose, not by the apps                                          |
+| `GRAFANA_PORT`                   | compose | `3030`                  | Grafana (dev telemetry). Read by Docker Compose, not by the apps                                 |
+| `OTLP_GRPC_PORT`                 | compose | `4317`                  | OTLP gRPC receiver. Read by Docker Compose, not by the apps                                      |
+| `OTLP_HTTP_PORT`                 | compose | `4318`                  | OTLP HTTP receiver. Read by Docker Compose, not by the apps                                      |
 
 ### Using a `.env` file
 
