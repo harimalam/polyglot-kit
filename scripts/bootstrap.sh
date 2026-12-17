@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 # One command from a bare VM to a deployed app (the lite tier; see docs/hackathon.md).
-#   pnpm bootstrap <user@host> --email <you@example.com> [--domain example.com] [--ssh-key ~/.ssh/id_ed25519]
+#   pnpm bootstrap <user@host> --email <you@example.com> [--domain example.com] [--ssh-key ~/.ssh/id_ed25519] [--port 22]
 # Needs: ssh access with sudo to the VM, an authenticated `gh` for this repository, and docker + openssl locally.
 # Nothing here is stored outside the VM and the repository's GitHub secrets. Your email is used only as the
 # Let's Encrypt contact; it is read from the flag, never from git config.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-usage="usage: pnpm bootstrap <user@host> --email <acme-contact> [--domain <base-domain>] [--ssh-key <path>]"
+usage="usage: pnpm bootstrap <user@host> --email <acme-contact> [--domain <base-domain>] [--ssh-key <path>] [--port <ssh-port>]"
 target="${1:?$usage}"; shift
-email=""; domain=""; sshkey=""
+email=""; domain=""; sshkey=""; port=22
 while [ $# -gt 0 ]; do
   case "$1" in
     --email) email="${2:?$usage}"; shift 2 ;;
     --domain) domain="${2:?$usage}"; shift 2 ;;
     --ssh-key) sshkey="${2:?$usage}"; shift 2 ;;
+    --port) port="${2:?$usage}"; shift 2 ;;
     *) echo "$usage" >&2; exit 1 ;;
   esac
 done
@@ -24,6 +25,9 @@ for tool in ssh ssh-keygen ssh-agent docker gh openssl; do
 done
 gh auth status >/dev/null 2>&1 || { echo "run 'gh auth login' first" >&2; exit 1; }
 host="${target#*@}"
+case "$port" in ''|*[!0-9]*) echo "--port must be a number" >&2; exit 1 ;; esac
+# ssh and Docker name a non-default port differently (-p, host:port) and known_hosts as [host]:port.
+if [ "$port" = 22 ]; then hostport="$host"; known_name="$host"; else hostport="$host:$port"; known_name="[$host]:$port"; fi
 
 work="$(mktemp -d)"
 agent_pid=""
@@ -32,7 +36,7 @@ trap cleanup EXIT
 
 echo "1/5  preparing the VM (Docker, Swarm, deploy user) ..."
 ssh-keygen -q -t ed25519 -N "" -C "kit-ci-deploy" -f "$work/deploy_key"
-ssh_opts=(-o StrictHostKeyChecking=accept-new)
+ssh_opts=(-o StrictHostKeyChecking=accept-new -p "$port")
 [ -z "$sshkey" ] || ssh_opts+=(-i "$sshkey")
 pubkey="$(cat "$work/deploy_key.pub")"
 # shellcheck disable=SC2029 # expanding the key and flag on the client side is intended
@@ -44,16 +48,16 @@ echo "     domain: $domain (apps at app.$domain and api.$domain)"
 echo "2/5  starting the edge proxy (Traefik + Let's Encrypt) ..."
 eval "$(ssh-agent -s)" >/dev/null; agent_pid="$SSH_AGENT_PID"
 ssh-add -q "$work/deploy_key"
-export DOCKER_HOST="ssh://kit-deploy@$host"
+export DOCKER_HOST="ssh://kit-deploy@$hostport"
 ACME_EMAIL="$email" BASE_DOMAIN="$domain" TRAEFIK_DYNAMIC=./dynamic/none.yml \
   docker stack deploy --detach=false -c infra/traefik/stack.yaml kit-traefik >/dev/null
 unset DOCKER_HOST
 
 echo "3/5  saving deploy credentials as GitHub secrets ..."
-known="$(ssh-keygen -F "$host" | grep -v '^#')"
+known="$(ssh-keygen -F "$known_name" | grep -v '^#')"
 [ -n "$known" ] || { echo "no known_hosts entry for $host" >&2; exit 1; }
 gh secret set LITE_SSH_KEY < "$work/deploy_key"
-gh secret set LITE_SSH_HOST --body "kit-deploy@$host"
+gh secret set LITE_SSH_HOST --body "kit-deploy@$hostport"
 gh secret set LITE_SSH_KNOWN_HOSTS --body "$known"
 existing="$(gh secret list --json name --jq '.[].name')"
 for app in API AI; do
