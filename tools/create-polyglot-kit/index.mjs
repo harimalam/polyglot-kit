@@ -426,9 +426,16 @@ async function main() {
 			ref: { type: "string" },
 			from: { type: "string" },
 			help: { type: "boolean", short: "h", default: false },
+			version: { type: "boolean", short: "v", default: false },
 		},
 	});
 	if (values.help) return void console.log(HELP);
+	if (values.version)
+		return void console.log(
+			JSON.parse(
+				readFileSync(new URL("./package.json", import.meta.url), "utf8"),
+			).version,
+		);
 	if (values.preset && !PRESET_IDS.includes(values.preset))
 		fail(`unknown preset "${values.preset}" (${PRESET_IDS.join(", ")})`);
 	if (values.preset && values.without !== undefined)
@@ -625,7 +632,16 @@ async function main() {
 	const more = [
 		`${dim("Verify")}      pnpm check`,
 		...(exists("apps/desktop")
-			? [`${dim("Desktop")}     pnpm dev:tauri  or  pnpm dev:electron`]
+			? [
+					`${dim("Desktop")}     ${["tauri", "electron"]
+						.filter((shell) =>
+							exists(
+								`apps/desktop/${shell === "tauri" ? "src-tauri" : "electron"}`,
+							),
+						)
+						.map((shell) => `pnpm dev:${shell}`)
+						.join("  or  ")}`,
+				]
 			: []),
 		...(exists("apps/mobile") ? [`${dim("Mobile")}      pnpm dev:mobile`] : []),
 		`${dim("Change it")}   pnpm kit list   |   pnpm kit remove <feature> --yes`,
