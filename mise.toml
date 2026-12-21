@@ -21,7 +21,7 @@ description = "One-time setup: install dependencies (and Python + gRPC stubs whe
 run = [
   "pnpm install",
   "cd services/ai-grpc && uv sync", # kit:ai
-  "cd apps/api && uv sync", # kit:api-fastapi
+  "if [ -f apps/api/pyproject.toml ]; then (cd apps/api && uv sync); fi", # kit:api-fastapi
   "pnpm proto:gen", # kit:ai
 ]
 
