@@ -21,7 +21,7 @@ npx create-polyglot-kit my-app                       # asks what to keep
 npx create-polyglot-kit my-app --preset hackathon    # or --without mobile,mail
 ```
 
-Without options it asks where to create the project, what you are building (a preset or Custom), and for Custom the apps (AI service, mobile, desktop and its shell), the add-ons (database, cache, mail, storage, auth) and the deployment environments. It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `-y` / `--yes` (accept the defaults, the `solo` preset), `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
+Without options it asks where to create the project, what you are building (a preset or Custom), and for Custom the apps (AI service, mobile, desktop and its shell), the add-ons (database, cache, mail, storage, auth, monitoring, image scanning) and the deployment environments. It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `-y` / `--yes` (accept the defaults, the `solo` preset), `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
 
 ### Versions
 
@@ -33,18 +33,20 @@ Maintainers publish it from `tools/create-polyglot-kit`: bump `version` there, t
 
 ## Features
 
-| Feature    | What goes                                                  |
-| ---------- | ---------------------------------------------------------- |
-| `ai`       | Python gRPC service, `packages/proto`, the API's AI module |
-| `mobile`   | `apps/mobile` (Expo)                                       |
-| `desktop`  | `apps/desktop`: removing it removes both shells below      |
-| `tauri`    | Tauri shell (Rust), its CI job and release workflow        |
-| `electron` | Electron shell, its CI job and release workflow            |
-| `database` | Postgres + Drizzle module, migrations, dev Postgres        |
-| `cache`    | Valkey module and dev Valkey                               |
-| `mail`     | SMTP / Resend module and Mailpit                           |
-| `storage`  | S3-compatible module and RustFS                            |
-| `auth`     | Keycloak token verification                                |
+| Feature      | What goes                                                  |
+| ------------ | ---------------------------------------------------------- |
+| `ai`         | Python gRPC service, `packages/proto`, the API's AI module |
+| `mobile`     | `apps/mobile` (Expo)                                       |
+| `desktop`    | `apps/desktop`: removing it removes both shells below      |
+| `tauri`      | Tauri shell (Rust), its CI job and release workflow        |
+| `electron`   | Electron shell, its CI job and release workflow            |
+| `database`   | Postgres + Drizzle module, migrations, dev Postgres        |
+| `cache`      | Valkey module and dev Valkey                               |
+| `mail`       | SMTP / Resend module and Mailpit                           |
+| `storage`    | S3-compatible module and RustFS                            |
+| `auth`       | Keycloak token verification                                |
+| `monitoring` | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)           |
+| `scan`       | Trivy scan of every image in CI                            |
 
 Presets: `minimal` (core only), `hackathon` (web, api, database, AI; one environment), `solo` (everything but Keycloak), `enterprise` (everything, three environments).
 

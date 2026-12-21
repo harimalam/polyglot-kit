@@ -46,7 +46,7 @@ npx create-polyglot-kit my-app --without mobile,mail,auth
 pnpm dlx create-polyglot-kit my-app       # same thing with pnpm
 ```
 
-With no options it asks three things with arrow-key menus: where to create the project, what you are building (Hackathon / MVP, Product, Enterprise, Minimal or Custom), and, for Custom, which apps you need (AI service, mobile, desktop and its shell), which add-ons (database, cache, mail, storage, auth) and which deployment environments. Add `-y` to accept the defaults. Requires Node 22+, git and [pnpm](https://pnpm.io) (or [mise](https://mise.jdx.dev), which installs the pinned toolchain). Then:
+With no options it asks three things with arrow-key menus: where to create the project, what you are building (Hackathon / MVP, Product, Enterprise, Minimal or Custom), and, for Custom, which apps you need (AI service, mobile, desktop and its shell), which add-ons (database, cache, mail, storage, auth, monitoring, image scanning) and which deployment environments. Add `-y` to accept the defaults. Requires Node 22+, git and [pnpm](https://pnpm.io) (or [mise](https://mise.jdx.dev), which installs the pinned toolchain). Then:
 
 ```bash
 cd my-app
@@ -64,7 +64,7 @@ Versions are not a choice: you get the latest tested release and the scaffolder 
 | `solo`       | everything except desktop and Keycloak | dev, prod          |
 | `enterprise` | everything                             | dev, staging, prod |
 
-The questions map to these features (all optional): `ai`, `mobile`, `desktop`, `database`, `cache`, `mail`, `storage`, `auth`. For the desktop app, keep one shell: `pnpm kit remove tauri --yes` keeps Electron, `pnpm kit remove electron --yes` keeps Tauri.
+The questions map to these features (all optional): `ai`, `mobile`, `desktop`, `database`, `cache`, `mail`, `storage`, `auth`, `monitoring`, `scan`. For the desktop app, keep one shell: `pnpm kit remove tauri --yes` keeps Electron, `pnpm kit remove electron --yes` keeps Tauri.
 
 Change your mind later inside the project: `pnpm kit list`, `pnpm kit remove cache --yes` removes one more feature, `pnpm kit env dev,prod --apply` changes the environments, `--commit` commits the result. Removal is one-way (to get a feature back, restore it from git history). The CLI does not rewrite prose in `docs/`, so skim them for mentions of what you removed. Full reference: [docs/cli.md](docs/cli.md). To ship it: [docs/hackathon.md](docs/hackathon.md).
 

@@ -39,7 +39,7 @@ jobs:
         include:
           - {
               name: core only,
-              remove: "ai mobile database cache mail storage auth",
+              remove: "ai mobile database cache mail storage auth monitoring scan",
             }
           - {
               name: hackathon,
@@ -48,6 +48,8 @@ jobs:
           - { name: no ai, remove: "ai" }
           - { name: no mobile, remove: "mobile" }
           - { name: no desktop, remove: "desktop" }
+          - { name: no monitoring, remove: "monitoring" }
+          - { name: no scan, remove: "scan" }
           - { name: Electron only, remove: "tauri" }
           - { name: Tauri only, remove: "electron" }
     steps:

@@ -59,6 +59,7 @@ jobs:
           cache-to: type=gha,scope=${{ matrix.app }},mode=max
           provenance: false
 
+      # kit:begin scan
       - name: Scan the image (warns; set the repository variable SCAN_ENFORCE=true to fail on fixable HIGH/CRITICAL)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -69,6 +70,7 @@ jobs:
         env:
           TRIVY_USERNAME: ${{ github.actor }}
           TRIVY_PASSWORD: ${{ github.token }}
+      # kit:end scan
 
   deploy:
     needs: build

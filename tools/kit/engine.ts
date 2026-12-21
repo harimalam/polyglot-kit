@@ -26,7 +26,12 @@ const LINE =
 
 export class MarkerError extends Error {}
 
-const PRUNABLE_YAML_KEYS = new Set(["volumes", "secrets", "configs"]);
+const PRUNABLE_YAML_KEYS = new Set([
+	"volumes",
+	"secrets",
+	"configs",
+	"services",
+]);
 
 /**
  * Removing the last entry of a Compose/Swarm `volumes:`, `secrets:` or `configs:` map leaves a

@@ -106,6 +106,7 @@ jobs:
           provenance: mode=max
           sbom: true
 
+      # kit:begin scan
       - name: Scan (fail on fixable HIGH/CRITICAL; dev only warns so a new CVE never freezes the team)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -116,6 +117,7 @@ jobs:
         env:
           TRIVY_USERNAME: ${{ env.HARBOR_USERNAME }}
           TRIVY_PASSWORD: ${{ env.HARBOR_PASSWORD }}
+      # kit:end scan
 
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign

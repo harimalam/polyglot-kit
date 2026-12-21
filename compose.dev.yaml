@@ -24,6 +24,7 @@ services:
       retries: 5
   # kit:end mail
 
+  # kit:begin monitoring
   # Grafana + Loki + Tempo + Prometheus + OpenTelemetry collector in one container.
   # Development only; self-hosting uses infra/observability.
   otel-lgtm:
@@ -41,6 +42,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+  # kit:end monitoring
 
 volumes:
-  lgtm-data:
+  lgtm-data: # kit:monitoring

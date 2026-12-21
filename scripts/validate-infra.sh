@@ -9,11 +9,15 @@ export API_IMAGE=r.test/kit-api@sha256:0 WEB_IMAGE=r.test/kit-web@sha256:0
 export AI_IMAGE=r.test/kit-ai-grpc@sha256:0 # kit:ai
 export API_POSTGRES_PASSWORD_SECRET=api_pw AI_POSTGRES_PASSWORD_SECRET=ai_pw
 export INFISICAL_DB_PASSWORD=x INFISICAL_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef INFISICAL_AUTH_SECRET=x
-export KEYCLOAK_DB_PASSWORD=x KEYCLOAK_ADMIN_PASSWORD=x GRAFANA_ADMIN_PASSWORD=x
+export KEYCLOAK_DB_PASSWORD=x KEYCLOAK_ADMIN_PASSWORD=x # kit:auth
+export GRAFANA_ADMIN_PASSWORD=x # kit:monitoring
 export GITHUB_REPOSITORY=owner/repo RUNNER_ACCESS_TOKEN=x
 
 echo "compose.dev.yaml"
-docker compose -f compose.dev.yaml config -q
+# With every backing service removed there is nothing left to start.
+if grep -q '^services:' compose.dev.yaml; then
+  docker compose -f compose.dev.yaml config -q
+fi
 
 # App stacks are discovered, not listed: whichever features the project kept are validated.
 app_stacks=(apps/api/stack.yaml apps/web/stack.yaml)

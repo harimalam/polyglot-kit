@@ -50,7 +50,9 @@ Open `https://app.<domain>`. The first request for each hostname waits a few sec
 
 Go back to the full platform at any time: `gh variable set TIER --body full`. The deploy-lite workflow does nothing unless `TIER` is `lite`, and the full workflows do nothing when it is.
 
+<!-- kit:begin scan -->
 The Trivy scan only warns by default, so a new CVE never stops a hackathon. Set the repository variable `SCAN_ENFORCE` to `true` (`gh variable set SCAN_ENFORCE --body true`) to fail the build on fixable HIGH and CRITICAL findings.
+<!-- kit:end scan -->
 
 ## Troubleshooting
 

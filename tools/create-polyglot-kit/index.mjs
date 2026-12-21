@@ -68,6 +68,16 @@ const FEATURES = [
 		label: "Keycloak auth",
 		hint: "token guard, roles, Keycloak stack",
 	},
+	{
+		value: "monitoring",
+		label: "Monitoring",
+		hint: "Grafana, Loki, Tempo, Prometheus (OpenTelemetry)",
+	},
+	{
+		value: "scan",
+		label: "Image scanning",
+		hint: "Trivy on every image in CI",
+	},
 	{ value: "mobile", label: "Mobile app", hint: "Expo for iOS and Android" },
 	{ value: "desktop", label: "Desktop app", hint: "macOS, Windows and Linux" },
 ];
@@ -303,7 +313,7 @@ async function ask() {
 		await p.multiselect({
 			message: "Which add-ons? (recommended ones are pre-selected)",
 			options: ADDONS,
-			initialValues: ["database", "cache", "mail", "storage"],
+			initialValues: ["database", "cache", "mail", "storage", "scan"],
 			required: false,
 		}),
 	);

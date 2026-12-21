@@ -395,6 +395,57 @@ export const features: Feature[] = [
 				values: ["KEYCLOAK_ISSUER", "KEYCLOAK_AUDIENCE"],
 			},
 		],
+		edits: [{ file: "infra/scripts/up.sh", from: "|keycloak", to: "" }],
+	},
+	{
+		id: "monitoring",
+		title: "Monitoring",
+		description:
+			"Grafana, Loki, Tempo and Prometheus: a local OpenTelemetry stack for development and the self-hosted observability stack",
+		paths: ["infra/observability"],
+		json: [
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: ["GRAFANA_PORT", "OTLP_GRPC_PORT", "OTLP_HTTP_PORT"],
+			},
+		],
+		edits: [
+			{
+				file: "infra/scripts/up.sh",
+				from: "|observability",
+				to: "",
+			},
+			{
+				file: "docs/development.md",
+				from: " and Grafana with OTLP (3030, 4317, 4318)",
+				to: "",
+			},
+		],
+	},
+	{
+		id: "scan",
+		title: "Image scanning",
+		description:
+			"Trivy scan of every image in CI (warns on the one-VM tier, blocks outside dev on the full platform)",
+		paths: [],
+		edits: [
+			{
+				file: "docs/infrastructure.md",
+				from: "build once (scan, sign)",
+				to: "build once (sign)",
+			},
+			{
+				file: "docs/infrastructure.md",
+				from: "push `:<sha>`, scan, sign",
+				to: "push `:<sha>`, sign",
+			},
+			{
+				file: "docs/hackathon.md",
+				from: "Images in GHCR, scanned by Trivy ",
+				to: "Images in GHCR ",
+			},
+		],
 	},
 ];
 
@@ -413,6 +464,8 @@ export const presets: Record<
 			"mail",
 			"storage",
 			"auth",
+			"monitoring",
+			"scan",
 		],
 		environments: "dev,prod",
 	},
