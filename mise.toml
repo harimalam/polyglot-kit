@@ -1,8 +1,8 @@
 [tools]
 node = "26"
 pnpm = "12"
-python = "3.12" # kit:ai
-uv = "latest" # kit:ai
+python = "3.12" # kit:python
+uv = "latest" # kit:python
 buf = "latest" # kit:ai
 # infisical = "latest"  # optional: uncomment for team secrets (docs/development.md#team-secrets-with-infisical-optional)
 
@@ -21,6 +21,7 @@ description = "One-time setup: install dependencies (and Python + gRPC stubs whe
 run = [
   "pnpm install",
   "cd services/ai-grpc && uv sync", # kit:ai
+  "cd apps/api && uv sync", # kit:api-fastapi
   "pnpm proto:gen", # kit:ai
 ]
 

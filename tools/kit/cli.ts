@@ -99,6 +99,8 @@ function run(root: string, cmd: string, args: string[]) {
 function describe(root: string, ids: string[]) {
 	const preview = plan(root, features, ids);
 	const gone = new Set([...readState(root).removed, ...preview.removed]);
+	if (gone.has("api-nest") && gone.has("api-fastapi") && !gone.has("api"))
+		throw new Error("Keep one API stack: NestJS or FastAPI.");
 	if (gone.has("web") && gone.has("api"))
 		throw new Error(
 			"Keep at least one of web or api: a project needs an app to run.",
@@ -339,6 +341,9 @@ async function main() {
 		} else {
 			throw new Error("Not interactive: pass --preset <name> or --without a,b");
 		}
+		// The template carries both API stacks: NestJS stays unless the project asks for FastAPI.
+		if (!ids.includes("api-nest") && !ids.includes("api-fastapi"))
+			ids = [...ids, "api-fastapi"];
 		removeFeatures(root, ids, {
 			...flags,
 			yes:

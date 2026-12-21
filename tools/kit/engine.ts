@@ -1,4 +1,5 @@
 import {
+	cpSync,
 	existsSync,
 	readdirSync,
 	readFileSync,
@@ -6,7 +7,7 @@ import {
 	statSync,
 	writeFileSync,
 } from "node:fs";
-import { basename, extname, join, relative } from "node:path";
+import { basename, dirname, extname, join, relative } from "node:path";
 
 /**
  * Feature markers are comments in source files:
@@ -197,6 +198,14 @@ export interface Feature {
 	implies?: string[];
 	/** Removed automatically once every one of these features is removed (a shell with no shells left). */
 	removedWithAll?: string[];
+	/**
+	 * Directories copied over another when this feature is removed, then deleted: how a stack is
+	 * chosen (removing "api-nest" puts the FastAPI tree at apps/api). The feature's own `paths` are
+	 * deleted first, so only what it names is replaced.
+	 */
+	moves?: { from: string; to: string }[];
+	/** Features that cannot be kept together with this one: adding this one removes them. */
+	excludes?: string[];
 	/** Exact text substitutions in non-JSON files (a value shared by several features). Skipped if absent. */
 	edits?: TextEdit[];
 }
@@ -283,7 +292,27 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 	const result = plan(root, features, ids);
 	const removed = new Set(result.removed);
 	const chosen = features.filter((f) => removed.has(f.id));
-	for (const path of chosen.flatMap((f) => f.paths)) {
+	// A stack switch first: its own files go, the replacement tree takes their place, and nothing
+	// below deletes that feature's paths again (they now hold the new stack).
+	const switching = chosen.filter((f) => f.moves?.length);
+	for (const feature of switching) {
+		for (const path of feature.paths)
+			rmSync(join(root, path), { recursive: true, force: true });
+		for (const move of feature.moves ?? []) {
+			if (!existsSync(join(root, move.from))) continue;
+			cpSync(join(root, move.from), join(root, move.to), {
+				recursive: true,
+				force: true,
+			});
+			rmSync(join(root, move.from), { recursive: true, force: true });
+			const parent = dirname(join(root, move.from));
+			if (parent !== root && readdirSync(parent).length === 0)
+				rmSync(parent, { recursive: true });
+		}
+	}
+	for (const path of chosen
+		.filter((f) => !switching.includes(f))
+		.flatMap((f) => f.paths)) {
 		rmSync(join(root, path), { recursive: true, force: true });
 	}
 	for (const op of chosen.flatMap((f) => f.json ?? [])) {
@@ -344,9 +373,20 @@ export function doctor(
 	const problems: string[] = [];
 	const removed = new Set(removedIds);
 	const known = new Set(features.map((f) => f.id));
+	// A stack switch rewrites its destination and consumes its source, so neither is a fault.
+	const moves = features
+		.filter((f) => removed.has(f.id))
+		.flatMap((f) => f.moves ?? []);
+	const switching = new Set(
+		features
+			.filter((f) => removed.has(f.id) && f.moves?.length)
+			.map((f) => f.id),
+	);
 	for (const feature of features) {
 		for (const path of feature.paths) {
 			const present = existsSync(join(root, path));
+			if (moves.some((m) => m.from === path)) continue;
+			if (switching.has(feature.id)) continue;
 			if (removed.has(feature.id) && present)
 				problems.push(
 					`${path} should be gone (feature "${feature.id}" was removed)`,
@@ -354,7 +394,7 @@ export function doctor(
 			const underRemoved = features.some(
 				(other) =>
 					removed.has(other.id) &&
-					other.paths.some((p) => path.startsWith(`${p}/`)),
+					other.paths.some((p) => path === p || path.startsWith(`${p}/`)),
 			);
 			if (!removed.has(feature.id) && !present && !underRemoved)
 				problems.push(

@@ -95,3 +95,27 @@ test("merge: untouched files are replaced, your edits are merged, clashes get ma
 			rmSync(d, { recursive: true, force: true });
 	}
 });
+
+test("adding one API stack removes the other", () => {
+	const stacks = [
+		{
+			id: "api-nest",
+			title: "",
+			description: "",
+			paths: [],
+			excludes: ["api-fastapi"],
+		},
+		{
+			id: "api-fastapi",
+			title: "",
+			description: "",
+			paths: [],
+			excludes: ["api-nest"],
+		},
+	];
+	const keep = featuresAfterAdd(stacks, ["api-nest"], ["api-nest"]);
+	assert.deepEqual(keep.sort(), ["api-nest"]);
+	assert.deepEqual(featuresAfterAdd(stacks, ["api-fastapi"], ["api-fastapi"]), [
+		"api-fastapi",
+	]);
+});

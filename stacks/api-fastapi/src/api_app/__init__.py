@@ -1,0 +1,14 @@
+import os
+
+import uvicorn
+
+
+def main() -> None:
+    """Production entrypoint (`uv run api-app`): no reload, bind all interfaces."""
+    uvicorn.run(
+        "api_app.app:app",
+        host=os.environ.get("HOST", "0.0.0.0"),
+        port=int(os.environ.get("PORT", "3001")),
+        # Above a load balancer's idle timeout (commonly 60s), to avoid sporadic 502s.
+        timeout_keep_alive=72,
+    )

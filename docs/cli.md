@@ -33,22 +33,30 @@ Maintainers publish it from `tools/create-polyglot-kit`: bump `version` there, t
 
 ## Features
 
-| Feature      | What goes                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------ |
-| `web`        | `apps/web` (Next.js), its image, stack and deploy workflow                                 |
-| `api`        | `apps/api` (NestJS) and everything in it: database, cache, mail, storage, auth, AI service |
-| `ai`         | Python gRPC service, `packages/proto`, the API's AI module                                 |
-| `mobile`     | `apps/mobile` (Expo)                                                                       |
-| `desktop`    | `apps/desktop`: removing it removes both shells below                                      |
-| `tauri`      | Tauri shell (Rust), its CI job and release workflow                                        |
-| `electron`   | Electron shell, its CI job and release workflow                                            |
-| `database`   | Postgres + Drizzle module, migrations, dev Postgres                                        |
-| `cache`      | Valkey module and dev Valkey                                                               |
-| `mail`       | SMTP / Resend module and Mailpit                                                           |
-| `storage`    | S3-compatible module and RustFS                                                            |
-| `auth`       | Keycloak token verification                                                                |
-| `monitoring` | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)                                           |
-| `scan`       | Trivy scan of every image in CI                                                            |
+| Feature       | What goes                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `web`         | `apps/web` (Next.js), its image, stack and deploy workflow                                        |
+| `api`         | `apps/api` and everything in it: database, cache, mail, storage, auth, AI service                 |
+| `api-nest`    | The NestJS API. Remove it to use FastAPI instead (see below)                                      |
+| `api-fastapi` | The FastAPI API (Python, uv). Kept in `stacks/api-fastapi` by the template; removed unless chosen |
+| `ai`          | Python gRPC service, `packages/proto`, the API's AI module                                        |
+| `mobile`      | `apps/mobile` (Expo)                                                                              |
+| `desktop`     | `apps/desktop`: removing it removes both shells below                                             |
+| `tauri`       | Tauri shell (Rust), its CI job and release workflow                                               |
+| `electron`    | Electron shell, its CI job and release workflow                                                   |
+| `database`    | Postgres + Drizzle module, migrations, dev Postgres                                               |
+| `cache`       | Valkey module and dev Valkey                                                                      |
+| `mail`        | SMTP / Resend module and Mailpit                                                                  |
+| `storage`     | S3-compatible module and RustFS                                                                   |
+| `auth`        | Keycloak token verification                                                                       |
+| `monitoring`  | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)                                                  |
+| `scan`        | Trivy scan of every image in CI                                                                   |
+
+### Choosing the API stack
+
+The template carries two API stacks, and a project keeps one at `apps/api`. NestJS is the default. For FastAPI run `pnpm kit init --without api-nest` (or, in an existing project, `pnpm kit add api-fastapi --yes`; `pnpm kit add api-nest --yes` switches back). The two share `apps/api/stack.yaml`, the Docker image name, the ports and the contract: `/healthz`, `/readyz` and one error body.
+
+The FastAPI stack is a skeleton for now: health, readiness, CORS, request ids and the shared error body. The database, cache, mail, storage and auth modules and the AI service are not ported yet, so choosing FastAPI removes them. A switch replaces everything the stack owns, so commit first and expect to port code you wrote against NestJS.
 
 ### Your own service instead of the bundled one
 

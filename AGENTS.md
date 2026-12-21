@@ -25,7 +25,8 @@ Every deployable service exposes `GET /healthz` (liveness, no downstream calls) 
 
 ## Conventions
 
-- **API (`apps/api`)**: ESM; relative imports end in `.js`; validate bodies with the shared Zod schemas via `@Body({ schema })`; tests are Vitest (`vi.fn()`, not `jest.fn()`); the HTTP adapter is `NodeAdapter`, do not switch to Express or Fastify. Framework guidance is in `apps/api/AGENTS.md` and the skills under `apps/api/.claude/skills`. <!-- kit:api -->
+- **API (`apps/api`, FastAPI)**: see `apps/api/AGENTS.md`. Same contract as the NestJS stack: `/healthz`, `/readyz`, one error body. <!-- kit:api-fastapi -->
+- **API (`apps/api`)**: ESM; relative imports end in `.js`; validate bodies with the shared Zod schemas via `@Body({ schema })`; tests are Vitest (`vi.fn()`, not `jest.fn()`); the HTTP adapter is `NodeAdapter`, do not switch to Express or Fastify. Framework guidance is in `apps/api/AGENTS.md` and the skills under `apps/api/.claude/skills`. <!-- kit:api-nest -->
 - **Web**: Next.js has breaking changes versus your training data. Read `apps/web/AGENTS.md` and the docs in `node_modules/next/dist/docs/` first. <!-- kit:web -->
 - **Mobile**: Expo changes every SDK. Read `apps/mobile/AGENTS.md`, and install packages with `pnpm --filter mobile exec expo install <pkg>` so versions match the SDK. <!-- kit:mobile -->
 - **Python**: managed with `uv` (`uv add`, `uv sync`), never `pip`. Lint and format with Ruff. <!-- kit:ai -->

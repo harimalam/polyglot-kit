@@ -8,10 +8,11 @@ One working feature ships as a reference: **generate** (one-shot and streaming).
 
 | Path                  | What                                                                | Runs on                                                      |
 | --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `apps/web`            | Next.js (App Router)                                                | http://localhost:3000 (demo at `/demo`)                      | <!-- kit:web --> |
+| `apps/web`            | Next.js (App Router)                                                | http://localhost:3000 (demo at `/demo`)                      | <!-- kit:web -->         |
 | `apps/mobile`         | Expo + Expo Router (iOS, Android, web)                              | Expo dev server (demo in the **AI** tab) <!-- kit:mobile --> |
 | `apps/desktop`        | Vite + React in a Tauri 2 or Electron shell (macOS, Windows, Linux) | Desktop window (commands below) <!-- kit:desktop -->         |
-| `apps/api`            | NestJS 12 BFF on the Node adapter                                   | http://localhost:3001                                        | <!-- kit:api --> |
+| `apps/api`            | NestJS 12 BFF on the Node adapter                                   | http://localhost:3001                                        | <!-- kit:api-nest -->    |
+| `apps/api`            | FastAPI backend-for-frontend (Python, uv)                           | http://localhost:3001                                        | <!-- kit:api-fastapi --> |
 | `services/ai-grpc`    | FastAPI + gRPC AI service (placeholder echo model)                  | HTTP `:8000`, gRPC `:50051`                                  |
 | `packages/contracts`  | Zod schemas shared by clients and the BFF                           | —                                                            |
 | `packages/proto`      | `.proto` files, the source of truth for gRPC                        | —                                                            |

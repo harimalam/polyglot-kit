@@ -26,13 +26,12 @@ const mise = (tool) =>
 	read("mise.toml")?.match(new RegExp(`^${tool}\\s*=\\s*"([^"]+)"`, "m"))?.[1];
 const imageTag = (file, image) =>
 	read(file)?.match(new RegExp(`image:\\s*${image}:([^@\\s]+)`))?.[1];
-const uv = (name) =>
-	read("services/ai-grpc/uv.lock")?.match(
-		new RegExp(`name = "${name}"\\nversion = "([^"]+)"`),
-	)?.[1];
+const uv = (name, lock = "services/ai-grpc/uv.lock") =>
+	read(lock)?.match(new RegExp(`name = "${name}"\\nversion = "([^"]+)"`))?.[1];
 
 const entries = [
 	["API", "NestJS", npm("apps/api", "@nestjs/core")],
+	["API", "FastAPI", uv("fastapi", "apps/api/uv.lock")],
 	["Web", "Next.js", npm("apps/web", "next")],
 	["Web", "React", npm("apps/web", "react")],
 	["Tooling", "TypeScript", npm(".", "typescript")],

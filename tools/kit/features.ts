@@ -595,6 +595,7 @@ export const features: Feature[] = [
 			"apps/api, its image, stack and deploy workflow, and everything that lives in the API: database, cache, mail, storage, auth and the AI service",
 		paths: [
 			"apps/api",
+			"stacks/api-fastapi",
 			"docs/api-modules.md",
 			".github/workflows/deploy-api.yml",
 		],
@@ -619,6 +620,50 @@ export const features: Feature[] = [
 				],
 			},
 		],
+	},
+	{
+		id: "api-nest",
+		title: "API stack: NestJS",
+		description:
+			"The NestJS API (apps/api). Remove it to use the FastAPI stack instead; its modules (database, cache, mail, storage, auth, AI service) are not ported yet, so they go with it",
+		paths: [
+			"apps/api/.agents",
+			"apps/api/.claude",
+			"apps/api/.gitignore",
+			"apps/api/AGENTS.md",
+			"apps/api/CLAUDE.md",
+			"apps/api/Dockerfile",
+			"apps/api/nest-cli.json",
+			"apps/api/package.json",
+			"apps/api/src",
+			"apps/api/test",
+			"apps/api/tsconfig.build.json",
+			"apps/api/tsconfig.json",
+			"apps/api/vitest.config.e2e.ts",
+			"apps/api/vitest.config.ts",
+			"apps/api/drizzle",
+			"apps/api/drizzle.config.ts",
+			"docs/api-modules.md",
+		],
+		moves: [{ from: "stacks/api-fastapi", to: "apps/api" }],
+		excludes: ["api-fastapi"],
+		implies: ["ai", "database", "cache", "mail", "storage", "auth"],
+	},
+	{
+		id: "api-fastapi",
+		title: "API stack: FastAPI",
+		description:
+			"The FastAPI API (Python, uv). Removed by default; the template keeps it in stacks/api-fastapi until a project picks it",
+		paths: ["stacks/api-fastapi"],
+		excludes: ["api-nest"],
+	},
+	{
+		id: "python",
+		title: "Python toolchain",
+		description:
+			"Python and uv in mise.toml: kept while the AI service or the FastAPI API is",
+		paths: [],
+		removedWithAll: ["ai", "api-fastapi"],
 	},
 ];
 

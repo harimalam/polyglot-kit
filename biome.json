@@ -11,7 +11,7 @@
 			"**",
 			"!**/next-env.d.ts",
 			"!**/pnpm-lock.yaml",
-			"!services/ai-grpc/uv.lock",
+			"!**/uv.lock",
 			"!apps/mobile/assets",
 			"!**/public"
 		]

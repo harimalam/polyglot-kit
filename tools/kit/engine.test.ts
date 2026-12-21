@@ -188,3 +188,47 @@ test("text edits trim a shared value, and a feature goes once all its options ar
 	apply(root, set, ["b"]); // a missing needle is skipped, not an error
 	assert.equal(readFileSync(join(root, "env.txt"), "utf8"), "ORIGINS=c://z\n");
 });
+
+test("removing a stack puts the other tree in its place; shared files stay", () => {
+	const root = mkdtempSync(join(tmpdir(), "kit-stack-"));
+	const put = (file: string, text: string) => {
+		mkdirSync(join(root, file, ".."), { recursive: true });
+		writeFileSync(join(root, file), text);
+	};
+	put("apps/api/package.json", "nest");
+	put("apps/api/stack.yaml", "shared");
+	put("stacks/api-fastapi/pyproject.toml", "fastapi");
+	put("stacks/api-fastapi/package.json", "python wrapper");
+	const stacks: Feature[] = [
+		{
+			id: "api-nest",
+			title: "",
+			description: "",
+			paths: ["apps/api/package.json"],
+			moves: [{ from: "stacks/api-fastapi", to: "apps/api" }],
+			excludes: ["api-fastapi"],
+		},
+		{
+			id: "api-fastapi",
+			title: "",
+			description: "",
+			paths: ["stacks/api-fastapi"],
+			excludes: ["api-nest"],
+		},
+	];
+	apply(root, stacks, ["api-nest"]);
+	assert.equal(
+		readFileSync(join(root, "apps/api/package.json"), "utf8"),
+		"python wrapper",
+	);
+	assert.equal(
+		readFileSync(join(root, "apps/api/pyproject.toml"), "utf8"),
+		"fastapi",
+	);
+	assert.equal(
+		readFileSync(join(root, "apps/api/stack.yaml"), "utf8"),
+		"shared",
+	);
+	assert.ok(!existsSync(join(root, "stacks/api-fastapi")));
+	assert.deepEqual(doctor(root, stacks, ["api-nest"]), []);
+});

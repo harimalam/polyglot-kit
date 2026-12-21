@@ -52,6 +52,7 @@ jobs:
           - { name: no scan, remove: "scan" }
           - { name: no web, remove: "web" }
           - { name: no api, remove: "api" }
+          - { name: FastAPI API, remove: "api-nest" }
           - {
               name: own services,
               remove: "database-host cache-host mail-host storage-host auth-host",

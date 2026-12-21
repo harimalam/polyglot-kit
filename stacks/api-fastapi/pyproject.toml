@@ -1,0 +1,31 @@
+[project]
+name = "api-app"
+version = "0.1.0"
+description = "The API: a FastAPI backend-for-frontend with the same contract as the NestJS stack"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.1",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+api-app = "api_app:main"
+
+[build-system]
+requires = ["uv_build>=0.13.16,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "watchfiles>=1.3.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv]
+default-groups = ["dev"]

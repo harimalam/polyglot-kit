@@ -17,6 +17,27 @@ export interface TemplateSource {
 	ref: string;
 }
 
+/** Nothing in it but what is rebuilt anyway (dependencies, caches): safe to delete with the folder. */
+function onlyRebuildable(dir: string): boolean {
+	return readdirSync(dir, { withFileTypes: true }).every(
+		(entry) =>
+			entry.isDirectory() &&
+			(IGNORE_DIRS.has(entry.name) ||
+				entry.name.endsWith("_cache") ||
+				onlyRebuildable(join(dir, entry.name))),
+	);
+}
+
+/** Removing a feature's last file leaves its folder behind; remove the empty folders up to the root. */
+function pruneEmptyDirs(dir: string, root: string): void {
+	let current = dir;
+	while (current !== root && current.startsWith(root)) {
+		if (!existsSync(current) || !onlyRebuildable(current)) return;
+		rmSync(current, { recursive: true });
+		current = dirname(current);
+	}
+}
+
 /** Never merged: dependencies and caches are rebuilt, and the state file is written by the CLI. */
 const IGNORE_DIRS = new Set([
 	"node_modules",
@@ -59,6 +80,18 @@ export function featuresAfterAdd(
 		all.map((f) => f.id).filter((id) => !removed.includes(id)),
 	);
 	for (const id of add) kept.add(id);
+	// Alternatives (two API stacks): the one you add pushes out the one it replaces.
+	for (const id of add)
+		for (const other of all.find((f) => f.id === id)?.excludes ?? []) {
+			if (add.has(other)) continue;
+			// What only the replaced stack provides (its modules, and their services) goes with it.
+			const drop = (id: string) => {
+				if (add.has(id) || !kept.delete(id)) return;
+				for (const dep of all.find((f) => f.id === id)?.implies ?? [])
+					drop(dep);
+			};
+			drop(other);
+		}
 	return [...kept];
 }
 
@@ -73,6 +106,18 @@ function files(root: string, dir = root, out: string[] = []): string[] {
 		if (entry.isDirectory()) {
 			if (!IGNORE_DIRS.has(entry.name)) files(root, join(dir, entry.name), out);
 		} else if (!IGNORE_FILES.has(entry.name)) {
+			out.push(join(dir, entry.name).slice(root.length + 1));
+		}
+	}
+	return out;
+}
+
+function lockfiles(root: string, dir = root, out: string[] = []): string[] {
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		if (entry.isDirectory()) {
+			if (!IGNORE_DIRS.has(entry.name))
+				lockfiles(root, join(dir, entry.name), out);
+		} else if (entry.name === "uv.lock") {
 			out.push(join(dir, entry.name).slice(root.length + 1));
 		}
 	}
@@ -123,7 +168,10 @@ export function merge(
 		const dest = join(project, name);
 		if (same(o, b)) {
 			if (t === null) {
-				if (!dry) rmSync(dest, { force: true });
+				if (!dry) {
+					rmSync(dest, { force: true });
+					pruneEmptyDirs(dirname(dest), project);
+				}
 				result.deleted.push(name);
 			} else {
 				if (!dry) {
@@ -172,6 +220,16 @@ export function merge(
 		}
 		result.skipped.push(name); // deleted by you, or binary: leave your version alone
 	}
+	// A lockfile is never merged, but one whose project folder is gone from the template goes too.
+	if (!dry)
+		for (const lock of lockfiles(base)) {
+			if (existsSync(join(target, lock))) continue;
+			const mine = join(project, lock);
+			if (!existsSync(mine)) continue;
+			rmSync(mine, { force: true });
+			result.deleted.push(lock);
+			pruneEmptyDirs(dirname(mine), project);
+		}
 	return result;
 }
 

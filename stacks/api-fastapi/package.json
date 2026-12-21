@@ -1,0 +1,12 @@
+{
+	"name": "api",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Python workspace wrapper so turbo can orchestrate uv tasks.",
+	"scripts": {
+		"dev": "uv run uvicorn api_app.app:app --port ${PORT:-3001} --reload --reload-dir src",
+		"start": "uv run --no-dev api-app",
+		"test": "uv run pytest",
+		"typecheck": "uv run ruff check . && uv run ruff format --check ."
+	}
+}

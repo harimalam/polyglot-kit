@@ -9,7 +9,7 @@ rsync -a --exclude node_modules --exclude .git --exclude .next --exclude .turbo 
   --exclude .venv --exclude .expo --exclude target "$src/" "$dst/"
 cd "$dst"
 git init -q && git add -A && git -c user.email=ci@example.test -c user.name=ci commit -qm base
-if [ "$#" -gt 0 ]; then node tools/kit/cli.ts remove "$@" --yes; else pnpm install --frozen-lockfile; fi
+if [ "$#" -gt 0 ]; then node tools/kit/cli.ts init --without "$(IFS=,; echo "$*")" --yes; else pnpm install --frozen-lockfile; fi
 node tools/kit/cli.ts doctor
 pnpm check
 pnpm infra:check
