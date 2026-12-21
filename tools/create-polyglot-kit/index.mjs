@@ -91,6 +91,22 @@ const FEATURES = [
 	{ value: "mobile", label: "Mobile app", hint: "Expo for iOS and Android" },
 	{ value: "desktop", label: "Desktop app", hint: "macOS, Windows and Linux" },
 ];
+/** Pre-selected in the prompts. Every option says whether it is recommended or optional. */
+const RECOMMENDED = new Set([
+	"web",
+	"api",
+	"ai",
+	"database",
+	"cache",
+	"mail",
+	"storage",
+	"scan",
+]);
+const withAdvice = (options) =>
+	options.map((o) => ({
+		...o,
+		hint: `${RECOMMENDED.has(o.value) ? "recommended" : "optional"}: ${o.hint}`,
+	}));
 const APP_IDS = ["web", "api", "ai", "mobile", "desktop"];
 const API_ADDON_IDS = ["database", "cache", "mail", "storage", "auth"];
 const APPS = FEATURES.filter((f) => APP_IDS.includes(f.value));
@@ -306,7 +322,7 @@ async function ask() {
 	const apps = cancelled(
 		await p.multiselect({
 			message: "Which apps do you need? (space to toggle, enter to confirm)",
-			options: APPS,
+			options: withAdvice(APPS),
 			initialValues: ["web", "api", "ai"],
 			required: true,
 			validate: (picked = []) => {
@@ -344,7 +360,9 @@ async function ask() {
 	const addons = cancelled(
 		await p.multiselect({
 			message: "Which add-ons? (recommended ones are pre-selected)",
-			options: ADDONS.filter((f) => hasApi || !API_ADDON_IDS.includes(f.value)),
+			options: withAdvice(
+				ADDONS.filter((f) => hasApi || !API_ADDON_IDS.includes(f.value)),
+			),
 			initialValues: ["database", "cache", "mail", "storage", "scan"].filter(
 				(id) => hasApi || !API_ADDON_IDS.includes(id),
 			),
