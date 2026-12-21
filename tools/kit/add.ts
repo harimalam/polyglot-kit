@@ -223,3 +223,41 @@ export function build(
 		{ cwd: into, stdio: "ignore" },
 	);
 }
+
+/**
+ * Keep the README's "Documentation" list in step with docs/: drop links to docs that were removed, and list
+ * docs that came back (the docs check requires every doc to be linked from the README).
+ */
+export function syncReadmeDocs(root: string) {
+	const readme = join(root, "README.md");
+	const docsDir = join(root, "docs");
+	if (!existsSync(readme) || !existsSync(docsDir)) return;
+	const lines = readFileSync(readme, "utf8").split("\n");
+	const start = lines.findIndex((l) => /^## Documentation\s*$/.test(l));
+	if (start < 0) return;
+	let end = lines.findIndex((l, i) => i > start && /^## /.test(l));
+	if (end < 0) end = lines.length;
+	const present = new Set(
+		readdirSync(docsDir).filter((f) => f.endsWith(".md")),
+	);
+	const linked = new Set<string>();
+	const section = lines.slice(start, end).filter((line) => {
+		const file = /\]\(docs\/([\w.-]+\.md)\)/.exec(line)?.[1];
+		if (!file) return true;
+		linked.add(file);
+		return present.has(file);
+	});
+	const missing = [...present].filter((f) => !linked.has(f)).sort();
+	const bullets = missing.map((f) => {
+		const title = /^# (.+)$/m.exec(readFileSync(join(docsDir, f), "utf8"))?.[1];
+		return `- [${f.replace(/\.md$/, "")}](docs/${f}): ${title ?? f}.`;
+	});
+	// Insert after the last bullet of the section (or right after the heading).
+	let at = section.length;
+	while (at > 1 && section[at - 1]?.trim() === "") at--;
+	section.splice(at, 0, ...bullets);
+	writeFileSync(
+		readme,
+		[...lines.slice(0, start), ...section, ...lines.slice(end)].join("\n"),
+	);
+}

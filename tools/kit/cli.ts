@@ -134,6 +134,7 @@ function removeFeatures(
 		...state,
 		removed: [...new Set([...state.removed, ...preview.removed])].sort(),
 	});
+	syncReadmeDocs(root);
 	if (flags.install) run(root, "pnpm", ["install", "--no-frozen-lockfile"]);
 	run(root, "pnpm", ["lint:fix"]);
 	const problems = doctor(root, features, readState(root).removed);
@@ -189,6 +190,7 @@ function addFeatures(
 		ensureCleanTree(root, flags.force);
 		const result = merge(root, base, target);
 		writeState(root, { ...state, removed: nowRemoved.sort() });
+		syncReadmeDocs(root);
 		if (flags.install) run(root, "pnpm", ["install", "--no-frozen-lockfile"]);
 		run(root, "pnpm", ["lint:fix"]);
 		console.log(
