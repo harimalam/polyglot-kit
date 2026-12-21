@@ -255,6 +255,11 @@ export const features: Feature[] = [
 			"apps/api/src/config/env.database.spec.ts",
 			"apps/api/test/database.integration.spec.ts",
 		],
+		optionalPaths: [
+			"apps/api/src/api_app/database",
+			"apps/api/alembic.ini",
+			"apps/api/tests/test_database.py",
+		],
 		implies: ["database-host"],
 		json: [
 			{ file: "apps/api/package.json", delete: ["scripts", "db:generate"] },
@@ -332,6 +337,10 @@ export const features: Feature[] = [
 		title: "Valkey cache",
 		description: "Cache module and the API's Valkey in dev and deploy stacks",
 		paths: ["apps/api/src/cache", "apps/api/test/cache.integration.spec.ts"],
+		optionalPaths: [
+			"apps/api/src/api_app/cache",
+			"apps/api/tests/test_cache.py",
+		],
 		implies: ["cache-host"],
 		json: [
 			{ file: "apps/api/package.json", delete: ["dependencies", "ioredis"] },
@@ -388,6 +397,7 @@ export const features: Feature[] = [
 		title: "Mail",
 		description: "Mail module (SMTP and Resend) and Mailpit in dev",
 		paths: ["apps/api/src/mail", "apps/api/test/mail.integration.spec.ts"],
+		optionalPaths: ["apps/api/src/api_app/mail", "apps/api/tests/test_mail.py"],
 		implies: ["mail-host"],
 		json: [
 			{ file: "apps/api/package.json", delete: ["dependencies", "nodemailer"] },
@@ -448,6 +458,10 @@ export const features: Feature[] = [
 			"apps/api/src/storage",
 			"apps/api/test/storage.integration.spec.ts",
 		],
+		optionalPaths: [
+			"apps/api/src/api_app/storage",
+			"apps/api/tests/test_storage.py",
+		],
 		implies: ["storage-host"],
 		json: [
 			{
@@ -504,6 +518,7 @@ export const features: Feature[] = [
 		title: "Keycloak authentication",
 		description: "Token verification guard, roles, and the Keycloak stack",
 		paths: ["apps/api/src/auth"],
+		optionalPaths: ["apps/api/src/api_app/auth", "apps/api/tests/test_auth.py"],
 		implies: ["auth-host"],
 		json: [
 			{ file: "apps/api/package.json", delete: ["dependencies", "jose"] },
@@ -625,7 +640,7 @@ export const features: Feature[] = [
 		id: "api-nest",
 		title: "API stack: NestJS",
 		description:
-			"The NestJS API (apps/api). Remove it to use the FastAPI stack instead; its modules (database, cache, mail, storage, auth, AI service) are not ported yet, so they go with it",
+			"The NestJS API (apps/api). Remove it to use the FastAPI stack instead; the AI service (a separate gRPC service) goes with it, because FastAPI runs AI code in the API itself",
 		paths: [
 			"apps/api/.agents",
 			"apps/api/.claude",
@@ -647,7 +662,7 @@ export const features: Feature[] = [
 		],
 		moves: [{ from: "stacks/api-fastapi", to: "apps/api" }],
 		excludes: ["api-fastapi"],
-		implies: ["ai", "database", "cache", "mail", "storage", "auth"],
+		implies: ["ai"],
 	},
 	{
 		id: "api-fastapi",

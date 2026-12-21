@@ -16,15 +16,16 @@ def test_liveness_and_hello():
 def test_readiness_follows_registered_checks():
     app = create_app()
     c = TestClient(app)
-    assert c.get("/readyz").json() == {"status": "ok", "checks": {}}
+    assert c.get("/readyz").json()["status"] == "ok"
 
-    async def down() -> bool:
-        return False
+    async def down() -> str:
+        return "down"
 
-    app.state.checks["db"] = down
+    app.state.checks["probe"] = down
     res = c.get("/readyz")
     assert res.status_code == 503
-    assert res.json() == {"status": "unavailable", "checks": {"db": "down"}}
+    assert res.json()["status"] == "unavailable"
+    assert res.json()["checks"]["probe"] == "down"
     assert (
         c.get("/healthz").status_code == 200
     )  # liveness never depends on a dependency
@@ -33,11 +34,11 @@ def test_readiness_follows_registered_checks():
 def test_a_check_that_raises_counts_as_down():
     app = create_app()
 
-    async def boom() -> bool:
+    async def boom() -> str:
         raise RuntimeError("nope")
 
-    app.state.checks["cache"] = boom
-    assert TestClient(app).get("/readyz").json()["checks"] == {"cache": "down"}
+    app.state.checks["probe"] = boom
+    assert TestClient(app).get("/readyz").json()["checks"]["probe"] == "down"
 
 
 def test_errors_use_the_shared_body():
@@ -85,3 +86,22 @@ def test_cors_allows_the_configured_origin(monkeypatch):
         "/healthz", headers={"origin": "https://evil.example"}
     )
     assert "access-control-allow-origin" not in other.headers
+
+
+def test_rate_limit_answers_429_but_never_for_health_checks(monkeypatch):
+    monkeypatch.setenv("THROTTLE_LIMIT", "2")
+    c = client()
+    assert [c.get("/").status_code for _ in range(3)] == [200, 200, 429]
+    assert c.get("/").json()["statusCode"] == 429
+    assert c.get("/healthz").status_code == 200
+
+
+def test_a_429_still_carries_cors_headers(monkeypatch):
+    monkeypatch.setenv("THROTTLE_LIMIT", "1")
+    monkeypatch.setenv("CORS_ORIGINS", "https://app.example.com")
+    c = client()
+    origin = {"origin": "https://app.example.com"}
+    c.get("/", headers=origin)
+    res = c.get("/", headers=origin)
+    assert res.status_code == 429
+    assert res.headers["access-control-allow-origin"] == "https://app.example.com"

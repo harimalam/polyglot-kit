@@ -3,7 +3,8 @@
 import http
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -12,10 +13,9 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import cors_origins
+from .ratelimit import EXEMPT, from_env
 
 log = logging.getLogger("api")
-
-Check = Callable[[], Awaitable[bool]]
 
 
 def error_body(status: int, message: str | list[str]) -> dict[str, object]:
@@ -28,27 +28,46 @@ def error_body(status: int, message: str | list[str]) -> dict[str, object]:
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="API", docs_url=None, redoc_url=None)
-    # Dependencies register a check here (database, cache...). Readiness is the AND of all of them.
-    app.state.checks = {}
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        for hook in app.state.on_startup:
+            await hook()
+        yield
+        for hook in reversed(app.state.on_shutdown):
+            await hook()
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cors_origins(),
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    app = FastAPI(title="API", docs_url=None, redoc_url=None, lifespan=lifespan)
+    # A module registers a readiness check here, and hooks that run once at startup / shutdown.
+    app.state.checks = {}
+    app.state.on_startup = []
+    app.state.on_shutdown = []
+
+    limiter = from_env()
 
     @app.middleware("http")
     async def request_id_and_headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         rid = request.headers.get("x-request-id") or str(uuid.uuid4())
-        response = await call_next(request)
+        client = request.client.host if request.client else "unknown"
+        if request.url.path not in EXEMPT and not limiter.allow(client):
+            response: Response = JSONResponse(
+                error_body(429, "Too Many Requests"), status_code=429
+            )
+        else:
+            response = await call_next(request)
         response.headers["x-request-id"] = rid
         response.headers["x-content-type-options"] = "nosniff"
         response.headers["referrer-policy"] = "no-referrer"
         return response
+
+    # Added last, so it is outermost: even a 429 carries the CORS headers a browser needs to read it.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins(),
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
@@ -68,6 +87,23 @@ def create_app() -> FastAPI:
         log.exception("unhandled error", exc_info=exc)
         return JSONResponse(error_body(500, "Internal Server Error"), status_code=500)
 
+    # Modules: each one installs itself (the import sits beside its call so a removed module leaves no gap).
+    from . import database  # kit:database
+
+    database.install(app)  # kit:database
+    from . import cache  # kit:cache
+
+    cache.install(app)  # kit:cache
+    from . import mail  # kit:mail
+
+    mail.install(app)  # kit:mail
+    from . import storage  # kit:storage
+
+    storage.install(app)  # kit:storage
+    from . import auth  # kit:auth
+
+    auth.install(app)  # kit:auth
+
     @app.get("/", response_class=PlainTextResponse)
     async def hello() -> str:
         return "Hello World!"
@@ -80,10 +116,11 @@ def create_app() -> FastAPI:
     @app.get("/readyz")
     async def ready() -> JSONResponse:
         """Readiness: every registered dependency is reachable. For load balancer routing."""
+        # A check returns "up", "down" or "disabled" (the dependency is not configured).
         checks: dict[str, str] = {}
         for name, check in app.state.checks.items():
             try:
-                checks[name] = "up" if await check() else "down"
+                checks[name] = await check()
             except Exception:  # noqa: BLE001 - any failure of a dependency means "down"
                 checks[name] = "down"
         if "down" in checks.values():

@@ -192,6 +192,8 @@ export interface Feature {
 	description: string;
 	/** Directories and files deleted when the feature is removed (relative to the repo root). */
 	paths: string[];
+	/** Deleted too, but not required: they exist for one API stack only (the FastAPI module files). */
+	optionalPaths?: string[];
 	/** Keys deleted from, or values dropped from arrays in, JSON files. */
 	json?: JsonOp[];
 	/** Other features that cannot exist without this one: removed with it. */
@@ -279,7 +281,7 @@ export function plan(root: string, features: Feature[], ids: string[]): Plan {
 	return {
 		removed: [...removed],
 		paths: chosen
-			.flatMap((f) => f.paths)
+			.flatMap((f) => [...f.paths, ...(f.optionalPaths ?? [])])
 			.filter((p) => existsSync(join(root, p))),
 		jsonFiles: [
 			...new Set(chosen.flatMap((f) => (f.json ?? []).map((op) => op.file))),
@@ -312,7 +314,7 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 	}
 	for (const path of chosen
 		.filter((f) => !switching.includes(f))
-		.flatMap((f) => f.paths)) {
+		.flatMap((f) => [...f.paths, ...(f.optionalPaths ?? [])])) {
 		rmSync(join(root, path), { recursive: true, force: true });
 	}
 	for (const op of chosen.flatMap((f) => f.json ?? [])) {

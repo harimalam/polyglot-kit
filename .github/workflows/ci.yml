@@ -54,6 +54,14 @@ jobs:
           - { name: no api, remove: "api" }
           - { name: FastAPI API, remove: "api-nest" }
           - {
+              name: FastAPI API skeleton,
+              remove: "api-nest database cache mail storage auth",
+            }
+          - {
+              name: FastAPI API own services,
+              remove: "api-nest database-host cache-host mail-host storage-host auth-host",
+            }
+          - {
               name: own services,
               remove: "database-host cache-host mail-host storage-host auth-host",
             }

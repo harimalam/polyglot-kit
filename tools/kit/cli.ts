@@ -96,6 +96,22 @@ function run(root: string, cmd: string, args: string[]) {
 	if (result.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed`);
 }
 
+/** The FastAPI stack's dependencies follow its modules: refresh uv.lock when they changed. */
+function relockPython(root: string) {
+	const dir = join(root, "apps", "api");
+	if (!existsSync(join(dir, "pyproject.toml"))) return;
+	const result = spawnSync("uv", ["lock"], { cwd: dir, stdio: "inherit" });
+	if (result.status !== 0)
+		console.warn(
+			"Could not refresh apps/api/uv.lock (is uv installed?). Run `uv lock` there before building the image.",
+		);
+	// Removing a module leaves blank lines that Ruff's formatter would rewrite: format with the locked version.
+	spawnSync("uv", ["run", "ruff", "format", "."], {
+		cwd: dir,
+		stdio: "inherit",
+	});
+}
+
 function describe(root: string, ids: string[]) {
 	const preview = plan(root, features, ids);
 	const gone = new Set([...readState(root).removed, ...preview.removed]);
@@ -143,7 +159,10 @@ function removeFeatures(
 		removed: [...new Set([...state.removed, ...preview.removed])].sort(),
 	});
 	syncReadmeDocs(root);
-	if (flags.install) run(root, "pnpm", ["install", "--no-frozen-lockfile"]);
+	if (flags.install) {
+		run(root, "pnpm", ["install", "--no-frozen-lockfile"]);
+		relockPython(root);
+	}
 	run(root, "pnpm", ["lint:fix"]);
 	const problems = doctor(root, features, readState(root).removed);
 	if (problems.length)
@@ -199,7 +218,10 @@ function addFeatures(
 		const result = merge(root, base, target);
 		writeState(root, { ...state, removed: nowRemoved.sort() });
 		syncReadmeDocs(root);
-		if (flags.install) run(root, "pnpm", ["install", "--no-frozen-lockfile"]);
+		if (flags.install) {
+			run(root, "pnpm", ["install", "--no-frozen-lockfile"]);
+			relockPython(root);
+		}
 		run(root, "pnpm", ["lint:fix"]);
 		console.log(
 			`\nAdded: ${adding.join(", ")}. ${result.written.length} files written, ${result.deleted.length} deleted, ${result.merged.length} merged with your changes.`,

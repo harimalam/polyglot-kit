@@ -56,7 +56,7 @@ Maintainers publish it from `tools/create-polyglot-kit`: bump `version` there, t
 
 The template carries two API stacks, and a project keeps one at `apps/api`. NestJS is the default. For FastAPI run `pnpm kit init --without api-nest` (or, in an existing project, `pnpm kit add api-fastapi --yes`; `pnpm kit add api-nest --yes` switches back). The two share `apps/api/stack.yaml`, the Docker image name, the ports and the contract: `/healthz`, `/readyz` and one error body.
 
-The FastAPI stack is a skeleton for now: health, readiness, CORS, request ids and the shared error body. The database, cache, mail, storage and auth modules and the AI service are not ported yet, so choosing FastAPI removes them. A switch replaces everything the stack owns, so commit first and expect to port code you wrote against NestJS.
+The FastAPI stack has the same modules as NestJS: database (SQLAlchemy and Alembic), cache, mail, storage and auth, each removable and each with the bundled-or-your-own service choice. It also has health, readiness, CORS, request ids, rate limiting and the shared error body. The separate AI service (a gRPC service the NestJS API calls) is not offered with FastAPI: AI code lives in the API itself. A switch replaces everything the stack owns, so commit first and expect to port code you wrote against the other stack.
 
 ### Your own service instead of the bundled one
 
@@ -81,7 +81,7 @@ Then it runs `pnpm install` and `pnpm lint:fix`, and `doctor` verifies the resul
 
 - **Adding back** (`kit add`) downloads the template release your project came from (recorded in `.kit.json` by `create-polyglot-kit`; a project cloned by hand needs `--from <path to a template checkout>`). It builds that template twice, as your project was and as it should be, and merges the difference into your files like a git three-way merge: files you did not touch are replaced, files you edited are merged, and clashes get conflict markers to resolve. `README.md`, lockfiles and `.kit.json` are not merged.
 - Prose in the docs is not rewritten: lines that name a removed script or file are removed, but paragraphs that still mention the AI service or mobile app are yours to edit.
-- CI generates ten combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`, no `desktop`, no `monitoring`, no `scan`, no `web`, no `api`, own services, Electron only, Tauri only. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
+- CI generates twelve combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`, no `desktop`, no `monitoring`, no `scan`, no `web`, no `api`, own services, FastAPI (full, skeleton, own services), Electron only, Tauri only. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
 - The working tree must be clean (or pass `--force`), so each removal is one reviewable diff.
 - `pnpm test:kit` unit-tests the engine. `tools/kit/matrix.sh <features...>` generates a project without those features in a temp copy and runs `pnpm check` and `pnpm infra:check` on it; run it after tagging new code.
 

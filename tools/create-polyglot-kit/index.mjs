@@ -54,7 +54,7 @@ const FEATURES = [
 	{
 		value: "api",
 		label: "API",
-		hint: "NestJS (more stacks planned); database, cache, mail, storage and auth live here",
+		hint: "NestJS or FastAPI; database, cache, mail, storage and auth live here",
 	},
 	{
 		value: "ai",
@@ -319,7 +319,7 @@ async function ask() {
 		};
 
 	// Apps first. The web app and the API are choices too, as long as one of them stays.
-	const apps = cancelled(
+	let apps = cancelled(
 		await p.multiselect({
 			message: "Which apps do you need? (space to toggle, enter to confirm)",
 			options: withAdvice(APPS),
@@ -333,6 +333,33 @@ async function ask() {
 			},
 		}),
 	);
+	let stack = "nest";
+	if (apps.includes("api")) {
+		stack = cancelled(
+			await p.select({
+				message: "API: which stack?",
+				options: [
+					{
+						value: "nest",
+						label: "NestJS",
+						hint: "recommended: TypeScript, every module is ready",
+					},
+					{
+						value: "fastapi",
+						label: "FastAPI",
+						hint: "Python, one language with your AI code; database, cache, mail, storage and auth included",
+					},
+				],
+				initialValue: "nest",
+			}),
+		);
+		if (stack === "fastapi" && apps.includes("ai")) {
+			apps = apps.filter((id) => id !== "ai");
+			p.log.info(
+				"No separate AI service with FastAPI: AI code lives in the API itself.",
+			);
+		}
+	}
 	let shell = "";
 	if (apps.includes("desktop")) {
 		shell = cancelled(
@@ -396,6 +423,7 @@ async function ask() {
 	const kept = [...apps, ...addons];
 	const without = ALL_IDS.filter((id) => !kept.includes(id));
 	without.push(...external);
+	if (stack === "fastapi") without.push("api-nest");
 	if (shell === "tauri") without.push("electron");
 	if (shell === "electron") without.push("tauri");
 	const keptNames = FEATURES.filter((f) => kept.includes(f.value)).map((f) =>
@@ -406,7 +434,7 @@ async function ask() {
 	return {
 		kitArgs: ["--without", without.join(",")],
 		environments,
-		summary: `Custom: ${keptNames.join(", ") || "core only"}${external.length ? ` (own: ${external.map((id) => id.replace("-host", "")).join(", ")})` : ""}; environments ${environments}`,
+		summary: `Custom: ${keptNames.map((n) => (n === "API" && stack === "fastapi" ? "API (FastAPI)" : n)).join(", ") || "core only"}${external.length ? ` (own: ${external.map((id) => id.replace("-host", "")).join(", ")})` : ""}; environments ${environments}`,
 	};
 }
 

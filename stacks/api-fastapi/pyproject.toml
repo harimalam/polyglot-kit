@@ -7,6 +7,14 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.1",
     "uvicorn>=0.58.0",
+    "sqlalchemy[asyncio]>=2.0", # kit:database
+    "asyncpg>=0.30", # kit:database
+    "alembic>=1.14", # kit:database
+    "redis>=5.2", # kit:cache
+    "aiosmtplib>=3.0", # kit:mail
+    "httpx>=0.28", # kit:mail
+    "boto3>=1.35", # kit:storage
+    "pyjwt[crypto]>=2.10", # kit:auth
 ]
 
 [project.scripts]
@@ -20,12 +28,15 @@ build-backend = "uv_build"
 dev = [
     "httpx2>=2.18.1",
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.0",
     "ruff>=0.17.7",
     "watchfiles>=1.3.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.uv]
 default-groups = ["dev"]
