@@ -1,9 +1,25 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
+import {
+	build,
+	featuresAfterAdd,
+	fetchTemplate,
+	merge,
+	removedFor,
+	type TemplateSource,
+} from "./add.ts";
 import { apply, doctor, plan } from "./engine.ts";
 import { features, presets } from "./features.ts";
 
@@ -12,16 +28,20 @@ const HELP = `kit: add or remove parts of this template
   kit list                          show features and whether they are in this project
   kit init [--preset <name>]        choose what to keep (interactive, or --preset / --without a,b)
   kit remove <feature...> [--yes]   remove features (a dry run unless --yes)
+  kit add <feature...> [--yes]      bring removed features back, merging with your changes (a dry run unless --yes)
   kit doctor                        check the project is consistent
   kit env <dev|dev,prod|dev,staging,prod> [--apply]
                                     choose deployment environments (--apply sets the GitHub variable)
 
-options: --yes apply without asking   --force allow a dirty git tree   --no-install skip pnpm install
+options: --from <path>  use a local template checkout for add
+         --yes apply without asking   --force allow a dirty git tree   --no-install skip pnpm install
          --commit commit the result    --preset ${Object.keys(presets).join(" | ")}
 `;
 
 interface State {
 	removed: string[];
+	/** Where the project came from; `kit add` needs it to get the files back. */
+	template?: TemplateSource;
 	environments?: string;
 }
 
@@ -132,6 +152,70 @@ function removeFeatures(
 	console.log(`\nRemoved: ${preview.removed.join(", ")}. Next: pnpm check`);
 }
 
+function addFeatures(
+	root: string,
+	ids: string[],
+	flags: { yes: boolean; force: boolean; install: boolean; commit: boolean },
+	from: string | undefined,
+) {
+	const state = readState(root);
+	const keep = featuresAfterAdd(features, state.removed, ids);
+	const nowRemoved = removedFor(features, keep);
+	const adding = state.removed.filter((id) => !nowRemoved.includes(id));
+	if (adding.length === 0) {
+		console.log("Nothing to add: those features are already in the project.");
+		return;
+	}
+	console.log(`Features to add: ${adding.join(", ")}`);
+	const work = mkdtempSync(join(tmpdir(), "kit-add-"));
+	try {
+		const pristine = join(work, "pristine");
+		const base = join(work, "base");
+		const target = join(work, "target");
+		fetchTemplate(pristine, state.template, from);
+		mkdirSync(base);
+		mkdirSync(target);
+		build(pristine, base, features, state.removed, root);
+		build(pristine, target, features, nowRemoved, root);
+		if (!flags.yes) {
+			// A dry run still needs a scratch copy to show what would change.
+			const preview = merge(root, base, target, true);
+			console.log(
+				`\nWould add or update ${preview.written.length} files, merge ${preview.merged.length}, conflict in ${preview.conflicts.length}.`,
+			);
+			console.log("Dry run: nothing changed. Re-run with --yes to apply.");
+			return;
+		}
+		ensureCleanTree(root, flags.force);
+		const result = merge(root, base, target);
+		writeState(root, { ...state, removed: nowRemoved.sort() });
+		if (flags.install) run(root, "pnpm", ["install", "--no-frozen-lockfile"]);
+		run(root, "pnpm", ["lint:fix"]);
+		console.log(
+			`\nAdded: ${adding.join(", ")}. ${result.written.length} files written, ${result.deleted.length} deleted, ${result.merged.length} merged with your changes.`,
+		);
+		if (result.skipped.length)
+			console.log(
+				`Left alone (you deleted them, or they are binary):\n${result.skipped.map((f) => `  ${f}`).join("\n")}`,
+			);
+		if (result.conflicts.length) {
+			console.log(
+				`\nResolve the conflict markers (<<<<<<<) in:\n${result.conflicts.map((f) => `  ${f}`).join("\n")}\nthen run pnpm check.`,
+			);
+			process.exitCode = 1;
+			return;
+		}
+		const problems = doctor(root, features, readState(root).removed);
+		if (problems.length)
+			throw new Error(
+				`Inconsistent after adding:\n${problems.map((p) => `  ${p}`).join("\n")}`,
+			);
+		console.log("Next: pnpm check");
+	} finally {
+		rmSync(work, { recursive: true, force: true });
+	}
+}
+
 async function chooseInteractively(): Promise<string[]> {
 	const rl = createInterface({ input: process.stdin, output: process.stdout });
 	try {
@@ -180,6 +264,8 @@ async function main() {
 			apply: { type: "boolean", default: false },
 			preset: { type: "string" },
 			without: { type: "string" },
+			from: { type: "string" },
+			template: { type: "string" },
 			help: { type: "boolean", short: "h", default: false },
 		},
 	});
@@ -200,6 +286,19 @@ async function main() {
 				`${removed.has(f.id) ? "removed" : "enabled"}  ${f.id.padEnd(9)} ${f.title}: ${f.description}`,
 			);
 		return;
+	}
+	if (command === "template") {
+		// `kit template owner/name@ref`: record the release this project came from (the scaffolder calls this).
+		const [repo, ref] = (rest[0] ?? "").split("@");
+		if (!repo || !ref) throw new Error("Use: kit template owner/name@ref");
+		writeState(root, { ...readState(root), template: { repo, ref } });
+		run(root, "pnpm", ["exec", "biome", "format", "--write", ".kit.json"]);
+		return;
+	}
+	if (command === "add") {
+		if (rest.length === 0)
+			throw new Error("Name at least one feature (see `kit list`)");
+		return addFeatures(root, rest, flags, values.from);
 	}
 	if (command === "doctor") {
 		const problems = doctor(root, features, readState(root).removed);
