@@ -23,10 +23,12 @@ burst() { local url="$1" n=40 bad=0; for _ in $(seq 1 "$n"); do
   ok "$n/$n requests 200: $url"; }
 
 case "$app" in
+  # kit:begin api
   api)
     get -o /dev/null "$api/healthz"; ok "$api/healthz"
     get -o /dev/null "$api/readyz";  ok "$api/readyz"
     burst "$api/healthz" ;;
+  # kit:end api
   # kit:begin ai
   ai)
     # ai-grpc has no public port; its only client is the BFF. Once the api is deployed in this
@@ -42,11 +44,13 @@ case "$app" in
       ok "ai-grpc replicas $replicas (api not deployed in $env yet: end-to-end check skipped)"
     fi ;;
   # kit:end ai
+  # kit:begin web
   web)
     get -o /dev/null "$web/healthz"; ok "$web/healthz"
     get -o /dev/null "$web/";        ok "$web/"
     cfg="$(get "$web/runtime-config.js")"
     case "$cfg" in *"$api"*) ok "runtime config points at $api" ;; *) echo "FAIL runtime config is wrong: $cfg" >&2; exit 1 ;; esac
     burst "$web/healthz" ;;
+  # kit:end web
   *) echo "unknown app: $app" >&2; exit 1 ;;
 esac

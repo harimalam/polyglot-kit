@@ -15,10 +15,10 @@ pnpm dev:mobile    # Expo (separate terminal) # kit:mobile
 
 | Service           | Port  | Notes                                    |
 | ----------------- | ----- | ---------------------------------------- |
-| Web               | 3000  |                                          |
+| Web               | 3000  |                                          | <!-- kit:web --> |
 | API               | 3001  | Chosen so it does not clash with Next.js |
-| AI service (HTTP) | 8000  | `/healthz`                               | <!-- kit:ai --> |
-| AI service (gRPC) | 50051 |                                          | <!-- kit:ai --> |
+| AI service (HTTP) | 8000  | `/healthz`                               | <!-- kit:ai -->  |
+| AI service (gRPC) | 50051 |                                          | <!-- kit:ai -->  |
 
 Local infrastructure (`pnpm infra:dev`, see [Infrastructure](infrastructure.md)) adds the backing services for the modules you kept (Postgres, Valkey, Mailpit, S3 storage; ports in the variable table below) and Grafana with OTLP (3030, 4317, 4318). All bind to `127.0.0.1`.
 
@@ -28,15 +28,15 @@ If something else already uses a port, the dev server fails to start. Free the p
 
 | Variable                         | Used by | Default                 | Notes                                                                                                                        |
 | -------------------------------- | ------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                           | api     | `3001`                  |                                                                                                                              |
-| `CORS_ORIGINS`                   | api     | `http://localhost:3000` | Comma-separated list of allowed browser origins                                                                              |
+| `PORT`                           | api     | `3001`                  |                                                                                                                              | <!-- kit:api -->           |
+| `CORS_ORIGINS`                   | api     | `http://localhost:3000` | Comma-separated list of allowed browser origins                                                                              | <!-- kit:api -->           |
 | `CORS_EXTRA_ORIGINS`             | api     | _(empty)_               | Added to `CORS_ORIGINS`; the desktop shells' origins (`tauri://localhost`, `http://tauri.localhost`, `app://bundle`) go here |
 | `AI_GRPC_ADDRESS`                | api     | `127.0.0.1:50051`       | Where the AI service listens <!-- kit:ai -->                                                                                 |
 | `AI_GRPC_TIMEOUT_MS`             | api     | `30000`                 | Deadline for unary gRPC calls <!-- kit:ai -->                                                                                |
 | `AI_GRPC_STREAM_TIMEOUT_MS`      | api     | `120000`                | Deadline for streaming calls <!-- kit:ai -->                                                                                 |
-| `LOG_LEVEL`                      | api     | `log`                   | `debug`, `log`, `warn` or `error`                                                                                            |
-| `THROTTLE_LIMIT`                 | api     | `100`                   | Requests allowed per client per window                                                                                       |
-| `THROTTLE_TTL_MS`                | api     | `60000`                 | Rate-limit window, in milliseconds                                                                                           |
+| `LOG_LEVEL`                      | api     | `log`                   | `debug`, `log`, `warn` or `error`                                                                                            | <!-- kit:api -->           |
+| `THROTTLE_LIMIT`                 | api     | `100`                   | Requests allowed per client per window                                                                                       | <!-- kit:api -->           |
+| `THROTTLE_TTL_MS`                | api     | `60000`                 | Rate-limit window, in milliseconds                                                                                           | <!-- kit:api -->           |
 | `DB_HOST`                        | api     | none                    | PostgreSQL host. Unset means no database (readiness skips it) <!-- kit:database -->                                          |
 | `DB_PORT`                        | api     | `5432`                  | PostgreSQL port (`5441` for the `compose.dev.yaml` database) <!-- kit:database -->                                           |
 | `DB_USER`                        | api     | `kit`                   | PostgreSQL user <!-- kit:database -->                                                                                        |
@@ -71,7 +71,7 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `HOST`                           | ai-grpc | `0.0.0.0`               | HTTP bind address <!-- kit:ai -->                                                                                            |
 | `PORT`                           | ai-grpc | `8000`                  | HTTP port                                                                                                                    | <!-- kit:ai -->            |
 | `GRPC_ADDRESS`                   | ai-grpc | `[::]:50051`            | gRPC bind address <!-- kit:ai -->                                                                                            |
-| `API_URL`                        | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret                              |
+| `API_URL`                        | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret                              | <!-- kit:web -->           |
 | `EXPO_PUBLIC_API_URL`            | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP <!-- kit:mobile -->         |
 | `VITE_API_URL`                   | desktop | `http://localhost:3001` | **Build time**, public. The API the packaged desktop app talks to <!-- kit:desktop -->                                       |
 | `ANTHROPIC_API_KEY`              | ai-grpc | none                    | **Secret.** Not read yet; for when you replace the placeholder model. Server-side only <!-- kit:ai -->                       |

@@ -1,6 +1,6 @@
 # The kit CLI
 
-`pnpm kit` removes the parts of this template you do not need. NestJS (`apps/api`) and Next.js (`apps/web`) are the core and always stay. Everything else is a **feature** you can drop.
+`pnpm kit` removes the parts of this template you do not need. Every app and add-on is a **feature** you can drop. Keep at least one of `web` and `api`: the CLI refuses to remove both.
 
 ```sh
 pnpm kit list                       # features and whether each is still present
@@ -33,26 +33,28 @@ Maintainers publish it from `tools/create-polyglot-kit`: bump `version` there, t
 
 ## Features
 
-| Feature      | What goes                                                  |
-| ------------ | ---------------------------------------------------------- |
-| `ai`         | Python gRPC service, `packages/proto`, the API's AI module |
-| `mobile`     | `apps/mobile` (Expo)                                       |
-| `desktop`    | `apps/desktop`: removing it removes both shells below      |
-| `tauri`      | Tauri shell (Rust), its CI job and release workflow        |
-| `electron`   | Electron shell, its CI job and release workflow            |
-| `database`   | Postgres + Drizzle module, migrations, dev Postgres        |
-| `cache`      | Valkey module and dev Valkey                               |
-| `mail`       | SMTP / Resend module and Mailpit                           |
-| `storage`    | S3-compatible module and RustFS                            |
-| `auth`       | Keycloak token verification                                |
-| `monitoring` | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)           |
-| `scan`       | Trivy scan of every image in CI                            |
+| Feature      | What goes                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| `web`        | `apps/web` (Next.js), its image, stack and deploy workflow                                 |
+| `api`        | `apps/api` (NestJS) and everything in it: database, cache, mail, storage, auth, AI service |
+| `ai`         | Python gRPC service, `packages/proto`, the API's AI module                                 |
+| `mobile`     | `apps/mobile` (Expo)                                                                       |
+| `desktop`    | `apps/desktop`: removing it removes both shells below                                      |
+| `tauri`      | Tauri shell (Rust), its CI job and release workflow                                        |
+| `electron`   | Electron shell, its CI job and release workflow                                            |
+| `database`   | Postgres + Drizzle module, migrations, dev Postgres                                        |
+| `cache`      | Valkey module and dev Valkey                                                               |
+| `mail`       | SMTP / Resend module and Mailpit                                                           |
+| `storage`    | S3-compatible module and RustFS                                                            |
+| `auth`       | Keycloak token verification                                                                |
+| `monitoring` | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)                                           |
+| `scan`       | Trivy scan of every image in CI                                                            |
 
 ### Your own service instead of the bundled one
 
 `database`, `cache`, `mail`, `storage` and `auth` each have a bundled service (a container in dev and the deploy stack) that you can drop while keeping the module: `database-host`, `cache-host`, `mail-host`, `storage-host`, `auth-host`. Removing it leaves the code and points `.env.example` at placeholders for your own server (RDS, Upstash, Resend, S3, an OIDC issuer). In the deploy stack the API then requires `DB_HOST` / `VALKEY_HOST` from the environment. Switch later with `pnpm kit remove database-host --yes` or `pnpm kit add database-host --yes`. Removing `database` removes its bundled service too.
 
-Presets: `minimal` (core only), `hackathon` (web, api, database, AI; one environment), `solo` (everything but Keycloak), `enterprise` (everything, three environments).
+Presets: `minimal` (web and api only), `hackathon` (web, api, database, AI; one environment), `solo` (everything but Keycloak), `enterprise` (everything, three environments).
 
 ## How it works
 
@@ -71,7 +73,7 @@ Then it runs `pnpm install` and `pnpm lint:fix`, and `doctor` verifies the resul
 
 - **Adding back** (`kit add`) downloads the template release your project came from (recorded in `.kit.json` by `create-polyglot-kit`; a project cloned by hand needs `--from <path to a template checkout>`). It builds that template twice, as your project was and as it should be, and merges the difference into your files like a git three-way merge: files you did not touch are replaced, files you edited are merged, and clashes get conflict markers to resolve. `README.md`, lockfiles and `.kit.json` are not merged.
 - Prose in the docs is not rewritten: lines that name a removed script or file are removed, but paragraphs that still mention the AI service or mobile app are yours to edit.
-- CI generates seven combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`, no `desktop`, Electron only, Tauri only. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
+- CI generates ten combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`, no `desktop`, no `monitoring`, no `scan`, no `web`, no `api`, own services, Electron only, Tauri only. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
 - The working tree must be clean (or pass `--force`), so each removal is one reviewable diff.
 - `pnpm test:kit` unit-tests the engine. `tools/kit/matrix.sh <features...>` generates a project without those features in a temp copy and runs `pnpm check` and `pnpm infra:check` on it; run it after tagging new code.
 

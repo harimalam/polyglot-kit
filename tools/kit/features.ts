@@ -572,6 +572,54 @@ export const features: Feature[] = [
 			},
 		],
 	},
+	{
+		id: "web",
+		title: "Web app (Next.js)",
+		description:
+			"apps/web, its image, stack and deploy workflow. Keep it unless this project is an API or mobile app only",
+		paths: ["apps/web", ".github/workflows/deploy-web.yml"],
+		json: [
+			{ file: "package.json", delete: ["scripts", "docker:build:web"] },
+			{
+				file: "package.json",
+				replace: ["scripts", "docker:build"],
+				from: " && pnpm docker:build:web",
+				to: "",
+			},
+		],
+	},
+	{
+		id: "api",
+		title: "API (NestJS)",
+		description:
+			"apps/api, its image, stack and deploy workflow, and everything that lives in the API: database, cache, mail, storage, auth and the AI service",
+		paths: [
+			"apps/api",
+			"docs/api-modules.md",
+			".github/workflows/deploy-api.yml",
+		],
+		implies: ["ai", "database", "cache", "mail", "storage", "auth"],
+		json: [
+			{ file: "package.json", delete: ["scripts", "docker:build:api"] },
+			{
+				file: "package.json",
+				replace: ["scripts", "docker:build"],
+				from: "pnpm docker:build:api && ",
+				to: "",
+			},
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: [
+					"CORS_ORIGINS",
+					"CORS_EXTRA_ORIGINS",
+					"LOG_LEVEL",
+					"THROTTLE_LIMIT",
+					"THROTTLE_TTL_MS",
+				],
+			},
+		],
+	},
 ];
 
 export const presets: Record<

@@ -32,8 +32,8 @@ jobs:
             dockerfile: services/ai-grpc/Dockerfile
             image: kit-ai-grpc
           # kit:end ai
-          - { app: api, dockerfile: apps/api/Dockerfile, image: kit-api }
-          - { app: web, dockerfile: apps/web/Dockerfile, image: kit-web }
+          - { app: api, dockerfile: apps/api/Dockerfile, image: kit-api } # kit:api
+          - { app: web, dockerfile: apps/web/Dockerfile, image: kit-web } # kit:web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,8 +84,8 @@ jobs:
       matrix:
         app:
           - ai # kit:ai
-          - api
-          - web
+          - api # kit:api
+          - web # kit:web
     env:
       APP: ${{ matrix.app }}
       APP_ENV: prod
@@ -122,11 +122,11 @@ jobs:
           echo "DOCKER_HOST=ssh://$LITE_SSH_HOST" >> "$GITHUB_ENV"
       - name: Deploy
         env:
-          API_PW: ${{ secrets.API_POSTGRES_PASSWORD }}
+          API_PW: ${{ secrets.API_POSTGRES_PASSWORD }} # kit:api
           AI_PW: ${{ secrets.AI_POSTGRES_PASSWORD }}
         run: |
           case "$APP" in
-            api) export POSTGRES_PASSWORD="$API_PW" ;;
+            api) export POSTGRES_PASSWORD="$API_PW" ;; # kit:api
             ai)  export POSTGRES_PASSWORD="$AI_PW" ;; # kit:ai
             *)   unset POSTGRES_PASSWORD ;;
           esac

@@ -98,6 +98,11 @@ function run(root: string, cmd: string, args: string[]) {
 
 function describe(root: string, ids: string[]) {
 	const preview = plan(root, features, ids);
+	const gone = new Set([...readState(root).removed, ...preview.removed]);
+	if (gone.has("web") && gone.has("api"))
+		throw new Error(
+			"Keep at least one of web or api: a project needs an app to run.",
+		);
 	console.log(`Features to remove: ${preview.removed.join(", ")}`);
 	if (preview.paths.length)
 		console.log(`Delete:\n${preview.paths.map((p) => `  ${p}`).join("\n")}`);

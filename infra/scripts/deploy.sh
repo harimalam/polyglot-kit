@@ -25,8 +25,8 @@ if [ "$env" = dev ]; then
 fi
 
 case "$app" in
-  api) file=apps/api/stack.yaml;          export API_IMAGE="$image" ;;
-  web) file=apps/web/stack.yaml;          export WEB_IMAGE="$image" ;;
+  api) file=apps/api/stack.yaml;          export API_IMAGE="$image" ;; # kit:api
+  web) file=apps/web/stack.yaml;          export WEB_IMAGE="$image" ;; # kit:web
   ai)  file=services/ai-grpc/stack.yaml;  export AI_IMAGE="$image" ;; # kit:ai
   *) echo "unknown app: $app" >&2; exit 1 ;;
 esac

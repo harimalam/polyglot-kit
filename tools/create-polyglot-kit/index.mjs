@@ -47,6 +47,16 @@ const PRESETS = [
 ];
 const FEATURES = [
 	{
+		value: "web",
+		label: "Web app",
+		hint: "Next.js (more stacks planned)",
+	},
+	{
+		value: "api",
+		label: "API",
+		hint: "NestJS (more stacks planned); database, cache, mail, storage and auth live here",
+	},
+	{
 		value: "ai",
 		label: "AI service",
 		hint: "Python FastAPI + gRPC, with a generate demo",
@@ -81,12 +91,10 @@ const FEATURES = [
 	{ value: "mobile", label: "Mobile app", hint: "Expo for iOS and Android" },
 	{ value: "desktop", label: "Desktop app", hint: "macOS, Windows and Linux" },
 ];
-const APPS = FEATURES.filter((f) =>
-	["ai", "mobile", "desktop"].includes(f.value),
-);
-const ADDONS = FEATURES.filter(
-	(f) => !["ai", "mobile", "desktop"].includes(f.value),
-);
+const APP_IDS = ["web", "api", "ai", "mobile", "desktop"];
+const API_ADDON_IDS = ["database", "cache", "mail", "storage", "auth"];
+const APPS = FEATURES.filter((f) => APP_IDS.includes(f.value));
+const ADDONS = FEATURES.filter((f) => !APP_IDS.includes(f.value));
 /** Add-ons that run a service of their own: bundled in the project, or one you already have. */
 const HOSTING = {
 	database: [
@@ -294,17 +302,19 @@ async function ask() {
 			summary: PRESETS.find((x) => x.value === preset)?.label ?? preset,
 		};
 
-	// Apps first. Web (Next.js) and the API (NestJS) are the core and always stay.
-	p.log.info(
-		`${dim("Core")}  Next.js web app + NestJS API ${dim("(always included; more stacks are planned)")}`,
-	);
+	// Apps first. The web app and the API are choices too, as long as one of them stays.
 	const apps = cancelled(
 		await p.multiselect({
-			message:
-				"Which other apps do you need? (space to toggle, enter to confirm)",
+			message: "Which apps do you need? (space to toggle, enter to confirm)",
 			options: APPS,
-			initialValues: ["ai"],
-			required: false,
+			initialValues: ["web", "api", "ai"],
+			required: true,
+			validate: (picked = []) => {
+				if (!picked.includes("web") && !picked.includes("api"))
+					return "Keep the web app or the API (or both)";
+				if (picked.includes("ai") && !picked.includes("api"))
+					return "The AI service is reached through the API: keep the API or drop the AI service";
+			},
 		}),
 	);
 	let shell = "";
@@ -329,12 +339,15 @@ async function ask() {
 			}),
 		);
 	}
-	// Add-ons belong to the API (and the AI service where it applies).
+	// Database, cache, mail, storage and auth are API modules: no API, no such add-ons.
+	const hasApi = apps.includes("api");
 	const addons = cancelled(
 		await p.multiselect({
 			message: "Which add-ons? (recommended ones are pre-selected)",
-			options: ADDONS,
-			initialValues: ["database", "cache", "mail", "storage", "scan"],
+			options: ADDONS.filter((f) => hasApi || !API_ADDON_IDS.includes(f.value)),
+			initialValues: ["database", "cache", "mail", "storage", "scan"].filter(
+				(id) => hasApi || !API_ADDON_IDS.includes(id),
+			),
 			required: false,
 		}),
 	);
@@ -664,7 +677,7 @@ async function main() {
 		`cd ${cd}`,
 		"mise install        # pinned Node, pnpm, Python, uv, buf (once)",
 		"mise run setup      # install dependencies, generate gRPC stubs",
-		"pnpm dev            # web http://localhost:3000, api http://localhost:3001",
+		`pnpm dev            # ${[exists("apps/web") && "web http://localhost:3000", exists("apps/api") && "api http://localhost:3001"].filter(Boolean).join(", ") || "your apps"}`,
 	];
 	if (cd === ".") steps.shift();
 	const more = [

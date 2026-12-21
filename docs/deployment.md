@@ -8,28 +8,32 @@ The Docker build context is the **repository root** (the pnpm workspace and `pac
 
 ```bash
 pnpm docker:build            # all three
-pnpm docker:build:api        # kit-api
-pnpm docker:build:web        # kit-web
+pnpm docker:build:api        # kit-api # kit:api
+pnpm docker:build:web        # kit-web # kit:web
 pnpm docker:build:ai         # kit-ai-grpc # kit:ai
 ```
 
 Each Dockerfile sits beside its app (for example `apps/api/Dockerfile` and `apps/web/Dockerfile`) and is built with `-f` from the root. `.dockerignore` keeps the context small (a few MB) and keeps secrets and local artifacts out of layers.
 
+<!-- kit:begin web -->
 The web image contains no environment-specific values. Its API URL is read at runtime (`API_URL`) and handed to the browser by `/runtime-config.js`, so one image serves every environment:
 
 ```bash
 docker build -f apps/web/Dockerfile -t kit-web .
 docker run -e API_URL=https://api.example.com -p 3000:3000 kit-web
 ```
+<!-- kit:end web -->
 
 ## Run
 
 ```bash
 docker network create kit
 docker run -d --name ai  --network kit kit-ai-grpc <!-- kit:ai -->
+# kit:begin api
 docker run -d --name api --network kit -p 3001:3001 -e AI_GRPC_ADDRESS=ai:50051 \
   -e CORS_ORIGINS=https://app.example.com kit-api
-docker run -d --name web --network kit -p 3000:3000 kit-web
+# kit:end api
+docker run -d --name web --network kit -p 3000:3000 kit-web # kit:web
 ```
 
 ## Health checks
@@ -38,9 +42,9 @@ Every service exposes the same two endpoints. They are intentionally separate fr
 
 | Service       | Port                      | Liveness       | Readiness                                                |
 | ------------- | ------------------------- | -------------- | -------------------------------------------------------- |
-| `kit-api`     | 3001                      | `GET /healthz` | `GET /readyz` (503 when a registered dependency is down) |
-| `kit-web`     | 3000                      | `GET /healthz` | same as liveness                                         |
-| `kit-ai-grpc` | 8000 (HTTP), 50051 (gRPC) | `GET /healthz` | `GET /readyz` (503 while starting or draining)           | <!-- kit:ai --> |
+| `kit-api`     | 3001                      | `GET /healthz` | `GET /readyz` (503 when a registered dependency is down) | <!-- kit:api --> |
+| `kit-web`     | 3000                      | `GET /healthz` | same as liveness                                         | <!-- kit:web --> |
+| `kit-ai-grpc` | 8000 (HTTP), 50051 (gRPC) | `GET /healthz` | `GET /readyz` (503 while starting or draining)           | <!-- kit:ai -->  |
 
 - **Liveness** (`/healthz`): the process is up and serving. It never depends on other services. The Dockerfile `HEALTHCHECK` of every image probes this endpoint.
 - **Readiness** (`/readyz`): dependencies are reachable and the service should receive traffic. Use it for load balancers and orchestrator readiness probes. The API is not ready while a dependency it registered (database, cache, the AI service) is down. This is deliberate: a BFF without its AI backend should be taken out of rotation.

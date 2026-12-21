@@ -8,8 +8,8 @@ Everything needed to run the kit on your own servers: local dependencies for dev
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ---------------- |
 | `compose.dev.yaml`                                                 | Local dependencies (includes the per-app files)                                       | dev              |
 | `apps/api/compose.dev.*.yaml`, `services/ai-grpc/compose.dev.yaml` | Postgres, Valkey and S3 storage for the API; Valkey + Postgres for the AI service     | dev, per feature |
-| `apps/api/stack.yaml`, `services/ai-grpc/stack.yaml`               | App + its own Valkey + Postgres                                                       | Swarm, per app   |
-| `apps/web/stack.yaml`                                              | Web (stateless, no data store)                                                        | Swarm, per app   |
+| `apps/api/stack.yaml`, `services/ai-grpc/stack.yaml`               | App + its own Valkey + Postgres                                                       | Swarm, per app   | <!-- kit:api -->        |
+| `apps/web/stack.yaml`                                              | Web (stateless, no data store)                                                        | Swarm, per app   | <!-- kit:web -->        |
 | `infra/traefik`                                                    | Edge proxy, TLS, health-checked routing                                               | Swarm, central   |
 | `infra/infisical`                                                  | Secrets manager (with its own Postgres)                                               | Swarm, central   |
 | `infra/keycloak`                                                   | SSO (with its own Postgres)                                                           | Swarm, central   | <!-- kit:auth-host -->  |

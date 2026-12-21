@@ -5,8 +5,8 @@ set -euo pipefail
 app="${1:?usage: rollback.sh <api|web|ai> <dev|staging|prod>}"
 env="${2:?usage: rollback.sh <api|web|ai> <dev|staging|prod>}"
 case "$app" in
-  api) svc=api ;;
-  web) svc=web ;;
+  api) svc=api ;; # kit:api
+  web) svc=web ;; # kit:web
   ai) svc=ai-grpc ;; # kit:ai
   *) echo "unknown app: $app" >&2; exit 1 ;;
 esac

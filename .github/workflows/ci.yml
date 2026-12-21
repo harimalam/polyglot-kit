@@ -50,6 +50,12 @@ jobs:
           - { name: no desktop, remove: "desktop" }
           - { name: no monitoring, remove: "monitoring" }
           - { name: no scan, remove: "scan" }
+          - { name: no web, remove: "web" }
+          - { name: no api, remove: "api" }
+          - {
+              name: own services,
+              remove: "database-host cache-host mail-host storage-host auth-host",
+            }
           - { name: Electron only, remove: "tauri" }
           - { name: Tauri only, remove: "electron" }
     steps:
