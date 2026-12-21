@@ -20,7 +20,7 @@ npx create-polyglot-kit my-app                       # asks what to keep
 npx create-polyglot-kit my-app --preset hackathon    # or --without mobile,mail
 ```
 
-Without options it asks where to create the project, what you are building (a preset or Custom), and for Custom a feature checklist and the desktop shell. It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `-y` / `--yes` (accept the defaults, the `solo` preset), `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
+Without options it asks where to create the project, what you are building (a preset or Custom), and for Custom the apps (AI service, mobile, desktop and its shell), the add-ons (database, cache, mail, storage, auth) and the deployment environments. It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `-y` / `--yes` (accept the defaults, the `solo` preset), `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
 
 ### Versions
 

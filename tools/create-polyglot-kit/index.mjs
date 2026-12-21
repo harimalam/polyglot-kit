@@ -71,7 +71,25 @@ const FEATURES = [
 	{ value: "mobile", label: "Mobile app", hint: "Expo for iOS and Android" },
 	{ value: "desktop", label: "Desktop app", hint: "macOS, Windows and Linux" },
 ];
-const SOLO_KEEPS = ["ai", "database", "cache", "mail", "storage", "mobile"];
+const APPS = FEATURES.filter((f) =>
+	["ai", "mobile", "desktop"].includes(f.value),
+);
+const ADDONS = FEATURES.filter(
+	(f) => !["ai", "mobile", "desktop"].includes(f.value),
+);
+const ENVIRONMENTS = [
+	{ value: "dev", label: "dev only", hint: "hackathons: every push deploys" },
+	{
+		value: "dev,prod",
+		label: "dev + prod",
+		hint: "recommended for most products",
+	},
+	{
+		value: "dev,staging,prod",
+		label: "dev + staging + prod",
+		hint: "teams: promote by tag",
+	},
+];
 const PRESET_IDS = ["minimal", "hackathon", "solo", "enterprise"];
 const ALL_IDS = FEATURES.map((f) => f.value);
 
@@ -245,26 +263,29 @@ async function ask() {
 			summary: PRESETS.find((x) => x.value === preset)?.label ?? preset,
 		};
 
-	const kept = cancelled(
+	// Apps first. Web (Next.js) and the API (NestJS) are the core and always stay.
+	p.log.info(
+		`${dim("Core")}  Next.js web app + NestJS API ${dim("(always included; more stacks are planned)")}`,
+	);
+	const apps = cancelled(
 		await p.multiselect({
 			message:
-				"Which features do you want? (space to toggle, enter to confirm)",
-			options: FEATURES,
-			initialValues: SOLO_KEEPS,
+				"Which other apps do you need? (space to toggle, enter to confirm)",
+			options: APPS,
+			initialValues: ["ai"],
 			required: false,
 		}),
 	);
-	const without = ALL_IDS.filter((id) => !kept.includes(id));
 	let shell = "";
-	if (kept.includes("desktop")) {
+	if (apps.includes("desktop")) {
 		shell = cancelled(
 			await p.select({
-				message: "Which desktop shell?",
+				message: "Desktop: which shell?",
 				options: [
 					{
 						value: "tauri",
 						label: "Tauri",
-						hint: "small installers, system webview, Rust",
+						hint: "recommended: small installers, system webview, Rust",
 					},
 					{
 						value: "electron",
@@ -276,9 +297,28 @@ async function ask() {
 				initialValue: "tauri",
 			}),
 		);
-		if (shell === "tauri") without.push("electron");
-		if (shell === "electron") without.push("tauri");
 	}
+	// Add-ons belong to the API (and the AI service where it applies).
+	const addons = cancelled(
+		await p.multiselect({
+			message: "Which add-ons? (recommended ones are pre-selected)",
+			options: ADDONS,
+			initialValues: ["database", "cache", "mail", "storage"],
+			required: false,
+		}),
+	);
+	const environments = cancelled(
+		await p.select({
+			message: "Deployment environments?",
+			options: ENVIRONMENTS,
+			initialValue: "dev,prod",
+		}),
+	);
+
+	const kept = [...apps, ...addons];
+	const without = ALL_IDS.filter((id) => !kept.includes(id));
+	if (shell === "tauri") without.push("electron");
+	if (shell === "electron") without.push("tauri");
 	const keptNames = FEATURES.filter((f) => kept.includes(f.value)).map((f) =>
 		f.value === "desktop" && shell && shell !== "both"
 			? `desktop (${shell})`
@@ -286,7 +326,8 @@ async function ask() {
 	);
 	return {
 		kitArgs: ["--without", without.join(",")],
-		summary: `Custom: ${keptNames.join(", ") || "core only"}`,
+		environments,
+		summary: `Custom: ${keptNames.join(", ") || "core only"}; environments ${environments}`,
 	};
 }
 
@@ -525,6 +566,13 @@ async function main() {
 				const args = ["tools/kit/cli.ts", "init", ...choice.kitArgs, "--yes"];
 				if (!committed) args.push("--force");
 				await must("the kit CLI", process.execPath, args, { cwd: dir });
+				if (choice.environments)
+					await must(
+						"kit env",
+						process.execPath,
+						["tools/kit/cli.ts", "env", choice.environments],
+						{ cwd: dir },
+					);
 				writeFileSync(
 					join(dir, "README.md"),
 					projectReadme(

@@ -265,6 +265,8 @@ async function main() {
 		if (!valid.includes(value))
 			throw new Error(`Use one of: ${valid.join(" | ")}`);
 		writeState(root, { ...readState(root), environments: value });
+		// Biome checks .kit.json, and JSON.stringify spreads arrays over lines.
+		run(root, "pnpm", ["exec", "biome", "format", "--write", ".kit.json"]);
 		if (values.apply)
 			run(root, "gh", ["variable", "set", "ENVIRONMENTS", "--body", value]);
 		else

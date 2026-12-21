@@ -46,7 +46,7 @@ npx create-polyglot-kit my-app --without mobile,mail,auth
 pnpm dlx create-polyglot-kit my-app       # same thing with pnpm
 ```
 
-With no options it asks three things with arrow-key menus: where to create the project, what you are building (Hackathon / MVP, Product, Enterprise, Minimal or Custom), and, for Custom, a checklist of features plus the desktop shell (Tauri, Electron or both). Add `-y` to accept the defaults. Requires Node 22+, git and [pnpm](https://pnpm.io) (or [mise](https://mise.jdx.dev), which installs the pinned toolchain). Then:
+With no options it asks three things with arrow-key menus: where to create the project, what you are building (Hackathon / MVP, Product, Enterprise, Minimal or Custom), and, for Custom, which apps you need (AI service, mobile, desktop and its shell), which add-ons (database, cache, mail, storage, auth) and which deployment environments. Add `-y` to accept the defaults. Requires Node 22+, git and [pnpm](https://pnpm.io) (or [mise](https://mise.jdx.dev), which installs the pinned toolchain). Then:
 
 ```bash
 cd my-app
