@@ -28,7 +28,13 @@ const IGNORE_DIRS = new Set([
 	"target",
 	"__pycache__",
 ]);
-const IGNORE_FILES = new Set(["pnpm-lock.yaml", "uv.lock", ".kit.json"]);
+/** README.md is yours: create-polyglot-kit writes one for your project, and the template's is about the template. */
+const IGNORE_FILES = new Set([
+	"pnpm-lock.yaml",
+	"uv.lock",
+	".kit.json",
+	"README.md",
+]);
 
 /** The features to keep after adding `ids`: a desktop shell needs `desktop`; `desktop` alone brings both shells. */
 export function featuresAfterAdd(
