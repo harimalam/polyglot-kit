@@ -67,24 +67,24 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `STORAGE_FORCE_PATH_STYLE`       | api     | `true`                  | Path-style S3 URLs (needed by most self-hosted S3 servers) <!-- kit:storage -->                                              |
 | `KEYCLOAK_ISSUER`                | api     | none                    | Realm URL, e.g. `https://auth.example.com/realms/kit`. Unset: protected routes answer 503 <!-- kit:auth -->                  |
 | `KEYCLOAK_AUDIENCE`              | api     | none                    | Expected `aud` of access tokens (the API's client id); also selects client roles <!-- kit:auth -->                           |
-| `API_STORAGE_PORT`               | compose | `9000`                  | Host port of the dev S3 storage in `compose.dev.yaml` <!-- kit:storage -->                                                   |
+| `API_STORAGE_PORT`               | compose | `9000`                  | Host port of the dev S3 storage in `compose.dev.yaml` <!-- kit:storage-host -->                                              |
 | `HOST`                           | ai-grpc | `0.0.0.0`               | HTTP bind address <!-- kit:ai -->                                                                                            |
-| `PORT`                           | ai-grpc | `8000`                  | HTTP port                                                                                                                    | <!-- kit:ai -->         |
+| `PORT`                           | ai-grpc | `8000`                  | HTTP port                                                                                                                    | <!-- kit:ai -->            |
 | `GRPC_ADDRESS`                   | ai-grpc | `[::]:50051`            | gRPC bind address <!-- kit:ai -->                                                                                            |
 | `API_URL`                        | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret                              |
 | `EXPO_PUBLIC_API_URL`            | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP <!-- kit:mobile -->         |
 | `VITE_API_URL`                   | desktop | `http://localhost:3001` | **Build time**, public. The API the packaged desktop app talks to <!-- kit:desktop -->                                       |
 | `ANTHROPIC_API_KEY`              | ai-grpc | none                    | **Secret.** Not read yet; for when you replace the placeholder model. Server-side only <!-- kit:ai -->                       |
 | `OPENAI_API_KEY`                 | ai-grpc | none                    | **Secret.** Same as above <!-- kit:ai -->                                                                                    |
-| `API_VALKEY_PORT`                | compose | `6381`                  | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps                                    |
-| `API_POSTGRES_PORT`              | compose | `5441`                  | Host port of the API's Postgres. Read by Docker Compose, not by the apps                                                     |
-| `AI_VALKEY_PORT`                 | compose | `6382`                  | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                                                | <!-- kit:ai -->         |
-| `AI_POSTGRES_PORT`               | compose | `5442`                  | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                                              | <!-- kit:ai -->         |
-| `MAILPIT_SMTP_PORT`              | compose | `1025`                  | Mailpit SMTP. Read by Docker Compose, not by the apps                                                                        |
-| `MAILPIT_UI_PORT`                | compose | `8025`                  | Mailpit web UI. Read by Docker Compose, not by the apps                                                                      |
-| `GRAFANA_PORT`                   | compose | `3030`                  | Grafana (dev telemetry). Read by Docker Compose, not by the apps                                                             | <!-- kit:monitoring --> |
-| `OTLP_GRPC_PORT`                 | compose | `4317`                  | OTLP gRPC receiver. Read by Docker Compose, not by the apps                                                                  | <!-- kit:monitoring --> |
-| `OTLP_HTTP_PORT`                 | compose | `4318`                  | OTLP HTTP receiver. Read by Docker Compose, not by the apps                                                                  | <!-- kit:monitoring --> |
+| `API_VALKEY_PORT`                | compose | `6381`                  | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps                                    | <!-- kit:cache-host -->    |
+| `API_POSTGRES_PORT`              | compose | `5441`                  | Host port of the API's Postgres. Read by Docker Compose, not by the apps                                                     | <!-- kit:database-host --> |
+| `AI_VALKEY_PORT`                 | compose | `6382`                  | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                                                | <!-- kit:ai -->            |
+| `AI_POSTGRES_PORT`               | compose | `5442`                  | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                                              | <!-- kit:ai -->            |
+| `MAILPIT_SMTP_PORT`              | compose | `1025`                  | Mailpit SMTP. Read by Docker Compose, not by the apps                                                                        | <!-- kit:mail-host -->     |
+| `MAILPIT_UI_PORT`                | compose | `8025`                  | Mailpit web UI. Read by Docker Compose, not by the apps                                                                      | <!-- kit:mail-host -->     |
+| `GRAFANA_PORT`                   | compose | `3030`                  | Grafana (dev telemetry). Read by Docker Compose, not by the apps                                                             | <!-- kit:monitoring -->    |
+| `OTLP_GRPC_PORT`                 | compose | `4317`                  | OTLP gRPC receiver. Read by Docker Compose, not by the apps                                                                  | <!-- kit:monitoring -->    |
+| `OTLP_HTTP_PORT`                 | compose | `4318`                  | OTLP HTTP receiver. Read by Docker Compose, not by the apps                                                                  | <!-- kit:monitoring -->    |
 
 ### Using a `.env` file
 

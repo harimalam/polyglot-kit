@@ -47,10 +47,14 @@ export function featuresAfterAdd(
 		if (!known.has(id)) throw new Error(`Unknown feature "${id}"`);
 	}
 	const add = new Set(ids);
-	const shells = ["tauri", "electron"];
-	if (add.has("desktop") && !shells.some((s) => add.has(s)))
-		for (const s of shells) add.add(s);
-	if (shells.some((s) => add.has(s))) add.add("desktop");
+	// A feature and the parts it implies (desktop: tauri/electron; database: its bundled service).
+	// Adding the whole brings every part; adding a part brings the whole.
+	for (const whole of all) {
+		const parts = whole.implies ?? [];
+		if (add.has(whole.id) && !parts.some((part) => add.has(part)))
+			for (const part of parts) add.add(part);
+		if (parts.some((part) => add.has(part))) add.add(whole.id);
+	}
 	const kept = new Set(
 		all.map((f) => f.id).filter((id) => !removed.includes(id)),
 	);

@@ -18,6 +18,7 @@ services:
       # dns:/// resolves every ai-grpc task (dnsrr) and round-robins per request. # kit:ai
       AI_GRPC_ADDRESS: dns:///ai-grpc${ENV_SUFFIX:-}:50051 # kit:ai
       DB_HOST: api-postgres # kit:database
+      VALKEY_HOST: api-valkey # kit:cache
       DB_PASSWORD_FILE: /run/secrets/api_postgres_password # kit:database
     secrets: # kit:database
       - api_postgres_password # kit:database
@@ -53,7 +54,7 @@ services:
         - traefik.http.services.api${ENV_SUFFIX:-}.loadbalancer.healthcheck.path=/readyz
         - traefik.http.services.api${ENV_SUFFIX:-}.loadbalancer.healthcheck.interval=10s
 
-  # kit:begin cache
+  # kit:begin cache-host
   api-valkey:
     image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     command:
@@ -81,9 +82,9 @@ services:
       resources:
         limits: { cpus: "0.5", memory: 256M }
       restart_policy: { condition: any }
-  # kit:end cache
+  # kit:end cache-host
 
-  # kit:begin database
+  # kit:begin database-host
   api-postgres:
     image: pgvector/pgvector:1.0.0-pg19@sha256:982950097fbc56a7e66f3e2a064d767c7421bd58cf879d9ea1e4be403e2bb837
     environment:
@@ -111,7 +112,7 @@ services:
       resources:
         limits: { cpus: "1", memory: 1G }
       restart_policy: { condition: any }
-  # kit:end database
+  # kit:end database-host
 
 networks:
   platform:
@@ -119,16 +120,18 @@ networks:
     external: true
 
 volumes:
-  valkey-data: # kit:cache
-  postgres-data: # kit:database
+  valkey-data: # kit:cache-host
+  postgres-data: # kit:database-host
 
 # kit:begin database
 secrets:
   api_postgres_password:
     external: true
     name: ${API_POSTGRES_PASSWORD_SECRET:?run sync secrets first}
+# kit:end database
 
+# kit:begin database-host
 configs:
   pgvector_init:
     file: ../../infra/postgres/init-pgvector.sql
-# kit:end database
+# kit:end database-host

@@ -9,9 +9,11 @@ export API_IMAGE=r.test/kit-api@sha256:0 WEB_IMAGE=r.test/kit-web@sha256:0
 export AI_IMAGE=r.test/kit-ai-grpc@sha256:0 # kit:ai
 export API_POSTGRES_PASSWORD_SECRET=api_pw AI_POSTGRES_PASSWORD_SECRET=ai_pw
 export INFISICAL_DB_PASSWORD=x INFISICAL_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef INFISICAL_AUTH_SECRET=x
-export KEYCLOAK_DB_PASSWORD=x KEYCLOAK_ADMIN_PASSWORD=x # kit:auth
+export KEYCLOAK_DB_PASSWORD=x KEYCLOAK_ADMIN_PASSWORD=x # kit:auth-host
 export GRAFANA_ADMIN_PASSWORD=x # kit:monitoring
 export GITHUB_REPOSITORY=owner/repo RUNNER_ACCESS_TOKEN=x
+# Required only when the database or cache is external (the bundled service was removed).
+export DB_HOST=db.example.test VALKEY_HOST=cache.example.test
 
 echo "compose.dev.yaml"
 # With every backing service removed there is nothing left to start.

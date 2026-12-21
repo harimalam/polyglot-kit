@@ -21,7 +21,7 @@ npx create-polyglot-kit my-app                       # asks what to keep
 npx create-polyglot-kit my-app --preset hackathon    # or --without mobile,mail
 ```
 
-Without options it asks where to create the project, what you are building (a preset or Custom), and for Custom the apps (AI service, mobile, desktop and its shell), the add-ons (database, cache, mail, storage, auth, monitoring, image scanning) and the deployment environments. It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `-y` / `--yes` (accept the defaults, the `solo` preset), `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
+Without options it asks where to create the project, what you are building (a preset or Custom), and for Custom the apps (AI service, mobile, desktop and its shell), the add-ons (database, cache, mail, storage, auth, monitoring, image scanning), where each service runs (bundled, or your own) and the deployment environments. It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `-y` / `--yes` (accept the defaults, the `solo` preset), `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
 
 ### Versions
 
@@ -47,6 +47,10 @@ Maintainers publish it from `tools/create-polyglot-kit`: bump `version` there, t
 | `auth`       | Keycloak token verification                                |
 | `monitoring` | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)           |
 | `scan`       | Trivy scan of every image in CI                            |
+
+### Your own service instead of the bundled one
+
+`database`, `cache`, `mail`, `storage` and `auth` each have a bundled service (a container in dev and the deploy stack) that you can drop while keeping the module: `database-host`, `cache-host`, `mail-host`, `storage-host`, `auth-host`. Removing it leaves the code and points `.env.example` at placeholders for your own server (RDS, Upstash, Resend, S3, an OIDC issuer). In the deploy stack the API then requires `DB_HOST` / `VALKEY_HOST` from the environment. Switch later with `pnpm kit remove database-host --yes` or `pnpm kit add database-host --yes`. Removing `database` removes its bundled service too.
 
 Presets: `minimal` (core only), `hackathon` (web, api, database, AI; one environment), `solo` (everything but Keycloak), `enterprise` (everything, three environments).
 

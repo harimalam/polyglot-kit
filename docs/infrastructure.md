@@ -12,7 +12,7 @@ Everything needed to run the kit on your own servers: local dependencies for dev
 | `apps/web/stack.yaml`                                              | Web (stateless, no data store)                                                        | Swarm, per app   |
 | `infra/traefik`                                                    | Edge proxy, TLS, health-checked routing                                               | Swarm, central   |
 | `infra/infisical`                                                  | Secrets manager (with its own Postgres)                                               | Swarm, central   |
-| `infra/keycloak`                                                   | SSO (with its own Postgres)                                                           | Swarm, central   | <!-- kit:auth -->       |
+| `infra/keycloak`                                                   | SSO (with its own Postgres)                                                           | Swarm, central   | <!-- kit:auth-host -->  |
 | `infra/observability`                                              | OpenTelemetry Collector, Tempo, Loki, Prometheus, Grafana                             | Swarm, central   | <!-- kit:monitoring --> |
 | `infra/harbor`                                                     | Registry (official installer, see below)                                              | one node         |
 | `infra/runners`                                                    | Ephemeral self-hosted GitHub runners                                                  | Swarm, central   |
@@ -29,12 +29,12 @@ pnpm dev              # apps still run natively
 
 | Service             | Address (127.0.0.1)                                               |
 | ------------------- | ----------------------------------------------------------------- |
-| API Valkey          | `6381`                                                            | <!-- kit:cache -->      |
-| API Postgres        | `5441`, user/password `kit`/`kit`, database `api`                 | <!-- kit:database -->   |
-| AI service Valkey   | `6382`                                                            | <!-- kit:ai -->         |
-| AI service Postgres | `5442`, user/password `kit`/`kit`, database `ai`                  | <!-- kit:ai -->         |
-| Mailpit             | SMTP `1025`, UI http://localhost:8025                             | <!-- kit:mail -->       |
-| Grafana (otel-lgtm) | http://localhost:3030 (login `admin`/`admin`); OTLP `4317`/`4318` | <!-- kit:monitoring --> |
+| API Valkey          | `6381`                                                            | <!-- kit:cache-host -->    |
+| API Postgres        | `5441`, user/password `kit`/`kit`, database `api`                 | <!-- kit:database-host --> |
+| AI service Valkey   | `6382`                                                            | <!-- kit:ai -->            |
+| AI service Postgres | `5442`, user/password `kit`/`kit`, database `ai`                  | <!-- kit:ai -->            |
+| Mailpit             | SMTP `1025`, UI http://localhost:8025                             | <!-- kit:mail-host -->     |
+| Grafana (otel-lgtm) | http://localhost:3030 (login `admin`/`admin`); OTLP `4317`/`4318` | <!-- kit:monitoring -->    |
 
 Credentials are dev-only and bound to localhost. Ports are overridable through the variables in `.env.example` (Compose reads the root `.env`). Use a unique project name (`docker compose -p <name> ...`) if you run a second checkout.
 
@@ -59,7 +59,7 @@ Databases are pinned to `data=true` nodes because their volumes are local. Move 
 cp infra/.env.example infra/.env     # on the manager; fill it in. It is gitignored.
 infra/scripts/up.sh traefik          # creates the shared kit-platform network
 infra/scripts/up.sh infisical
-infra/scripts/up.sh keycloak # kit:auth
+infra/scripts/up.sh keycloak # kit:auth-host
 infra/scripts/up.sh observability # kit:monitoring
 infra/harbor/install.sh              # registry
 infra/scripts/up.sh runners

@@ -31,6 +31,14 @@ test("adding desktop alone brings both shells", () => {
 	assert.ok(keep.includes("tauri") && keep.includes("electron"));
 });
 
+test("adding a module brings its bundled service; adding only the service brings the module", () => {
+	const gone = ["database", "database-host"];
+	const whole = featuresAfterAdd(features, gone, ["database"]);
+	assert.ok(whole.includes("database") && whole.includes("database-host"));
+	const part = featuresAfterAdd(features, gone, ["database-host"]);
+	assert.ok(part.includes("database") && part.includes("database-host"));
+});
+
 test("an unknown feature is rejected, and removedFor is the complement", () => {
 	assert.throws(
 		() => featuresAfterAdd(features, [], ["nope"]),

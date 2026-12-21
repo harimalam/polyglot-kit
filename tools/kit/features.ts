@@ -254,8 +254,8 @@ export const features: Feature[] = [
 			"apps/api/drizzle.config.ts",
 			"apps/api/src/config/env.database.spec.ts",
 			"apps/api/test/database.integration.spec.ts",
-			"apps/api/compose.dev.database.yaml",
 		],
+		implies: ["database-host"],
 		json: [
 			{ file: "apps/api/package.json", delete: ["scripts", "db:generate"] },
 			{
@@ -287,8 +287,43 @@ export const features: Feature[] = [
 					"DB_PASSWORD",
 					"DB_PASSWORD_FILE",
 					"DB_MIGRATE_ON_START",
-					"API_POSTGRES_PORT",
 				],
+			},
+		],
+	},
+	{
+		id: "database-host",
+		title: "Bundled PostgreSQL service",
+		description:
+			"The Postgres container in dev and the deploy stack. Remove it to use your own server (RDS, Neon, Supabase...) through DB_HOST",
+		paths: ["apps/api/compose.dev.database.yaml"],
+		json: [
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: ["API_POSTGRES_PORT"],
+			},
+		],
+		edits: [
+			{
+				file: "apps/api/stack.yaml",
+				from: "DB_HOST: api-postgres",
+				to: "DB_HOST: ${DB_HOST:?set DB_HOST to your PostgreSQL host}",
+			},
+			{
+				file: ".env.example",
+				from: "# PostgreSQL (the compose.dev.yaml database: `pnpm infra:dev`). Leave DB_HOST unset to run without one.",
+				to: "# PostgreSQL: your own server (RDS, Neon, Supabase...). Leave DB_HOST unset to run without one.",
+			},
+			{
+				file: ".env.example",
+				from: "DB_HOST=127.0.0.1\nDB_PORT=5441\nDB_USER=kit\nDB_NAME=api\nDB_PASSWORD=kit\n",
+				to: "# DB_HOST=db.example.com\n# DB_PORT=5432\n# DB_USER=app\n# DB_NAME=app\n# DB_PASSWORD=\n",
+			},
+			{
+				file: "docs/development.md",
+				from: " (`5441` for the `compose.dev.yaml` database)",
+				to: "",
 			},
 		],
 	},
@@ -296,11 +331,8 @@ export const features: Feature[] = [
 		id: "cache",
 		title: "Valkey cache",
 		description: "Cache module and the API's Valkey in dev and deploy stacks",
-		paths: [
-			"apps/api/src/cache",
-			"apps/api/test/cache.integration.spec.ts",
-			"apps/api/compose.dev.cache.yaml",
-		],
+		paths: ["apps/api/src/cache", "apps/api/test/cache.integration.spec.ts"],
+		implies: ["cache-host"],
 		json: [
 			{ file: "apps/api/package.json", delete: ["dependencies", "ioredis"] },
 			{
@@ -311,8 +343,43 @@ export const features: Feature[] = [
 					"VALKEY_PORT",
 					"VALKEY_PASSWORD",
 					"VALKEY_PASSWORD_FILE",
-					"API_VALKEY_PORT",
 				],
+			},
+		],
+	},
+	{
+		id: "cache-host",
+		title: "Bundled Valkey service",
+		description:
+			"The Valkey container in dev and the deploy stack. Remove it to use your own Valkey or Redis (Upstash, ElastiCache...) through VALKEY_HOST",
+		paths: ["apps/api/compose.dev.cache.yaml"],
+		json: [
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: ["API_VALKEY_PORT"],
+			},
+		],
+		edits: [
+			{
+				file: "apps/api/stack.yaml",
+				from: "VALKEY_HOST: api-valkey",
+				to: "VALKEY_HOST: ${VALKEY_HOST:?set VALKEY_HOST to your Valkey or Redis host}",
+			},
+			{
+				file: ".env.example",
+				from: "# Cache (Valkey from compose.dev.yaml). Unset VALKEY_HOST to run without one.",
+				to: "# Cache: your own Valkey or Redis (Upstash, ElastiCache...). Unset VALKEY_HOST to run without one.",
+			},
+			{
+				file: ".env.example",
+				from: "VALKEY_HOST=127.0.0.1\nVALKEY_PORT=6381\n",
+				to: "# VALKEY_HOST=cache.example.com\n# VALKEY_PORT=6379\n",
+			},
+			{
+				file: "docs/development.md",
+				from: " (`6381` for the `compose.dev.yaml` one)",
+				to: "",
 			},
 		],
 	},
@@ -321,6 +388,7 @@ export const features: Feature[] = [
 		title: "Mail",
 		description: "Mail module (SMTP and Resend) and Mailpit in dev",
 		paths: ["apps/api/src/mail", "apps/api/test/mail.integration.spec.ts"],
+		implies: ["mail-host"],
 		json: [
 			{ file: "apps/api/package.json", delete: ["dependencies", "nodemailer"] },
 			{
@@ -341,9 +409,33 @@ export const features: Feature[] = [
 					"SMTP_PASSWORD_FILE",
 					"RESEND_API_KEY",
 					"RESEND_API_KEY_FILE",
-					"MAILPIT_SMTP_PORT",
-					"MAILPIT_UI_PORT",
 				],
+			},
+		],
+	},
+	{
+		id: "mail-host",
+		title: "Bundled Mailpit",
+		description:
+			"The Mailpit container that catches mail in dev. Remove it to send through your own provider (Resend, SES, any SMTP server)",
+		paths: [],
+		json: [
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: ["MAILPIT_SMTP_PORT", "MAILPIT_UI_PORT"],
+			},
+		],
+		edits: [
+			{
+				file: ".env.example",
+				from: "# Mail: Mailpit catches everything locally (UI http://localhost:8025). Production: smtp or resend.\nMAIL_PROVIDER=smtp\nMAIL_FROM=App <noreply@localhost>\nSMTP_HOST=127.0.0.1\nSMTP_PORT=1025\n",
+				to: "# Mail: your own provider, smtp or resend. Unset means sending fails with a clear error.\n# MAIL_PROVIDER=smtp\n# MAIL_FROM=App <noreply@example.com>\n# SMTP_HOST=smtp.example.com\n# SMTP_PORT=587\n",
+			},
+			{
+				file: "docs/development.md",
+				from: "SMTP server (Mailpit in development)",
+				to: "SMTP server",
 			},
 		],
 	},
@@ -355,8 +447,8 @@ export const features: Feature[] = [
 		paths: [
 			"apps/api/src/storage",
 			"apps/api/test/storage.integration.spec.ts",
-			"apps/api/compose.dev.storage.yaml",
 		],
+		implies: ["storage-host"],
 		json: [
 			{
 				file: "apps/api/package.json",
@@ -377,8 +469,33 @@ export const features: Feature[] = [
 					"STORAGE_SECRET_ACCESS_KEY",
 					"STORAGE_SECRET_ACCESS_KEY_FILE",
 					"STORAGE_FORCE_PATH_STYLE",
-					"API_STORAGE_PORT",
 				],
+			},
+		],
+	},
+	{
+		id: "storage-host",
+		title: "Bundled S3 storage (RustFS)",
+		description:
+			"The RustFS container in dev. Remove it to use your own S3-compatible storage (AWS S3, R2, MinIO, SeaweedFS...)",
+		paths: ["apps/api/compose.dev.storage.yaml"],
+		json: [
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: ["API_STORAGE_PORT"],
+			},
+		],
+		edits: [
+			{
+				file: ".env.example",
+				from: "# Object storage (RustFS from compose.dev.yaml, S3-compatible). Create the bucket once, e.g. with any S3 client.\nSTORAGE_BUCKET=kit-dev\nSTORAGE_ENDPOINT=http://127.0.0.1:9000\nSTORAGE_ACCESS_KEY_ID=kit-dev\nSTORAGE_SECRET_ACCESS_KEY=kit-dev-secret\n",
+				to: "# Object storage: your own S3-compatible service. Unset STORAGE_BUCKET disables it.\n# STORAGE_BUCKET=my-bucket\n# STORAGE_ENDPOINT=https://s3.example.com\n# STORAGE_ACCESS_KEY_ID=\n# STORAGE_SECRET_ACCESS_KEY=\n",
+			},
+			{
+				file: "docs/development.md",
+				from: "S3-compatible endpoint (RustFS `http://127.0.0.1:9000`); unset for AWS S3",
+				to: "S3-compatible endpoint; unset for AWS S3",
 			},
 		],
 	},
@@ -386,7 +503,8 @@ export const features: Feature[] = [
 		id: "auth",
 		title: "Keycloak authentication",
 		description: "Token verification guard, roles, and the Keycloak stack",
-		paths: ["apps/api/src/auth", "infra/keycloak"],
+		paths: ["apps/api/src/auth"],
+		implies: ["auth-host"],
 		json: [
 			{ file: "apps/api/package.json", delete: ["dependencies", "jose"] },
 			{
@@ -395,6 +513,13 @@ export const features: Feature[] = [
 				values: ["KEYCLOAK_ISSUER", "KEYCLOAK_AUDIENCE"],
 			},
 		],
+	},
+	{
+		id: "auth-host",
+		title: "Bundled Keycloak",
+		description:
+			"The Keycloak stack (infra/keycloak). Remove it to use an identity provider you already run (any OpenID Connect issuer: Keycloak, Auth0, Entra...)",
+		paths: ["infra/keycloak"],
 		edits: [{ file: "infra/scripts/up.sh", from: "|keycloak", to: "" }],
 	},
 	{

@@ -87,6 +87,26 @@ const APPS = FEATURES.filter((f) =>
 const ADDONS = FEATURES.filter(
 	(f) => !["ai", "mobile", "desktop"].includes(f.value),
 );
+/** Add-ons that run a service of their own: bundled in the project, or one you already have. */
+const HOSTING = {
+	database: [
+		"Bundled PostgreSQL (Docker)",
+		"Your own server (RDS, Neon, Supabase...)",
+	],
+	cache: [
+		"Bundled Valkey (Docker)",
+		"Your own Valkey or Redis (Upstash, ElastiCache...)",
+	],
+	mail: ["Bundled Mailpit in dev", "Your own provider (Resend, SES, any SMTP)"],
+	storage: [
+		"Bundled RustFS in dev",
+		"Your own S3 (AWS, R2, MinIO, SeaweedFS...)",
+	],
+	auth: [
+		"Bundled Keycloak",
+		"An identity provider you already run (any OIDC issuer)",
+	],
+};
 const ENVIRONMENTS = [
 	{ value: "dev", label: "dev only", hint: "hackathons: every push deploys" },
 	{
@@ -106,7 +126,8 @@ const ALL_IDS = FEATURES.map((f) => f.value);
 const HELP = `create-polyglot-kit [directory] [options]
 
   --preset <name>     ${PRESET_IDS.join(" | ")} (skips the questions)
-  --without a,b       drop these features (${[...ALL_IDS, "tauri", "electron"].join(", ")})
+  --without a,b       drop these features (${[...ALL_IDS, "tauri", "electron"].join(", ")}); add -host to
+                      keep a module but not its bundled service (database-host, cache-host, ...)
   -y, --yes           accept the defaults (the "solo" preset) without asking
   --no-git            do not initialize a git repository
   --repo owner/name   template repository (default ${DEFAULT_REPO})
@@ -317,6 +338,22 @@ async function ask() {
 			required: false,
 		}),
 	);
+	// Where each service lives. Choosing "own" keeps the code and drops the bundled container.
+	const external = [];
+	for (const id of addons.filter((a) => HOSTING[a])) {
+		const [bundled, own] = HOSTING[id];
+		const hosting = cancelled(
+			await p.select({
+				message: `${FEATURES.find((f) => f.value === id)?.label}: where does it run?`,
+				options: [
+					{ value: "bundled", label: bundled, hint: "recommended" },
+					{ value: "own", label: own },
+				],
+				initialValue: "bundled",
+			}),
+		);
+		if (hosting === "own") external.push(`${id}-host`);
+	}
 	const environments = cancelled(
 		await p.select({
 			message: "Deployment environments?",
@@ -327,6 +364,7 @@ async function ask() {
 
 	const kept = [...apps, ...addons];
 	const without = ALL_IDS.filter((id) => !kept.includes(id));
+	without.push(...external);
 	if (shell === "tauri") without.push("electron");
 	if (shell === "electron") without.push("tauri");
 	const keptNames = FEATURES.filter((f) => kept.includes(f.value)).map((f) =>
@@ -337,7 +375,7 @@ async function ask() {
 	return {
 		kitArgs: ["--without", without.join(",")],
 		environments,
-		summary: `Custom: ${keptNames.join(", ") || "core only"}; environments ${environments}`,
+		summary: `Custom: ${keptNames.join(", ") || "core only"}${external.length ? ` (own: ${external.map((id) => id.replace("-host", "")).join(", ")})` : ""}; environments ${environments}`,
 	};
 }
 
