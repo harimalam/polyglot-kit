@@ -7,6 +7,7 @@ pnpm kit list                       # features and whether each is still present
 pnpm kit init --preset hackathon    # or: minimal | solo | enterprise (interactive without flags)
 pnpm kit init --without mobile,mail # pick features yourself
 pnpm kit remove cache --yes         # remove one later (a dry run without --yes)
+pnpm kit add cache --yes            # bring a removed feature back (a dry run without --yes)
 pnpm kit doctor                     # check the project is consistent
 pnpm kit env dev,prod --apply       # choose environments (sets the ENVIRONMENTS repo variable)
 ```
@@ -56,9 +57,13 @@ A removal deletes the feature's paths, edits JSON (dependencies, scripts, env pa
 
 Then it runs `pnpm install` and `pnpm lint:fix`, and `doctor` verifies the result. Removed features are recorded in `.kit.json`.
 
+## Adding a feature back
+
+`pnpm kit add database --yes` restores the files, dependencies, scripts and tagged code of a removed feature, then runs `pnpm install` and `pnpm lint:fix`. Adding `tauri` or `electron` also brings back `desktop`; adding `desktop` alone brings both shells. It needs network access to GitHub, and a clean git tree (or `--force`).
+
 ## Limits
 
-- **Removal only.** The CLI cannot add a feature back, because the source is gone. Decide up front, or restore it from git history.
+- **Adding back** (`kit add`) downloads the template release your project came from (recorded in `.kit.json` by `create-polyglot-kit`; a project cloned by hand needs `--from <path to a template checkout>`). It builds that template twice, as your project was and as it should be, and merges the difference into your files like a git three-way merge: files you did not touch are replaced, files you edited are merged, and clashes get conflict markers to resolve. `README.md`, lockfiles and `.kit.json` are not merged.
 - Prose in the docs is not rewritten: lines that name a removed script or file are removed, but paragraphs that still mention the AI service or mobile app are yours to edit.
 - CI generates seven combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`, no `desktop`, Electron only, Tauri only. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
 - The working tree must be clean (or pass `--force`), so each removal is one reviewable diff.

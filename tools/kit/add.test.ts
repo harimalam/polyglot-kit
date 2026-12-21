@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { featuresAfterAdd, merge, removedFor } from "./add.ts";
+import { features } from "./features.ts";
+
+test("adding a desktop shell also brings desktop, but not the other shell", () => {
+	const keep = featuresAfterAdd(
+		features,
+		["desktop", "tauri", "electron"],
+		["tauri"],
+	);
+	assert.ok(keep.includes("desktop") && keep.includes("tauri"));
+	assert.ok(!keep.includes("electron"));
+});
+
+test("adding desktop alone brings both shells", () => {
+	const keep = featuresAfterAdd(
+		features,
+		["desktop", "tauri", "electron"],
+		["desktop"],
+	);
+	assert.ok(keep.includes("tauri") && keep.includes("electron"));
+});
+
+test("an unknown feature is rejected, and removedFor is the complement", () => {
+	assert.throws(
+		() => featuresAfterAdd(features, [], ["nope"]),
+		/Unknown feature/,
+	);
+	const all = features.map((f) => f.id);
+	assert.deepEqual(removedFor(features, all), []);
+	assert.deepEqual(removedFor(features, []).sort(), [...all].sort());
+});
+
+function tree(files: Record<string, string>): string {
+	const dir = mkdtempSync(join(tmpdir(), "kit-test-"));
+	for (const [name, text] of Object.entries(files)) {
+		mkdirSync(join(dir, name, ".."), { recursive: true });
+		writeFileSync(join(dir, name), text);
+	}
+	return dir;
+}
+
+test("merge: untouched files are replaced, your edits are merged, clashes get markers", () => {
+	const base = tree({
+		"a.txt": "one\ntwo\nthree\n",
+		"b.txt": "x\n",
+		"c.txt": "keep\n",
+	});
+	const target = tree({
+		"a.txt": "one\ntwo\nthree\nfeature\n",
+		"b.txt": "y\n",
+		"c.txt": "keep\n",
+		"new.txt": "n\n",
+	});
+	const project = tree({
+		"a.txt": "mine\ntwo\nthree\n",
+		"b.txt": "x\n",
+		"c.txt": "keep\n",
+	});
+	try {
+		const r = merge(project, base, target);
+		assert.equal(
+			readFileSync(join(project, "a.txt"), "utf8"),
+			"mine\ntwo\nthree\nfeature\n",
+		);
+		assert.equal(readFileSync(join(project, "b.txt"), "utf8"), "y\n");
+		assert.equal(readFileSync(join(project, "new.txt"), "utf8"), "n\n");
+		assert.deepEqual(r.merged, ["a.txt"]);
+		assert.deepEqual(r.conflicts, []);
+
+		writeFileSync(join(project, "b.txt"), "z\n"); // you changed the line the template changed
+		const again = merge(project, base, target);
+		assert.deepEqual(again.conflicts, ["b.txt"]);
+		assert.match(readFileSync(join(project, "b.txt"), "utf8"), /<<<<<<</);
+	} finally {
+		for (const d of [base, target, project])
+			rmSync(d, { recursive: true, force: true });
+	}
+});

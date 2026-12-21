@@ -566,6 +566,14 @@ async function main() {
 				const args = ["tools/kit/cli.ts", "init", ...choice.kitArgs, "--yes"];
 				if (!committed) args.push("--force");
 				await must("the kit CLI", process.execPath, args, { cwd: dir });
+				// So `kit add` can fetch the removed files later.
+				if (ref && !values.from)
+					await must(
+						"kit template",
+						process.execPath,
+						["tools/kit/cli.ts", "template", `${values.repo}@${ref}`],
+						{ cwd: dir },
+					);
 				if (choice.environments)
 					await must(
 						"kit env",

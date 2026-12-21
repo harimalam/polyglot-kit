@@ -27,7 +27,7 @@
 		"kit": "node tools/kit/cli.ts",
 		"versions": "node scripts/versions.mjs",
 		"bootstrap": "bash scripts/bootstrap.sh",
-		"test:kit": "node --test tools/kit/engine.test.ts",
+		"test:kit": "node --test tools/kit/engine.test.ts tools/kit/add.test.ts",
 		"infra:check": "bash scripts/validate-infra.sh",
 		"check": "pnpm lint && pnpm docs:check && pnpm workflows:check && pnpm test:kit && turbo run typecheck test && pnpm lint:py && pnpm lint:proto && pnpm lint:rust",
 		"lint:rust": "cd apps/desktop/src-tauri && if command -v cargo >/dev/null 2>&1; then cargo fmt --check; else echo 'cargo is not installed: skipping the Rust format check (CI runs it)'; fi",
