@@ -18,6 +18,7 @@ import {
 	fetchTemplate,
 	merge,
 	removedFor,
+	syncReadmeDocs,
 	type TemplateSource,
 } from "./add.ts";
 import { apply, doctor, plan } from "./engine.ts";
