@@ -4,6 +4,7 @@ import { NestFactory } from "@nestjs/core";
 import { type NestNodeApplication, NodeAdapter } from "@nestjs/platform-node";
 import helmet from "helmet";
 import { AppModule } from "./app.module.js";
+import { accessLog } from "./common/access-log.js";
 import { requestId } from "./common/request-id.js";
 import { type Env, parseOrigins } from "./config/env.js";
 
@@ -25,6 +26,7 @@ async function bootstrap() {
 	// SIGTERM/SIGINT -> graceful close (needed for containers and `turbo dev` restarts).
 	app.enableShutdownHooks();
 	app.use(requestId);
+	app.use(accessLog);
 	// Security headers (an API returns JSON, so the default CSP is already tight enough).
 	app.use(helmet());
 	// Browsers on another origin (apps/web) and desktop webviews need CORS; native mobile does not.

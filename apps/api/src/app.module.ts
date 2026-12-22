@@ -1,15 +1,17 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { APP_GUARD } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AiModule } from "./ai/ai.module.js"; // kit:ai-service
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
 import { AuthModule } from "./auth/auth.module.js"; // kit:auth
 import { CacheModule } from "./cache/cache.module.js"; // kit:cache
+import { AllExceptionsFilter } from "./common/all-exceptions.filter.js";
 import { ReadinessModule } from "./common/readiness.js";
 import { type Env, validateEnv } from "./config/env.js";
 import { DatabaseModule } from "./database/database.module.js"; // kit:database
+import { DocsController } from "./docs/docs.controller.js";
 import { HealthModule } from "./health/health.module.js";
 import { MailModule } from "./mail/mail.module.js"; // kit:mail
 import { StorageModule } from "./storage/storage.module.js"; // kit:storage
@@ -42,7 +44,11 @@ import { StorageModule } from "./storage/storage.module.js"; // kit:storage
 		AiModule, // kit:ai-service
 		HealthModule,
 	],
-	controllers: [AppController],
-	providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+	controllers: [AppController, DocsController],
+	providers: [
+		AppService,
+		{ provide: APP_GUARD, useClass: ThrottlerGuard },
+		{ provide: APP_FILTER, useClass: AllExceptionsFilter },
+	],
 })
 export class AppModule {}

@@ -20,6 +20,11 @@ export const envSchema = z.object({
 	// Added to CORS_ORIGINS: e.g. the desktop app's origins (tauri://localhost).
 	CORS_EXTRA_ORIGINS: z.string().default(""),
 	LOG_LEVEL: z.enum(["debug", "log", "warn", "error"]).default("log"),
+	// /docs and /openapi.json: unset means on outside production and off in production.
+	DOCS_ENABLED: z
+		.enum(["true", "false"])
+		.optional()
+		.transform((v) => (v === undefined ? undefined : v === "true")),
 	THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
 	THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
 	// kit:begin database
