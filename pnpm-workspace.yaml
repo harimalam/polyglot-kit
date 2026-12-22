@@ -11,3 +11,7 @@ allowBuilds:
 catalog:
   # Pinned to 6.x: Expo SDK 58, Nest CLI and Next rely on the TS JS API, which the 7.x native port lacks.
   typescript: ~6.0.3
+
+overrides:
+  # plist < 5.0.1 has a recursion DoS (GHSA-rwwr-mcmf-whxp); it is only reached through Expo config plugins at prebuild.
+  plist: ">=5.0.1"
