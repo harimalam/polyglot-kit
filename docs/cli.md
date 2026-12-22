@@ -25,6 +25,8 @@ Without options it asks where to create the project, what you are building (a pr
 
 ### Versions
 
+**Already have a repository?** Clone or `git init` it, then run `npx create-polyglot-kit .` inside it. The folder may hold only what a new repository starts with: `.git`, `README.md`, `LICENSE`, `.gitignore`. The scaffolder keeps your history, branch, remote and license, adds two commits on top, and replaces the README with one that describes the project. Anything else in the folder and it stops without writing.
+
 You do not pick framework versions: every template release ships one set (NestJS, Next.js, Expo, TypeScript, Node, Postgres and so on) that CI proved works together, and `npx create-polyglot-kit` downloads the **latest release** by default. It prints the versions you got; `pnpm versions` prints them again later and only lists what you still have. `--ref v1.2.0` pins an older release, `--ref main` takes the unreleased tip.
 
 How the set stays current: Renovate opens upgrade pull requests, merges minor and patch updates when CI is green, and holds majors and the Expo SDK group for review. A weekly canary (`canary-latest.yml`) tries the newest of everything and opens an issue if `pnpm check` breaks. Pushing a tag `v1.3.0` runs `pnpm check`, then publishes a release whose notes list the versions.

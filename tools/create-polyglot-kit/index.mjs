@@ -291,8 +291,24 @@ function validateDir(value) {
 	if (!/^[a-z0-9][a-z0-9._-]*$/i.test(basename(resolve(name))))
 		return "Use letters, digits, . _ - (no spaces)";
 	const dir = resolve(name);
-	if (existsSync(dir) && readdirSync(dir).length > 0)
-		return `${name} already exists and is not empty`;
+	if (existsSync(dir) && !isStarterDir(dir))
+		return `${name} already has files in it (only a new repository's .git, README, LICENSE and .gitignore are allowed)`;
+}
+
+/** Empty, or only what a fresh repository starts with (git init, "Add a README", a license, a .gitignore). */
+const STARTER_FILES = new Set([
+	".git",
+	".gitignore",
+	".gitattributes",
+	".DS_Store",
+	"README",
+	"README.md",
+	"LICENSE",
+	"LICENSE.md",
+	"LICENSE.txt",
+]);
+function isStarterDir(dir) {
+	return readdirSync(dir).every((name) => STARTER_FILES.has(name));
 }
 
 function cancelled(value) {
@@ -618,6 +634,11 @@ async function main() {
 		);
 
 	mkdirSync(dir, { recursive: true });
+	// A repository you already created keeps its history and its license; the template adds the rest.
+	const hasRepo = existsSync(join(dir, ".git"));
+	const ownLicenses = readdirSync(dir)
+		.filter((name) => name.startsWith("LICENSE"))
+		.map((name) => [name, readFileSync(join(dir, name))]);
 	try {
 		let ref = values.ref;
 		await step("Downloading the template", "Template downloaded", async () => {
@@ -627,6 +648,13 @@ async function main() {
 		});
 		if (ref) p.log.info(`Template ${dim(`${values.repo}@${ref}`)}`);
 
+		if (ownLicenses.length) {
+			for (const name of readdirSync(dir))
+				if (name.startsWith("LICENSE"))
+					rmSync(join(dir, name), { force: true });
+			for (const [name, text] of ownLicenses)
+				writeFileSync(join(dir, name), text);
+		}
 		// The scaffolder and its publish workflow belong to the template, not to your project.
 		rmSync(join(dir, "tools", "create-polyglot-kit"), {
 			recursive: true,
@@ -671,12 +699,17 @@ async function main() {
 		};
 		let committed = false;
 		if (useGit)
-			await step("Initializing git", "Git repository created", async () => {
-				await must("git init", "git", ["init", "-q", "-b", "main"], {
-					cwd: dir,
-				});
-				committed = await commit("Initial commit from create-polyglot-kit");
-			});
+			await step(
+				hasRepo ? "Using your git repository" : "Initializing git",
+				hasRepo ? "Committed to your repository" : "Git repository created",
+				async () => {
+					if (!hasRepo)
+						await must("git init", "git", ["init", "-q", "-b", "main"], {
+							cwd: dir,
+						});
+					committed = await commit("Initial commit from create-polyglot-kit");
+				},
+			);
 
 		await step(
 			"Applying your choices and installing dependencies (about a minute)",
