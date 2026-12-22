@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 export BASE_DOMAIN=example.test ACME_EMAIL=ops@example.test
 export API_IMAGE=r.test/kit-api@sha256:0 WEB_IMAGE=r.test/kit-web@sha256:0 # placeholders; unused ones are harmless
-export AI_IMAGE=r.test/kit-ai-grpc@sha256:0 # kit:ai
+export AI_IMAGE=r.test/kit-ai-grpc@sha256:0 # kit:ai-service
 export API_POSTGRES_PASSWORD_SECRET=api_pw AI_POSTGRES_PASSWORD_SECRET=ai_pw
 export INFISICAL_DB_PASSWORD=x INFISICAL_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef INFISICAL_AUTH_SECRET=x
 export KEYCLOAK_DB_PASSWORD=x KEYCLOAK_ADMIN_PASSWORD=x # kit:auth-host
@@ -62,12 +62,12 @@ done
 ENV_SUFFIX=-dev docker stack config -c apps/api/stack.yaml | grep -q 'Host(`api-dev.example.test`)' \
   || { echo "error: api stack does not use the environment hostname" >&2; exit 1; }
 # kit:end api
-# kit:begin ai
+# kit:begin ai-service
 if [ -f services/ai-grpc/stack.yaml ]; then
   ENV_SUFFIX=-dev docker stack config -c services/ai-grpc/stack.yaml | grep -q 'ai-grpc-dev' \
     || { echo "error: ai stack does not use the environment alias" >&2; exit 1; }
 fi
-# kit:end ai
+# kit:end ai-service
 for s in infra/scripts/*.sh infra/lite/*.sh scripts/bootstrap.sh; do bash -n "$s"; done
 
 # The lite tier runs Traefik without Harbor's route: the override file must be picked up.

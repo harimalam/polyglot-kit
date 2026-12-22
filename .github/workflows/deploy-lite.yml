@@ -27,11 +27,11 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          # kit:begin ai
+          # kit:begin ai-service
           - app: ai
             dockerfile: services/ai-grpc/Dockerfile
             image: kit-ai-grpc
-          # kit:end ai
+          # kit:end ai-service
           - { app: api, dockerfile: apps/api/Dockerfile, image: kit-api } # kit:api
           - { app: web, dockerfile: apps/web/Dockerfile, image: kit-web } # kit:web
     steps:
@@ -83,7 +83,7 @@ jobs:
       fail-fast: true
       matrix:
         app:
-          - ai # kit:ai
+          - ai # kit:ai-service
           - api # kit:api
           - web # kit:web
     env:
@@ -102,7 +102,7 @@ jobs:
       - name: Resolve the image digest built for this commit
         run: |
           case "$APP" in
-            ai) name=kit-ai-grpc ;; # kit:ai
+            ai) name=kit-ai-grpc ;; # kit:ai-service
             *) name="kit-$APP" ;;
           esac
           image="ghcr.io/${GITHUB_REPOSITORY,,}/$name"
@@ -127,7 +127,7 @@ jobs:
         run: |
           case "$APP" in
             api) export POSTGRES_PASSWORD="$API_PW" ;; # kit:api
-            ai)  export POSTGRES_PASSWORD="$AI_PW" ;; # kit:ai
+            ai)  export POSTGRES_PASSWORD="$AI_PW" ;; # kit:ai-service
             *)   unset POSTGRES_PASSWORD ;;
           esac
           if [ "$APP" != web ]; then

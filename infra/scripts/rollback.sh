@@ -7,7 +7,7 @@ env="${2:?usage: rollback.sh <api|web|ai> <dev|staging|prod>}"
 case "$app" in
   api) svc=api ;; # kit:api
   web) svc=web ;; # kit:web
-  ai) svc=ai-grpc ;; # kit:ai
+  ai) svc=ai-grpc ;; # kit:ai-service
   *) echo "unknown app: $app" >&2; exit 1 ;;
 esac
 docker service rollback "kit-${app}-${env}_${svc}"

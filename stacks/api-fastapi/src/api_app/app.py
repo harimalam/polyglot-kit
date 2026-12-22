@@ -103,6 +103,9 @@ def create_app() -> FastAPI:
     from . import auth  # kit:auth
 
     auth.install(app)  # kit:auth
+    from . import ai  # kit:ai
+
+    ai.install(app)  # kit:ai
 
     @app.get("/", response_class=PlainTextResponse)
     async def hello() -> str:

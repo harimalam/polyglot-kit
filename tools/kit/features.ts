@@ -8,13 +8,13 @@ import type { Feature } from "./engine.ts";
 export const features: Feature[] = [
 	{
 		id: "ai",
-		title: "AI service",
+		title: "AI",
 		description:
-			"Python (FastAPI + gRPC) service, the proto contracts, the API's gRPC client and the generate demo in web and mobile",
+			"The generate demo in web, mobile and desktop, its contracts and hooks, and (FastAPI stack) the API's own AI module. Its part `ai-service` is the separate Python gRPC service the NestJS API calls",
+		implies: ["ai-service"],
+		// The FastAPI module lives at stacks/api-fastapi until a project switches to that stack.
+		optionalPaths: ["apps/api/src/api_app/ai", "apps/api/tests/test_ai.py"],
 		paths: [
-			"services/ai-grpc",
-			"packages/proto",
-			"apps/api/src/ai",
 			"packages/contracts/src/ai.ts",
 			"packages/features/src/use-generate.ts",
 			"packages/features/src/use-generate-stream.ts",
@@ -24,6 +24,34 @@ export const features: Feature[] = [
 			"apps/web/src/components/generate-demo.tsx",
 			"apps/desktop/src/generate-demo.tsx",
 			"apps/mobile/src/app/demo.tsx",
+		],
+		json: [
+			{
+				file: "packages/api-client/package.json",
+				set: ["scripts", "test"],
+				value: "vitest run --passWithNoTests",
+			},
+			{
+				file: "packages/features/package.json",
+				set: ["scripts", "test"],
+				value: "vitest run --passWithNoTests",
+			},
+			{
+				file: "turbo.json",
+				drop: ["globalPassThroughEnv"],
+				values: ["ANTHROPIC_API_KEY", "AI_MODEL"],
+			},
+		],
+	},
+	{
+		id: "ai-service",
+		title: "AI service",
+		description:
+			"The separate Python (FastAPI + gRPC) service, the proto contracts and the NestJS API's gRPC client. Not used with the FastAPI stack, which has AI in the API itself",
+		paths: [
+			"services/ai-grpc",
+			"packages/proto",
+			"apps/api/src/ai",
 			".github/workflows/deploy-ai.yml",
 		],
 		json: [
@@ -73,16 +101,6 @@ export const features: Feature[] = [
 			},
 			{ file: "apps/api/package.json", delete: ["dependencies", "@kit/proto"] },
 			{
-				file: "packages/api-client/package.json",
-				set: ["scripts", "test"],
-				value: "vitest run --passWithNoTests",
-			},
-			{
-				file: "packages/features/package.json",
-				set: ["scripts", "test"],
-				value: "vitest run --passWithNoTests",
-			},
-			{
 				file: "turbo.json",
 				drop: ["globalPassThroughEnv"],
 				values: [
@@ -90,7 +108,6 @@ export const features: Feature[] = [
 					"AI_GRPC_TIMEOUT_MS",
 					"AI_GRPC_STREAM_TIMEOUT_MS",
 					"GRPC_ADDRESS",
-					"ANTHROPIC_API_KEY",
 					"OPENAI_API_KEY",
 					"AI_VALKEY_PORT",
 					"AI_POSTGRES_PORT",
@@ -640,7 +657,7 @@ export const features: Feature[] = [
 		id: "api-nest",
 		title: "API stack: NestJS",
 		description:
-			"The NestJS API (apps/api). Remove it to use the FastAPI stack instead; the AI service (a separate gRPC service) goes with it, because FastAPI runs AI code in the API itself",
+			"The NestJS API (apps/api). Remove it to use the FastAPI stack instead; the AI service (a separate gRPC service) goes with it, because FastAPI has AI in the API itself",
 		paths: [
 			"apps/api/.agents",
 			"apps/api/.claude",
@@ -662,7 +679,6 @@ export const features: Feature[] = [
 		],
 		moves: [{ from: "stacks/api-fastapi", to: "apps/api" }],
 		excludes: ["api-fastapi"],
-		implies: ["ai"],
 	},
 	{
 		id: "api-fastapi",
@@ -670,7 +686,7 @@ export const features: Feature[] = [
 		description:
 			"The FastAPI API (Python, uv). Removed by default; the template keeps it in stacks/api-fastapi until a project picks it",
 		paths: ["stacks/api-fastapi"],
-		excludes: ["api-nest"],
+		excludes: ["api-nest", "ai-service"],
 	},
 	{
 		id: "python",
@@ -678,7 +694,7 @@ export const features: Feature[] = [
 		description:
 			"Python and uv in mise.toml: kept while the AI service or the FastAPI API is",
 		paths: [],
-		removedWithAll: ["ai", "api-fastapi"],
+		removedWithAll: ["ai-service", "api-fastapi"],
 	},
 ];
 

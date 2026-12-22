@@ -58,8 +58,8 @@ const FEATURES = [
 	},
 	{
 		value: "ai",
-		label: "AI service",
-		hint: "Python FastAPI + gRPC, with a generate demo",
+		label: "AI",
+		hint: "a generate demo; NestJS calls a separate Python gRPC service, FastAPI has it built into the API",
 	},
 	{
 		value: "database",
@@ -319,7 +319,7 @@ async function ask() {
 		};
 
 	// Apps first. The web app and the API are choices too, as long as one of them stays.
-	let apps = cancelled(
+	const apps = cancelled(
 		await p.multiselect({
 			message: "Which apps do you need? (space to toggle, enter to confirm)",
 			options: withAdvice(APPS),
@@ -347,18 +347,12 @@ async function ask() {
 					{
 						value: "fastapi",
 						label: "FastAPI",
-						hint: "Python, one language with your AI code; database, cache, mail, storage and auth included",
+						hint: "Python, one language with your AI code; database, cache, mail, storage, auth and AI included",
 					},
 				],
 				initialValue: "nest",
 			}),
 		);
-		if (stack === "fastapi" && apps.includes("ai")) {
-			apps = apps.filter((id) => id !== "ai");
-			p.log.info(
-				"No separate AI service with FastAPI: AI code lives in the API itself.",
-			);
-		}
 	}
 	let shell = "";
 	if (apps.includes("desktop")) {
@@ -448,7 +442,13 @@ function projectReadme(dir, name, source) {
 	const has = (rel) => existsSync(join(dir, rel));
 	const apps = [
 		["apps/web", "Next.js web app", "http://localhost:3000"],
-		["apps/api", "NestJS backend-for-frontend", "http://localhost:3001"],
+		[
+			"apps/api",
+			has("apps/api/pyproject.toml")
+				? "FastAPI backend-for-frontend"
+				: "NestJS backend-for-frontend",
+			"http://localhost:3001",
+		],
 		["apps/mobile", "Expo mobile app (iOS, Android)", "`pnpm dev:mobile`"],
 		[
 			"apps/desktop",

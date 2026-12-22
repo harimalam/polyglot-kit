@@ -29,7 +29,7 @@ case "$app" in
     get -o /dev/null "$api/readyz";  ok "$api/readyz"
     burst "$api/healthz" ;;
   # kit:end api
-  # kit:begin ai
+  # kit:begin ai-service
   ai)
     # ai-grpc has no public port; its only client is the BFF. Once the api is deployed in this
     # environment, exercise the whole chain through it. On a brand-new environment (api not
@@ -43,7 +43,7 @@ case "$app" in
         || { echo "FAIL ai-grpc replicas not all running: $replicas" >&2; exit 1; }
       ok "ai-grpc replicas $replicas (api not deployed in $env yet: end-to-end check skipped)"
     fi ;;
-  # kit:end ai
+  # kit:end ai-service
   # kit:begin web
   web)
     get -o /dev/null "$web/healthz"; ok "$web/healthz"

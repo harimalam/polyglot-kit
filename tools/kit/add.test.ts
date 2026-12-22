@@ -15,7 +15,7 @@ import { features } from "./features.ts";
 test("adding a desktop shell also brings desktop, but not the other shell", () => {
 	const keep = featuresAfterAdd(
 		features,
-		["desktop", "tauri", "electron"],
+		["desktop", "tauri", "electron", "api-fastapi"],
 		["tauri"],
 	);
 	assert.ok(keep.includes("desktop") && keep.includes("tauri"));
@@ -25,14 +25,14 @@ test("adding a desktop shell also brings desktop, but not the other shell", () =
 test("adding desktop alone brings both shells", () => {
 	const keep = featuresAfterAdd(
 		features,
-		["desktop", "tauri", "electron"],
+		["desktop", "tauri", "electron", "api-fastapi"],
 		["desktop"],
 	);
 	assert.ok(keep.includes("tauri") && keep.includes("electron"));
 });
 
 test("adding a module brings its bundled service; adding only the service brings the module", () => {
-	const gone = ["database", "database-host"];
+	const gone = ["database", "database-host", "api-fastapi"];
 	const whole = featuresAfterAdd(features, gone, ["database"]);
 	assert.ok(whole.includes("database") && whole.includes("database-host"));
 	const part = featuresAfterAdd(features, gone, ["database-host"]);
@@ -118,4 +118,25 @@ test("adding one API stack removes the other", () => {
 	assert.deepEqual(featuresAfterAdd(stacks, ["api-fastapi"], ["api-fastapi"]), [
 		"api-fastapi",
 	]);
+});
+
+test("adding `ai` to a FastAPI project does not bring back the NestJS AI service", () => {
+	const mk = (id: string, extra = {}) => ({
+		id,
+		title: "",
+		description: "",
+		paths: [],
+		...extra,
+	});
+	const all = [
+		mk("ai", { implies: ["ai-service"] }),
+		mk("ai-service"),
+		mk("api-fastapi", { excludes: ["ai-service"] }),
+	];
+	const keep = featuresAfterAdd(all, ["ai", "ai-service"], ["ai"]);
+	assert.deepEqual(keep.sort(), ["ai", "api-fastapi"]);
+	assert.throws(
+		() => featuresAfterAdd(all, ["ai", "ai-service"], ["ai-service"]),
+		/NestJS API's backend/,
+	);
 });

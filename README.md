@@ -83,7 +83,7 @@ Change your mind later inside the project: `pnpm kit list`, `pnpm kit remove cac
 | `pnpm typecheck`              | `tsc` in every package                                                                |
 | `pnpm test`                   | Vitest (API, shared packages) and pytest (AI service)                                 |
 | `pnpm build`                  | Build everything                                                                      |
-| `pnpm proto:gen`              | Regenerate Python gRPC stubs from `packages/proto` <!-- kit:ai -->                    |
+| `pnpm proto:gen`              | Regenerate Python gRPC stubs from `packages/proto` <!-- kit:ai-service -->            |
 | `pnpm docs:check`             | Verify docs reference real scripts and valid links                                    |
 | `pnpm docker:build`           | Build the three container images                                                      |
 | `pnpm infra:dev`              | Start local Valkey, Postgres+pgvector, Mailpit and Grafana (`infra:dev:down` stops)   |

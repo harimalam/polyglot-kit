@@ -31,10 +31,10 @@ __pycache__/
 .coverage.*
 htmlcov/
 
-# kit:begin ai
+# kit:begin ai-service
 # ── Generated code (regenerate with `pnpm proto:gen`) ────────
 services/ai-grpc/src/ai_grpc/generated/
-# kit:end ai
+# kit:end ai-service
 
 # ── Env / secrets (commit only *.example) ────────────────────
 .env

@@ -15,8 +15,8 @@ services:
       PORT: "3001"
       CORS_ORIGINS: https://app${ENV_SUFFIX:-}.${BASE_DOMAIN:?BASE_DOMAIN is required}
       CORS_EXTRA_ORIGINS: tauri://localhost,http://tauri.localhost,app://bundle # kit:desktop
-      # dns:/// resolves every ai-grpc task (dnsrr) and round-robins per request. # kit:ai
-      AI_GRPC_ADDRESS: dns:///ai-grpc${ENV_SUFFIX:-}:50051 # kit:ai
+      # dns:/// resolves every ai-grpc task (dnsrr) and round-robins per request. # kit:ai-service
+      AI_GRPC_ADDRESS: dns:///ai-grpc${ENV_SUFFIX:-}:50051 # kit:ai-service
       DB_HOST: api-postgres # kit:database
       VALKEY_HOST: api-valkey # kit:cache
       DB_PASSWORD_FILE: /run/secrets/api_postgres_password # kit:database

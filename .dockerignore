@@ -38,7 +38,7 @@ mise.toml
 **/.coverage
 **/htmlcov
 
-# kit:begin ai
+# kit:begin ai-service
 # ── Generated code (produced during the build by `proto:gen`) ─
 services/ai-grpc/src/ai_grpc/generated
 
@@ -94,4 +94,4 @@ apps/mobile/android
 #    negations above must never resurrect files inside dependency folders.
 **/node_modules
 **/.venv
-# kit:end ai
+# kit:end ai-service

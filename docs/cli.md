@@ -21,7 +21,7 @@ npx create-polyglot-kit my-app                       # asks what to keep
 npx create-polyglot-kit my-app --preset hackathon    # or --without mobile,mail
 ```
 
-Without options it asks where to create the project, what you are building (a preset or Custom), and for Custom the apps (AI service, mobile, desktop and its shell), the add-ons (database, cache, mail, storage, auth, monitoring, image scanning), where each service runs (bundled, or your own) and the deployment environments. It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `-y` / `--yes` (accept the defaults, the `solo` preset), `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
+Without options it asks where to create the project, what you are building (a preset or Custom), and for Custom the apps (AI, mobile, desktop and its shell), the add-ons (database, cache, mail, storage, auth, monitoring, image scanning), where each service runs (bundled, or your own) and the deployment environments. It downloads the template tarball from GitHub, removes itself and its publish workflow from the result, runs `git init`, makes a first commit of the untouched template, then runs `kit init` and commits your choices separately. Options: `-y` / `--yes` (accept the defaults, the `solo` preset), `--ref` (branch, tag or commit), `--repo owner/name` (a fork), `--no-git`, `--from <path>` (a local checkout, for testing). `GITHUB_TOKEN` is used to download a private repository.
 
 ### Versions
 
@@ -39,7 +39,8 @@ Maintainers publish it from `tools/create-polyglot-kit`: bump `version` there, t
 | `api`         | `apps/api` and everything in it: database, cache, mail, storage, auth, AI service                 |
 | `api-nest`    | The NestJS API. Remove it to use FastAPI instead (see below)                                      |
 | `api-fastapi` | The FastAPI API (Python, uv). Kept in `stacks/api-fastapi` by the template; removed unless chosen |
-| `ai`          | Python gRPC service, `packages/proto`, the API's AI module                                        |
+| `ai`          | The generate demo in the clients, its contracts and hooks, and on FastAPI the API's own AI module |
+| `ai-service`  | The separate Python gRPC service and `packages/proto` (NestJS stack only; part of `ai`)           |
 | `mobile`      | `apps/mobile` (Expo)                                                                              |
 | `desktop`     | `apps/desktop`: removing it removes both shells below                                             |
 | `tauri`       | Tauri shell (Rust), its CI job and release workflow                                               |
@@ -56,7 +57,7 @@ Maintainers publish it from `tools/create-polyglot-kit`: bump `version` there, t
 
 The template carries two API stacks, and a project keeps one at `apps/api`. NestJS is the default. For FastAPI run `pnpm kit init --without api-nest` (or, in an existing project, `pnpm kit add api-fastapi --yes`; `pnpm kit add api-nest --yes` switches back). The two share `apps/api/stack.yaml`, the Docker image name, the ports and the contract: `/healthz`, `/readyz` and one error body.
 
-The FastAPI stack has the same modules as NestJS: database (SQLAlchemy and Alembic), cache, mail, storage and auth, each removable and each with the bundled-or-your-own service choice. It also has health, readiness, CORS, request ids, rate limiting and the shared error body. The separate AI service (a gRPC service the NestJS API calls) is not offered with FastAPI: AI code lives in the API itself. A switch replaces everything the stack owns, so commit first and expect to port code you wrote against the other stack.
+The FastAPI stack has the same modules as NestJS: database (SQLAlchemy and Alembic), cache, mail, storage and auth, each removable and each with the bundled-or-your-own service choice. It also has health, readiness, CORS, request ids, rate limiting and the shared error body. AI is a module in the API too (`ai`): `POST /ai/generate` and `/ai/generate/stream` with the same bodies, so the web, mobile and desktop demos work unchanged. With `ANTHROPIC_API_KEY` set it calls Anthropic (`AI_MODEL`); without one a placeholder echoes the prompt. The separate gRPC AI service (`ai-service`) belongs to the NestJS stack and is not offered with FastAPI. A switch replaces everything the stack owns, so commit first and expect to port code you wrote against the other stack.
 
 ### Your own service instead of the bundled one
 
@@ -81,7 +82,7 @@ Then it runs `pnpm install` and `pnpm lint:fix`, and `doctor` verifies the resul
 
 - **Adding back** (`kit add`) downloads the template release your project came from (recorded in `.kit.json` by `create-polyglot-kit`; a project cloned by hand needs `--from <path to a template checkout>`). It builds that template twice, as your project was and as it should be, and merges the difference into your files like a git three-way merge: files you did not touch are replaced, files you edited are merged, and clashes get conflict markers to resolve. `README.md`, lockfiles and `.kit.json` are not merged.
 - Prose in the docs is not rewritten: lines that name a removed script or file are removed, but paragraphs that still mention the AI service or mobile app are yours to edit.
-- CI generates twelve combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`, no `desktop`, no `monitoring`, no `scan`, no `web`, no `api`, own services, FastAPI (full, skeleton, own services), Electron only, Tauri only. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
+- CI generates thirteen combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`, no `desktop`, no `monitoring`, no `scan`, no `web`, no `api`, own services, FastAPI (full, without AI, skeleton, own services), Electron only, Tauri only. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
 - The working tree must be clean (or pass `--force`), so each removal is one reviewable diff.
 - `pnpm test:kit` unit-tests the engine. `tools/kit/matrix.sh <features...>` generates a project without those features in a temp copy and runs `pnpm check` and `pnpm infra:check` on it; run it after tagging new code.
 

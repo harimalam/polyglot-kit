@@ -366,6 +366,9 @@ async function main() {
 		// The template carries both API stacks: NestJS stays unless the project asks for FastAPI.
 		if (!ids.includes("api-nest") && !ids.includes("api-fastapi"))
 			ids = [...ids, "api-fastapi"];
+		// The AI service is the NestJS API's gRPC backend; FastAPI has its AI module in the API.
+		if (ids.includes("api-nest") && !ids.includes("ai-service"))
+			ids = [...ids, "ai-service"];
 		removeFeatures(root, ids, {
 			...flags,
 			yes:

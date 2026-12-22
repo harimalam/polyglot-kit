@@ -15,10 +15,10 @@ pnpm dev:mobile    # Expo (separate terminal) # kit:mobile
 
 | Service           | Port  | Notes                                    |
 | ----------------- | ----- | ---------------------------------------- |
-| Web               | 3000  |                                          | <!-- kit:web --> |
+| Web               | 3000  |                                          | <!-- kit:web -->        |
 | API               | 3001  | Chosen so it does not clash with Next.js |
-| AI service (HTTP) | 8000  | `/healthz`                               | <!-- kit:ai -->  |
-| AI service (gRPC) | 50051 |                                          | <!-- kit:ai -->  |
+| AI service (HTTP) | 8000  | `/healthz`                               | <!-- kit:ai-service --> |
+| AI service (gRPC) | 50051 |                                          | <!-- kit:ai-service --> |
 
 Local infrastructure (`pnpm infra:dev`, see [Infrastructure](infrastructure.md)) adds the backing services for the modules you kept (Postgres, Valkey, Mailpit, S3 storage; ports in the variable table below) and Grafana with OTLP (3030, 4317, 4318). All bind to `127.0.0.1`.
 
@@ -26,65 +26,66 @@ If something else already uses a port, the dev server fails to start. Free the p
 
 ## Environment variables
 
-| Variable                         | Used by | Default                 | Notes                                                                                                                        |
-| -------------------------------- | ------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                           | api     | `3001`                  |                                                                                                                              | <!-- kit:api -->           |
-| `CORS_ORIGINS`                   | api     | `http://localhost:3000` | Comma-separated list of allowed browser origins                                                                              | <!-- kit:api -->           |
-| `CORS_EXTRA_ORIGINS`             | api     | _(empty)_               | Added to `CORS_ORIGINS`; the desktop shells' origins (`tauri://localhost`, `http://tauri.localhost`, `app://bundle`) go here |
-| `AI_GRPC_ADDRESS`                | api     | `127.0.0.1:50051`       | Where the AI service listens <!-- kit:ai -->                                                                                 |
-| `AI_GRPC_TIMEOUT_MS`             | api     | `30000`                 | Deadline for unary gRPC calls <!-- kit:ai -->                                                                                |
-| `AI_GRPC_STREAM_TIMEOUT_MS`      | api     | `120000`                | Deadline for streaming calls <!-- kit:ai -->                                                                                 |
-| `LOG_LEVEL`                      | api     | `log`                   | `debug`, `log`, `warn` or `error`                                                                                            | <!-- kit:api -->           |
-| `THROTTLE_LIMIT`                 | api     | `100`                   | Requests allowed per client per window                                                                                       | <!-- kit:api -->           |
-| `THROTTLE_TTL_MS`                | api     | `60000`                 | Rate-limit window, in milliseconds                                                                                           | <!-- kit:api -->           |
-| `DB_HOST`                        | api     | none                    | PostgreSQL host. Unset means no database (readiness skips it) <!-- kit:database -->                                          |
-| `DB_PORT`                        | api     | `5432`                  | PostgreSQL port (`5441` for the `compose.dev.yaml` database) <!-- kit:database -->                                           |
-| `DB_USER`                        | api     | `kit`                   | PostgreSQL user <!-- kit:database -->                                                                                        |
-| `DB_NAME`                        | api     | `api`                   | PostgreSQL database <!-- kit:database -->                                                                                    |
-| `DB_PASSWORD`                    | api     | none                    | **Secret.** Use `DB_PASSWORD_FILE` in deployments <!-- kit:database -->                                                      |
-| `DB_PASSWORD_FILE`               | api     | none                    | **Secret.** Path of a file holding the password (a Swarm secret); wins over `DB_PASSWORD` <!-- kit:database -->              |
-| `DB_MIGRATE_ON_START`            | api     | `true`                  | Apply pending migrations at startup, under an advisory lock <!-- kit:database -->                                            |
-| `VALKEY_HOST`                    | api     | none                    | Valkey/Redis host. Unset means no cache: reads miss, writes are dropped <!-- kit:cache -->                                   |
-| `VALKEY_PORT`                    | api     | `6379`                  | Valkey port (`6381` for the `compose.dev.yaml` one) <!-- kit:cache -->                                                       |
-| `VALKEY_PASSWORD`                | api     | none                    | **Secret.** Use `VALKEY_PASSWORD_FILE` in deployments <!-- kit:cache -->                                                     |
-| `VALKEY_PASSWORD_FILE`           | api     | none                    | **Secret.** File holding the password; wins over `VALKEY_PASSWORD` <!-- kit:cache -->                                        |
-| `MAIL_PROVIDER`                  | api     | `none`                  | `none`, `smtp` or `resend`. `none` makes sending fail with a clear error <!-- kit:mail -->                                   |
-| `MAIL_FROM`                      | api     | none                    | Sender, e.g. `App <noreply@example.com>`; required when a provider is set <!-- kit:mail -->                                  |
-| `SMTP_HOST`                      | api     | none                    | SMTP server (Mailpit in development) <!-- kit:mail -->                                                                       |
-| `SMTP_PORT`                      | api     | `1025`                  | SMTP port <!-- kit:mail -->                                                                                                  |
-| `SMTP_SECURE`                    | api     | `false`                 | `true` for implicit TLS (port 465) <!-- kit:mail -->                                                                         |
-| `SMTP_USER`                      | api     | none                    | SMTP username <!-- kit:mail -->                                                                                              |
-| `SMTP_PASSWORD`                  | api     | none                    | **Secret.** Use `SMTP_PASSWORD_FILE` in deployments <!-- kit:mail -->                                                        |
-| `SMTP_PASSWORD_FILE`             | api     | none                    | **Secret.** File holding the SMTP password <!-- kit:mail -->                                                                 |
-| `RESEND_API_KEY`                 | api     | none                    | **Secret.** Resend API key; use `RESEND_API_KEY_FILE` in deployments <!-- kit:mail -->                                       |
-| `RESEND_API_KEY_FILE`            | api     | none                    | **Secret.** File holding the Resend API key <!-- kit:mail -->                                                                |
-| `STORAGE_BUCKET`                 | api     | none                    | S3 bucket. Unset disables storage <!-- kit:storage -->                                                                       |
-| `STORAGE_ENDPOINT`               | api     | none                    | S3-compatible endpoint (RustFS `http://127.0.0.1:9000`); unset for AWS S3 <!-- kit:storage -->                               |
-| `STORAGE_REGION`                 | api     | `us-east-1`             | S3 region <!-- kit:storage -->                                                                                               |
-| `STORAGE_ACCESS_KEY_ID`          | api     | none                    | S3 access key id <!-- kit:storage -->                                                                                        |
-| `STORAGE_SECRET_ACCESS_KEY`      | api     | none                    | **Secret.** Use `STORAGE_SECRET_ACCESS_KEY_FILE` in deployments <!-- kit:storage -->                                         |
-| `STORAGE_SECRET_ACCESS_KEY_FILE` | api     | none                    | **Secret.** File holding the S3 secret key <!-- kit:storage -->                                                              |
-| `STORAGE_FORCE_PATH_STYLE`       | api     | `true`                  | Path-style S3 URLs (needed by most self-hosted S3 servers) <!-- kit:storage -->                                              |
-| `KEYCLOAK_ISSUER`                | api     | none                    | Realm URL, e.g. `https://auth.example.com/realms/kit`. Unset: protected routes answer 503 <!-- kit:auth -->                  |
-| `KEYCLOAK_AUDIENCE`              | api     | none                    | Expected `aud` of access tokens (the API's client id); also selects client roles <!-- kit:auth -->                           |
-| `API_STORAGE_PORT`               | compose | `9000`                  | Host port of the dev S3 storage in `compose.dev.yaml` <!-- kit:storage-host -->                                              |
-| `HOST`                           | ai-grpc | `0.0.0.0`               | HTTP bind address <!-- kit:ai -->                                                                                            |
-| `PORT`                           | ai-grpc | `8000`                  | HTTP port                                                                                                                    | <!-- kit:ai -->            |
-| `GRPC_ADDRESS`                   | ai-grpc | `[::]:50051`            | gRPC bind address <!-- kit:ai -->                                                                                            |
-| `API_URL`                        | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret                              | <!-- kit:web -->           |
-| `EXPO_PUBLIC_API_URL`            | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP <!-- kit:mobile -->         |
-| `VITE_API_URL`                   | desktop | `http://localhost:3001` | **Build time**, public. The API the packaged desktop app talks to <!-- kit:desktop -->                                       |
-| `ANTHROPIC_API_KEY`              | ai-grpc | none                    | **Secret.** Not read yet; for when you replace the placeholder model. Server-side only <!-- kit:ai -->                       |
-| `OPENAI_API_KEY`                 | ai-grpc | none                    | **Secret.** Same as above <!-- kit:ai -->                                                                                    |
-| `API_VALKEY_PORT`                | compose | `6381`                  | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps                                    | <!-- kit:cache-host -->    |
-| `API_POSTGRES_PORT`              | compose | `5441`                  | Host port of the API's Postgres. Read by Docker Compose, not by the apps                                                     | <!-- kit:database-host --> |
-| `AI_VALKEY_PORT`                 | compose | `6382`                  | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                                                | <!-- kit:ai -->            |
-| `AI_POSTGRES_PORT`               | compose | `5442`                  | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                                              | <!-- kit:ai -->            |
-| `MAILPIT_SMTP_PORT`              | compose | `1025`                  | Mailpit SMTP. Read by Docker Compose, not by the apps                                                                        | <!-- kit:mail-host -->     |
-| `MAILPIT_UI_PORT`                | compose | `8025`                  | Mailpit web UI. Read by Docker Compose, not by the apps                                                                      | <!-- kit:mail-host -->     |
-| `GRAFANA_PORT`                   | compose | `3030`                  | Grafana (dev telemetry). Read by Docker Compose, not by the apps                                                             | <!-- kit:monitoring -->    |
-| `OTLP_GRPC_PORT`                 | compose | `4317`                  | OTLP gRPC receiver. Read by Docker Compose, not by the apps                                                                  | <!-- kit:monitoring -->    |
-| `OTLP_HTTP_PORT`                 | compose | `4318`                  | OTLP HTTP receiver. Read by Docker Compose, not by the apps                                                                  | <!-- kit:monitoring -->    |
+| Variable                         | Used by | Default                 | Notes                                                                                                                                      |
+| -------------------------------- | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                           | api     | `3001`                  |                                                                                                                                            | <!-- kit:api -->           |
+| `CORS_ORIGINS`                   | api     | `http://localhost:3000` | Comma-separated list of allowed browser origins                                                                                            | <!-- kit:api -->           |
+| `CORS_EXTRA_ORIGINS`             | api     | _(empty)_               | Added to `CORS_ORIGINS`; the desktop shells' origins (`tauri://localhost`, `http://tauri.localhost`, `app://bundle`) go here               |
+| `AI_GRPC_ADDRESS`                | api     | `127.0.0.1:50051`       | Where the AI service listens <!-- kit:ai-service -->                                                                                       |
+| `AI_GRPC_TIMEOUT_MS`             | api     | `30000`                 | Deadline for unary gRPC calls <!-- kit:ai-service -->                                                                                      |
+| `AI_GRPC_STREAM_TIMEOUT_MS`      | api     | `120000`                | Deadline for streaming calls <!-- kit:ai-service -->                                                                                       |
+| `LOG_LEVEL`                      | api     | `log`                   | `debug`, `log`, `warn` or `error`                                                                                                          | <!-- kit:api -->           |
+| `THROTTLE_LIMIT`                 | api     | `100`                   | Requests allowed per client per window                                                                                                     | <!-- kit:api -->           |
+| `THROTTLE_TTL_MS`                | api     | `60000`                 | Rate-limit window, in milliseconds                                                                                                         | <!-- kit:api -->           |
+| `DB_HOST`                        | api     | none                    | PostgreSQL host. Unset means no database (readiness skips it) <!-- kit:database -->                                                        |
+| `DB_PORT`                        | api     | `5432`                  | PostgreSQL port (`5441` for the `compose.dev.yaml` database) <!-- kit:database -->                                                         |
+| `DB_USER`                        | api     | `kit`                   | PostgreSQL user <!-- kit:database -->                                                                                                      |
+| `DB_NAME`                        | api     | `api`                   | PostgreSQL database <!-- kit:database -->                                                                                                  |
+| `DB_PASSWORD`                    | api     | none                    | **Secret.** Use `DB_PASSWORD_FILE` in deployments <!-- kit:database -->                                                                    |
+| `DB_PASSWORD_FILE`               | api     | none                    | **Secret.** Path of a file holding the password (a Swarm secret); wins over `DB_PASSWORD` <!-- kit:database -->                            |
+| `DB_MIGRATE_ON_START`            | api     | `true`                  | Apply pending migrations at startup, under an advisory lock <!-- kit:database -->                                                          |
+| `VALKEY_HOST`                    | api     | none                    | Valkey/Redis host. Unset means no cache: reads miss, writes are dropped <!-- kit:cache -->                                                 |
+| `VALKEY_PORT`                    | api     | `6379`                  | Valkey port (`6381` for the `compose.dev.yaml` one) <!-- kit:cache -->                                                                     |
+| `VALKEY_PASSWORD`                | api     | none                    | **Secret.** Use `VALKEY_PASSWORD_FILE` in deployments <!-- kit:cache -->                                                                   |
+| `VALKEY_PASSWORD_FILE`           | api     | none                    | **Secret.** File holding the password; wins over `VALKEY_PASSWORD` <!-- kit:cache -->                                                      |
+| `MAIL_PROVIDER`                  | api     | `none`                  | `none`, `smtp` or `resend`. `none` makes sending fail with a clear error <!-- kit:mail -->                                                 |
+| `MAIL_FROM`                      | api     | none                    | Sender, e.g. `App <noreply@example.com>`; required when a provider is set <!-- kit:mail -->                                                |
+| `SMTP_HOST`                      | api     | none                    | SMTP server (Mailpit in development) <!-- kit:mail -->                                                                                     |
+| `SMTP_PORT`                      | api     | `1025`                  | SMTP port <!-- kit:mail -->                                                                                                                |
+| `SMTP_SECURE`                    | api     | `false`                 | `true` for implicit TLS (port 465) <!-- kit:mail -->                                                                                       |
+| `SMTP_USER`                      | api     | none                    | SMTP username <!-- kit:mail -->                                                                                                            |
+| `SMTP_PASSWORD`                  | api     | none                    | **Secret.** Use `SMTP_PASSWORD_FILE` in deployments <!-- kit:mail -->                                                                      |
+| `SMTP_PASSWORD_FILE`             | api     | none                    | **Secret.** File holding the SMTP password <!-- kit:mail -->                                                                               |
+| `RESEND_API_KEY`                 | api     | none                    | **Secret.** Resend API key; use `RESEND_API_KEY_FILE` in deployments <!-- kit:mail -->                                                     |
+| `RESEND_API_KEY_FILE`            | api     | none                    | **Secret.** File holding the Resend API key <!-- kit:mail -->                                                                              |
+| `STORAGE_BUCKET`                 | api     | none                    | S3 bucket. Unset disables storage <!-- kit:storage -->                                                                                     |
+| `STORAGE_ENDPOINT`               | api     | none                    | S3-compatible endpoint (RustFS `http://127.0.0.1:9000`); unset for AWS S3 <!-- kit:storage -->                                             |
+| `STORAGE_REGION`                 | api     | `us-east-1`             | S3 region <!-- kit:storage -->                                                                                                             |
+| `STORAGE_ACCESS_KEY_ID`          | api     | none                    | S3 access key id <!-- kit:storage -->                                                                                                      |
+| `STORAGE_SECRET_ACCESS_KEY`      | api     | none                    | **Secret.** Use `STORAGE_SECRET_ACCESS_KEY_FILE` in deployments <!-- kit:storage -->                                                       |
+| `STORAGE_SECRET_ACCESS_KEY_FILE` | api     | none                    | **Secret.** File holding the S3 secret key <!-- kit:storage -->                                                                            |
+| `STORAGE_FORCE_PATH_STYLE`       | api     | `true`                  | Path-style S3 URLs (needed by most self-hosted S3 servers) <!-- kit:storage -->                                                            |
+| `KEYCLOAK_ISSUER`                | api     | none                    | Realm URL, e.g. `https://auth.example.com/realms/kit`. Unset: protected routes answer 503 <!-- kit:auth -->                                |
+| `KEYCLOAK_AUDIENCE`              | api     | none                    | Expected `aud` of access tokens (the API's client id); also selects client roles <!-- kit:auth -->                                         |
+| `API_STORAGE_PORT`               | compose | `9000`                  | Host port of the dev S3 storage in `compose.dev.yaml` <!-- kit:storage-host -->                                                            |
+| `HOST`                           | ai-grpc | `0.0.0.0`               | HTTP bind address <!-- kit:ai-service -->                                                                                                  |
+| `PORT`                           | ai-grpc | `8000`                  | HTTP port                                                                                                                                  | <!-- kit:ai-service -->    |
+| `GRPC_ADDRESS`                   | ai-grpc | `[::]:50051`            | gRPC bind address <!-- kit:ai-service -->                                                                                                  |
+| `API_URL`                        | web     | `http://localhost:3001` | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret                                            | <!-- kit:web -->           |
+| `EXPO_PUBLIC_API_URL`            | mobile  | `http://localhost:3001` | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP <!-- kit:mobile -->                       |
+| `VITE_API_URL`                   | desktop | `http://localhost:3001` | **Build time**, public. The API the packaged desktop app talks to <!-- kit:desktop -->                                                     |
+| `ANTHROPIC_API_KEY`              | api     | none                    | **Secret.** FastAPI stack: AI in the API calls Anthropic with it; without it an echo placeholder answers. Server-side only <!-- kit:ai --> |
+| `AI_MODEL`                       | api     | `claude-sonnet-5-5`     | FastAPI stack: the default model for `/ai/generate` <!-- kit:ai -->                                                                        |
+| `OPENAI_API_KEY`                 | ai-grpc | none                    | **Secret.** Same as above <!-- kit:ai-service -->                                                                                          |
+| `API_VALKEY_PORT`                | compose | `6381`                  | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps                                                  | <!-- kit:cache-host -->    |
+| `API_POSTGRES_PORT`              | compose | `5441`                  | Host port of the API's Postgres. Read by Docker Compose, not by the apps                                                                   | <!-- kit:database-host --> |
+| `AI_VALKEY_PORT`                 | compose | `6382`                  | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                                                              | <!-- kit:ai-service -->    |
+| `AI_POSTGRES_PORT`               | compose | `5442`                  | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                                                            | <!-- kit:ai-service -->    |
+| `MAILPIT_SMTP_PORT`              | compose | `1025`                  | Mailpit SMTP. Read by Docker Compose, not by the apps                                                                                      | <!-- kit:mail-host -->     |
+| `MAILPIT_UI_PORT`                | compose | `8025`                  | Mailpit web UI. Read by Docker Compose, not by the apps                                                                                    | <!-- kit:mail-host -->     |
+| `GRAFANA_PORT`                   | compose | `3030`                  | Grafana (dev telemetry). Read by Docker Compose, not by the apps                                                                           | <!-- kit:monitoring -->    |
+| `OTLP_GRPC_PORT`                 | compose | `4317`                  | OTLP gRPC receiver. Read by Docker Compose, not by the apps                                                                                | <!-- kit:monitoring -->    |
+| `OTLP_HTTP_PORT`                 | compose | `4318`                  | OTLP HTTP receiver. Read by Docker Compose, not by the apps                                                                                | <!-- kit:monitoring -->    |
 
 ### Using a `.env` file
 
@@ -138,7 +139,7 @@ pnpm dev:secrets                 # same as `pnpm dev`, with the `dev` environmen
 
 A feature travels the same path through the shared packages: contracts, a route in the BFF, a client method, a hook, then the UI, and finally `pnpm check`.
 
-<!-- kit:begin ai -->
+<!-- kit:begin ai-service -->
 Use the **generate** feature as the worked example. To add a new capability (say `summarize`):
 
 1. **Proto.** Add the RPC and messages to `packages/proto/kit/ai/v1/ai.proto`. Use a unique request and response message per RPC (buf lint requires it). Run `pnpm lint:proto`, then `pnpm proto:gen`.
@@ -149,7 +150,7 @@ Use the **generate** feature as the worked example. To add a new capability (say
 6. **Hook.** Add a hook in `packages/features/src` and export it.
 7. **UI.** Use the hook from `apps/web` and `apps/mobile`. Keep rendering in the app; share only logic.
 8. Run `pnpm check`.
-<!-- kit:end ai -->
+<!-- kit:end ai-service -->
 
 ## Testing
 
@@ -157,19 +158,19 @@ Use the **generate** feature as the worked example. To add a new capability (say
 | ------------------------------------------ | ------------------------------------------------ | ------------------------------------------- |
 | `apps/api`                                 | Vitest (`*.spec.ts` beside code, e2e in `test/`) | `pnpm test` or `pnpm --filter api test:e2e` |
 | `packages/api-client`, `packages/features` | Vitest (+ jsdom for hooks)                       | `pnpm test`                                 |
-| `services/ai-grpc`                         | pytest (includes a real gRPC round trip)         | `pnpm test`                                 | <!-- kit:ai --> |
+| `services/ai-grpc`                         | pytest (includes a real gRPC round trip)         | `pnpm test`                                 | <!-- kit:ai-service --> |
 
 ## Linting
 
 - **JS/TS/JSON/CSS/Markdown/YAML:** Biome only (`pnpm lint`, `pnpm lint:fix`). Config in `biome.json`, with per-app overrides (NestJS decorators, React Native).
-- **Python:** Ruff (`pnpm lint:py`). <!-- kit:ai -->
-- **Proto:** buf (`pnpm lint:proto`). Run through `mise exec`, so buf is found without a global install. <!-- kit:ai -->
+- **Python:** Ruff (`pnpm lint:py`). <!-- kit:ai-service -->
+- **Proto:** buf (`pnpm lint:proto`). Run through `mise exec`, so buf is found without a global install. <!-- kit:ai-service -->
 - **Docs:** `pnpm docs:check` (referenced scripts exist, links resolve, no orphan docs).
 
 ## Troubleshooting
 
-- **`ModuleNotFoundError: ai_grpc.generated`** or missing stubs: run `pnpm proto:gen`. <!-- kit:ai -->
-- **`buf: command not found`** in a plain shell: use `pnpm lint:proto`, or `mise exec -- buf …`. <!-- kit:ai -->
+- **`ModuleNotFoundError: ai_grpc.generated`** or missing stubs: run `pnpm proto:gen`. <!-- kit:ai-service -->
+- **`buf: command not found`** in a plain shell: use `pnpm lint:proto`, or `mise exec -- buf …`. <!-- kit:ai-service -->
 - **Mobile `tsc` cannot find CSS modules:** `expo-env.d.ts` is generated; `pnpm --filter mobile typecheck` creates it if missing. <!-- kit:mobile -->
 - **Mobile cannot reach the API on a device or emulator:** `localhost` is the device itself. Set `EXPO_PUBLIC_API_URL` (see the table above).
 - **pnpm reports ignored build scripts:** decide per package with `pnpm approve-builds` (or `!pkg` to deny); it records the choice in `pnpm-workspace.yaml`.

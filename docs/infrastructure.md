@@ -31,8 +31,8 @@ pnpm dev              # apps still run natively
 | ------------------- | ----------------------------------------------------------------- |
 | API Valkey          | `6381`                                                            | <!-- kit:cache-host -->    |
 | API Postgres        | `5441`, user/password `kit`/`kit`, database `api`                 | <!-- kit:database-host --> |
-| AI service Valkey   | `6382`                                                            | <!-- kit:ai -->            |
-| AI service Postgres | `5442`, user/password `kit`/`kit`, database `ai`                  | <!-- kit:ai -->            |
+| AI service Valkey   | `6382`                                                            | <!-- kit:ai-service -->    |
+| AI service Postgres | `5442`, user/password `kit`/`kit`, database `ai`                  | <!-- kit:ai-service -->    |
 | Mailpit             | SMTP `1025`, UI http://localhost:8025                             | <!-- kit:mail-host -->     |
 | Grafana (otel-lgtm) | http://localhost:3030 (login `admin`/`admin`); OTLP `4317`/`4318` | <!-- kit:monitoring -->    |
 
@@ -114,12 +114,12 @@ Each app is its own stack, so each scales on its own:
 
 ```bash
 API_REPLICAS=4 infra/scripts/deploy.sh api <image@digest> prod   # or: docker service scale kit-api-prod_api=4
-docker service scale kit-ai-prod_ai-grpc=6 # kit:ai
+docker service scale kit-ai-prod_ai-grpc=6 # kit:ai-service
 ```
 
 Defaults are 2 replicas (`API_REPLICAS`, `WEB_REPLICAS`, `AI_REPLICAS`), with rolling updates that start the new task before stopping the old one (`start-first`) and automatic rollback if the new task fails its health check. Resource limits are set per service so one app cannot starve another.
 
-- **gRPC balancing.** Three pieces work together. The AI service publishes with `endpoint_mode: dnsrr`, so DNS returns every replica. The API dials `dns:///ai-grpc:50051` with the `round_robin` policy (the `grpc-js` default, `pick_first`, pins every call to one replica even then; this was measured). The AI server recycles connections every ~5 minutes (`grpc.max_connection_age_ms`), so clients re-resolve DNS and pick up replicas added by scaling out. <!-- kit:ai -->
+- **gRPC balancing.** Three pieces work together. The AI service publishes with `endpoint_mode: dnsrr`, so DNS returns every replica. The API dials `dns:///ai-grpc:50051` with the `round_robin` policy (the `grpc-js` default, `pick_first`, pins every call to one replica even then; this was measured). The AI server recycles connections every ~5 minutes (`grpc.max_connection_age_ms`), so clients re-resolve DNS and pick up replicas added by scaling out. <!-- kit:ai-service -->
 - **Stateful services stay at one replica** (Valkey, Postgres). Scaling them means replication, which is a per-database decision this kit does not make for you.
 - **Secrets** are Swarm secrets mounted as files, with the content hash in the name, because Swarm secrets are immutable: changing a value creates a new secret and the next deploy rolls onto it. Postgres reads its password natively through `POSTGRES_PASSWORD_FILE`. The apps read plain environment variables, so when they start using a secret, add a small `*_FILE` read in their config code; do not put the value in `environment:`.
 - **Placement**: web and the stateless services can run anywhere; add constraints if you want to keep them off data nodes.

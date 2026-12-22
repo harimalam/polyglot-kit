@@ -79,6 +79,11 @@ export function featuresAfterAdd(
 	const kept = new Set(
 		all.map((f) => f.id).filter((id) => !removed.includes(id)),
 	);
+	// A kept feature rules out what it excludes: adding the whole `ai` must not drag the NestJS-only
+	// AI service into a FastAPI project (unless you ask for that one by name).
+	for (const id of kept)
+		for (const other of all.find((f) => f.id === id)?.excludes ?? [])
+			if (add.has(other) && !ids.includes(other)) add.delete(other);
 	for (const id of add) kept.add(id);
 	// Alternatives (two API stacks): the one you add pushes out the one it replaces.
 	for (const id of add)
@@ -92,6 +97,12 @@ export function featuresAfterAdd(
 			};
 			drop(other);
 		}
+	// The NestJS API reaches the AI endpoints through the AI service: switching back brings it with `ai`.
+	if (kept.has("api-nest") && kept.has("ai")) kept.add("ai-service");
+	if (kept.has("api-fastapi") && kept.has("ai-service"))
+		throw new Error(
+			"The AI service is the NestJS API's backend. FastAPI has AI in the API: add `ai` instead.",
+		);
 	return [...kept];
 }
 
@@ -145,6 +156,22 @@ export interface MergeResult {
  * template as it looked when the project last matched it (base). A file you did not touch is replaced; one
  * you did touch is merged line by line, and left with conflict markers if both sides changed the same lines.
  */
+/** Python is reformatted after a removal, which only moves blank lines: that is not an edit of yours. */
+function sameIgnoringBlankLines(
+	name: string,
+	a: Buffer | string | null,
+	b: Buffer | string | null,
+): boolean {
+	if (!name.endsWith(".py") || a === null || b === null) return false;
+	const squeeze = (x: Buffer | string) =>
+		x
+			.toString()
+			.split("\n")
+			.filter((line) => line.trim())
+			.join("\n");
+	return squeeze(a) === squeeze(b);
+}
+
 export function merge(
 	project: string,
 	base: string,
@@ -166,7 +193,7 @@ export function merge(
 		const o = read(join(project, name));
 		if (same(o, t)) continue;
 		const dest = join(project, name);
-		if (same(o, b)) {
+		if (same(o, b) || sameIgnoringBlankLines(name, o, b)) {
 			if (t === null) {
 				if (!dry) {
 					rmSync(dest, { force: true });

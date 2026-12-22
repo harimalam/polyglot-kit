@@ -10,7 +10,7 @@ The Docker build context is the **repository root** (the pnpm workspace and `pac
 pnpm docker:build            # all three
 pnpm docker:build:api        # kit-api # kit:api
 pnpm docker:build:web        # kit-web # kit:web
-pnpm docker:build:ai         # kit-ai-grpc # kit:ai
+pnpm docker:build:ai         # kit-ai-grpc # kit:ai-service
 ```
 
 Each Dockerfile sits beside its app (for example `apps/api/Dockerfile` and `apps/web/Dockerfile`) and is built with `-f` from the root. `.dockerignore` keeps the context small (a few MB) and keeps secrets and local artifacts out of layers.
@@ -28,7 +28,7 @@ docker run -e API_URL=https://api.example.com -p 3000:3000 kit-web
 
 ```bash
 docker network create kit
-docker run -d --name ai  --network kit kit-ai-grpc <!-- kit:ai -->
+docker run -d --name ai  --network kit kit-ai-grpc <!-- kit:ai-service -->
 # kit:begin api
 docker run -d --name api --network kit -p 3001:3001 -e AI_GRPC_ADDRESS=ai:50051 \
   -e CORS_ORIGINS=https://app.example.com kit-api
@@ -42,13 +42,13 @@ Every service exposes the same two endpoints. They are intentionally separate fr
 
 | Service       | Port                      | Liveness       | Readiness                                                |
 | ------------- | ------------------------- | -------------- | -------------------------------------------------------- |
-| `kit-api`     | 3001                      | `GET /healthz` | `GET /readyz` (503 when a registered dependency is down) | <!-- kit:api --> |
-| `kit-web`     | 3000                      | `GET /healthz` | same as liveness                                         | <!-- kit:web --> |
-| `kit-ai-grpc` | 8000 (HTTP), 50051 (gRPC) | `GET /healthz` | `GET /readyz` (503 while starting or draining)           | <!-- kit:ai -->  |
+| `kit-api`     | 3001                      | `GET /healthz` | `GET /readyz` (503 when a registered dependency is down) | <!-- kit:api -->        |
+| `kit-web`     | 3000                      | `GET /healthz` | same as liveness                                         | <!-- kit:web -->        |
+| `kit-ai-grpc` | 8000 (HTTP), 50051 (gRPC) | `GET /healthz` | `GET /readyz` (503 while starting or draining)           | <!-- kit:ai-service --> |
 
 - **Liveness** (`/healthz`): the process is up and serving. It never depends on other services. The Dockerfile `HEALTHCHECK` of every image probes this endpoint.
 - **Readiness** (`/readyz`): dependencies are reachable and the service should receive traffic. Use it for load balancers and orchestrator readiness probes. The API is not ready while a dependency it registered (database, cache, the AI service) is down. This is deliberate: a BFF without its AI backend should be taken out of rotation.
-- **gRPC health protocol:** the AI service also implements the standard `grpc.health.v1.Health` service (`""` and `kit.ai.v1.AiService` report `SERVING`), for Kubernetes native gRPC probes and Envoy. On shutdown it flips to `NOT_SERVING` before draining. <!-- kit:ai -->
+- **gRPC health protocol:** the AI service also implements the standard `grpc.health.v1.Health` service (`""` and `kit.ai.v1.AiService` report `SERVING`), for Kubernetes native gRPC probes and Envoy. On shutdown it flips to `NOT_SERVING` before draining. <!-- kit:ai-service -->
 - **Kubernetes ignores the Dockerfile `HEALTHCHECK`.** Configure `livenessProbe` and `readinessProbe` yourself, pointing at the endpoints above.
 - Mobile is not a service and has no health check.
 
@@ -57,7 +57,7 @@ For environment variables see [development.md](development.md#environment-variab
 ## How the images are built
 
 - **Node images** (`api`, `web`): `turbo prune` isolates the workspaces the app needs, so the dependency-install layer is cached until the lockfile or a manifest changes. The API ships via `pnpm deploy --legacy --prod` (production dependencies only); the web app ships the Next.js standalone bundle (`output: "standalone"` in `next.config.ts`). The runtime is distroless Node with a numeric non-root user (`65532`), no shell and no package manager.
-- **Python image**: `uv sync --frozen`, non-editable, bytecode precompiled. A separate stage generates the gRPC stubs so the protoc plugin (`grpcio-tools`) never reaches the runtime image. Runs as uid `10001` on `python:slim`. <!-- kit:ai -->
+- **Python image**: `uv sync --frozen`, non-editable, bytecode precompiled. A separate stage generates the gRPC stubs so the protoc plugin (`grpcio-tools`) never reaches the runtime image. Runs as uid `10001` on `python:slim`. <!-- kit:ai-service -->
 - **Base images are pinned by digest** in the Dockerfiles. Use Renovate or Dependabot to bump them, otherwise they go stale.
 - `pnpm deploy --legacy` is used on purpose: the default mode requires `inject-workspace-packages` repo-wide, which makes local workspace linking copy-based and hurts development. Do not turn that setting on.
 
@@ -69,7 +69,7 @@ Self-hosting on Docker Swarm, with per-app stacks, rolling updates and a CI/CD p
 
 - `api` and `web` are stateless; run more replicas behind a load balancer. Databases and caches are separate, single-replica services.
 - **One process per container.** Scale the Python service with replicas, not Uvicorn workers.
-- **gRPC load balancing.** gRPC keeps one long-lived HTTP/2 connection, so a plain TCP load balancer pins every request from one API replica to one AI replica. The API's gRPC client uses `round_robin` over DNS and the AI server recycles connections, which is what the Swarm stacks rely on; for Kubernetes use a headless Service. <!-- kit:ai -->
+- **gRPC load balancing.** gRPC keeps one long-lived HTTP/2 connection, so a plain TCP load balancer pins every request from one API replica to one AI replica. The API's gRPC client uses `round_robin` over DNS and the AI server recycles connections, which is what the Swarm stacks rely on; for Kubernetes use a headless Service. <!-- kit:ai-service -->
 - Behind a reverse proxy, give the NodeAdapter `trustProxy` (see the comment in `apps/api/src/main.ts`). The API already sets `keepAliveTimeout` to 72 s to avoid sporadic 502s behind load balancers.
 - The gRPC link uses plaintext credentials. Keep it on a private network or terminate TLS with a service mesh; add TLS credentials in `apps/api/src/ai/ai.service.ts` and the Python server if you need it.
 
