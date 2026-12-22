@@ -388,7 +388,12 @@ async function ask() {
 		await p.multiselect({
 			message: "Which add-ons? (recommended ones are pre-selected)",
 			options: withAdvice(
-				ADDONS.filter((f) => hasApi || !API_ADDON_IDS.includes(f.value)),
+				ADDONS.filter((f) => hasApi || !API_ADDON_IDS.includes(f.value)).map(
+					(f) =>
+						f.value === "database" && stack === "fastapi"
+							? { ...f, hint: "PostgreSQL + SQLAlchemy, Alembic migrations" }
+							: f,
+				),
 			),
 			initialValues: ["database", "cache", "mail", "storage", "scan"].filter(
 				(id) => hasApi || !API_ADDON_IDS.includes(id),

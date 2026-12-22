@@ -44,7 +44,7 @@ Maintainers publish it from `tools/create-polyglot-kit`: bump `version` there, t
 | `desktop`     | `apps/desktop`: removing it removes both shells below                                             |
 | `tauri`       | Tauri shell (Rust), its CI job and release workflow                                               |
 | `electron`    | Electron shell, its CI job and release workflow                                                   |
-| `database`    | Postgres + Drizzle module, migrations, dev Postgres                                               |
+| `database`    | Postgres module (Drizzle on NestJS, SQLAlchemy on FastAPI), migrations, dev Postgres              |
 | `cache`       | Valkey module and dev Valkey                                                                      |
 | `mail`        | SMTP / Resend module and Mailpit                                                                  |
 | `storage`     | S3-compatible module and RustFS                                                                   |
