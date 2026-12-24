@@ -1,0 +1,40 @@
+[
+	{
+		"id": "auth-ui",
+		"order": 155,
+		"title": "Sign-in screens",
+		"description": "Sign in and out in the web app and the Electron desktop app (OpenID Connect with PKCE). Needs auth",
+		"requires": [
+			"auth"
+		],
+		"removedWithAll": [
+			"web",
+			"electron"
+		],
+		"paths": [
+			"apps/web/src/lib/auth.ts",
+			"apps/web/src/components/auth-status.tsx",
+			"apps/web/src/app/auth"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"KEYCLOAK_WEB_CLIENT_ID",
+					"VITE_OIDC_ISSUER",
+					"VITE_OIDC_CLIENT_ID"
+				]
+			},
+			{
+				"file": "apps/web/package.json",
+				"delete": [
+					"dependencies",
+					"oidc-client-ts"
+				]
+			}
+		]
+	}
+]

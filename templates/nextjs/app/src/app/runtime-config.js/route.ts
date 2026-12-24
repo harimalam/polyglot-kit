@@ -8,7 +8,15 @@ import { connection } from "next/server";
  */
 export async function GET() {
 	await connection();
-	const config = { apiUrl: process.env.API_URL ?? "http://localhost:3001" };
+	const config = {
+		apiUrl: process.env.API_URL ?? "http://localhost:3001",
+		// kit:begin auth-ui
+		oidc: {
+			issuer: process.env.KEYCLOAK_ISSUER,
+			clientId: process.env.KEYCLOAK_WEB_CLIENT_ID ?? "kit-web",
+		},
+		// kit:end auth-ui
+	};
 	return new Response(`window.__KIT_CONFIG__=${JSON.stringify(config)};`, {
 		headers: {
 			"content-type": "application/javascript; charset=utf-8",

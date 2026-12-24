@@ -1,0 +1,17 @@
+[
+	{
+		"id": "auth-ui",
+		"paths": [
+			"apps/desktop/electron/auth.ts"
+		],
+		"json": [
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"devDependencies",
+					"openid-client"
+				]
+			}
+		]
+	}
+]

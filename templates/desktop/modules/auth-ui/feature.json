@@ -1,0 +1,8 @@
+[
+	{
+		"id": "auth-ui",
+		"paths": [
+			"apps/desktop/src/auth.tsx"
+		]
+	}
+]

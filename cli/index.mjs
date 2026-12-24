@@ -80,6 +80,11 @@ const FEATURES = [
 		hint: "token guard, roles, Keycloak stack",
 	},
 	{
+		value: "auth-ui",
+		label: "Sign-in screens",
+		hint: "login in the web app and the Electron desktop app (needs Keycloak auth)",
+	},
+	{
 		value: "users",
 		label: "Users table",
 		hint: "stores who signed in (needs Keycloak auth and the database)",
@@ -136,6 +141,7 @@ const API_ADDON_IDS = [
 	"mail",
 	"storage",
 	"auth",
+	"auth-ui",
 	"users",
 	"pgvector",
 	"qdrant",
@@ -506,6 +512,8 @@ async function ask(stacks) {
 					!(picked.includes("auth") && picked.includes("database"))
 				)
 					return "The users table needs both Keycloak auth and the database";
+				if (picked.includes("auth-ui") && !picked.includes("auth"))
+					return "Sign-in screens need Keycloak auth";
 				if (picked.includes("pgvector") && !picked.includes("database"))
 					return "pgvector needs the database";
 			},
@@ -653,6 +661,24 @@ ${docs.map(([file, what]) => `- [${file}](docs/${file}.md): ${what}.`).join("\n"
 
 [MIT](LICENSE). Replace the copyright holder with your own.
 `;
+}
+
+/**
+ * The template ships the project's README (README.project.md), already trimmed by the kit CLI to the
+ * chosen features. Releases without it get the short one built here.
+ */
+function writeReadme(dir, name, source, stacks) {
+	const readme = join(dir, "README.md");
+	const starter = join(dir, "README.project.md");
+	if (!existsSync(starter))
+		return writeFileSync(readme, projectReadme(dir, name, source, stacks));
+	writeFileSync(
+		readme,
+		readFileSync(starter, "utf8")
+			.replaceAll("{{name}}", () => name)
+			.replaceAll("{{source}}", () => source),
+	);
+	rmSync(starter);
 }
 
 async function main() {
@@ -885,14 +911,11 @@ async function main() {
 						["tools/kit/cli.ts", "env", choice.environments],
 						{ cwd: dir },
 					);
-				writeFileSync(
-					join(dir, "README.md"),
-					projectReadme(
-						dir,
-						basename(dir),
-						ref ? `template ${ref}` : "local template",
-						stacks,
-					),
+				writeReadme(
+					dir,
+					basename(dir),
+					ref ? `template ${ref}` : "local template",
+					stacks,
 				);
 				await sh("pnpm", ["exec", "biome", "format", "--write", "README.md"], {
 					cwd: dir,

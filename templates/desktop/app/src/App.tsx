@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { AuthStatus } from "./auth"; // kit:auth-ui
 import { GenerateDemo } from "./generate-demo"; // kit:ai
 import { API_URL } from "./lib/api";
 import { detectShell } from "./lib/shell";
@@ -34,6 +35,7 @@ export function App() {
 			<h1>Kit Desktop</h1>
 			<p>Shell: {detectShell()}</p>
 			<ApiStatus />
+			<AuthStatus /> {/* kit:auth-ui */}
 			<GenerateDemo /> {/* kit:ai */}
 		</main>
 	);

@@ -71,6 +71,10 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `QDRANT_API_KEY_FILE`            | api          | none                      | The same, read from a file <!-- kit:qdrant -->                                                                               |
 | `KEYCLOAK_ISSUER`                | api          | none                      | Realm URL, e.g. `https://auth.example.com/realms/kit`. Unset: protected routes answer 503 <!-- kit:auth -->                  |
 | `KEYCLOAK_AUDIENCE`              | api          | none                      | Expected `aud` of access tokens (the API's client id); also selects client roles <!-- kit:auth -->                           |
+| `KEYCLOAK_WEB_CLIENT_ID`         | web          | `kit-web`                 | OpenID Connect client of the web sign-in <!-- kit:auth-ui -->                                                                |
+| `VITE_OIDC_ISSUER`               | desktop      | the local realm           | Issuer built into the desktop app <!-- kit:auth-ui -->                                                                       |
+| `VITE_OIDC_CLIENT_ID`            | desktop      | `kit-desktop`             | Client built into the desktop app <!-- kit:auth-ui -->                                                                       |
+| `API_KEYCLOAK_PORT`              | compose      | `8080`                    | Host port of the dev Keycloak; change `KEYCLOAK_ISSUER` with it <!-- kit:auth-host -->                                       |
 | `API_STORAGE_PORT`               | compose      | `9000`                    | Host port of the dev S3 storage in `compose.dev.yaml` <!-- kit:storage-host -->                                              |
 | `API_QDRANT_PORT`                | compose      | `6333`                    | Host port of the API's dev Qdrant <!-- kit:qdrant-host -->                                                                   |
 | `AI_QDRANT_PORT`                 | compose      | `6335`                    | Host port of the AI service's dev Qdrant <!-- kit:ai-qdrant -->                                                              |

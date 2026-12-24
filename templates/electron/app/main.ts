@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { app, BrowserWindow, protocol, session, shell } from "electron";
+import { registerAuth } from "./auth"; // kit:auth-ui
 
 /**
  * Electron main process. The renderer is the same static Vite bundle the Tauri shell loads.
@@ -15,9 +16,10 @@ const ORIGIN = `${SCHEME}://bundle`;
 const devUrl = process.env.ELECTRON_RENDERER_URL; // set by `pnpm dev:electron`, never in a packaged app
 const smoke = process.env.KIT_SMOKE === "1"; // CI: load the page, report, exit
 
-// Tighten connect-src to your API's origin before you ship.
-const CSP =
-	"default-src 'self'; connect-src 'self' http://localhost:3001 https:; img-src 'self' data:; style-src 'self' 'unsafe-inline'";
+// The API address the app was built with (vite.electron.config.ts).
+declare const __API_ORIGIN__: string;
+// Tighten connect-src (drop https:) before you ship.
+const CSP = `default-src 'self'; connect-src 'self' ${__API_ORIGIN__} https:; img-src 'self' data:; style-src 'self' 'unsafe-inline'`;
 
 const MIME: Record<string, string> = {
 	".html": "text/html; charset=utf-8",
@@ -115,6 +117,7 @@ if (!app.requestSingleInstanceLock()) {
 	});
 	void app.whenReady().then(() => {
 		protocol.handle(SCHEME, serveBundle);
+		registerAuth(devUrl ? new URL(devUrl).origin : ORIGIN); // kit:auth-ui
 		// Electron grants camera, microphone, location and so on unless told not to. Allow only what you need.
 		session.defaultSession.setPermissionRequestHandler(
 			(_wc, _permission, done) => done(false),

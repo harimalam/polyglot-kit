@@ -1,8 +1,12 @@
 import { createApiClient } from "@kit/api-client";
+import { authHeaders } from "./auth"; // kit:auth-ui
 
 declare global {
 	interface Window {
-		__KIT_CONFIG__?: { apiUrl?: string };
+		__KIT_CONFIG__?: {
+			apiUrl?: string;
+			oidc?: { issuer?: string; clientId?: string }; // kit:auth-ui
+		};
 	}
 }
 
@@ -21,4 +25,7 @@ export function resolveApiUrl(): string {
 }
 
 export const createWebApiClient = () =>
-	createApiClient({ baseUrl: resolveApiUrl() });
+	createApiClient({
+		baseUrl: resolveApiUrl(),
+		headers: authHeaders, // kit:auth-ui
+	});

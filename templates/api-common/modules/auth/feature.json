@@ -26,13 +26,41 @@
 		"title": "Bundled Keycloak",
 		"description": "The Keycloak stack (infra/keycloak). Remove it to use an identity provider you already run (any OpenID Connect issuer: Keycloak, Auth0, Entra...)",
 		"paths": [
-			"infra/keycloak"
+			"infra/keycloak",
+			"apps/api/compose.dev.auth.yaml",
+			"apps/api/keycloak-dev-realm.json"
 		],
 		"edits": [
 			{
 				"file": "infra/scripts/up.sh",
 				"from": "|keycloak",
 				"to": ""
+			},
+			{
+				"file": "apps/api/stack.yaml",
+				"from": "KEYCLOAK_ISSUER: https://auth.${BASE_DOMAIN}/realms/kit",
+				"to": "KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:?set KEYCLOAK_ISSUER}"
+			},
+			{
+				"file": "apps/web/stack.yaml",
+				"from": "KEYCLOAK_ISSUER: https://auth.${BASE_DOMAIN}/realms/kit",
+				"to": "KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:?set KEYCLOAK_ISSUER}"
+			},
+			{
+				"file": ".env.example",
+				"from": "# Sign-in. `pnpm infra:dev` starts Keycloak with a \"kit\" realm: log in as developer / developer.\nKEYCLOAK_ISSUER=http://localhost:8080/realms/kit\nKEYCLOAK_AUDIENCE=kit-api\n",
+				"to": "# Sign-in: your own OpenID Connect provider. Unset means protected routes answer 503.\n# KEYCLOAK_ISSUER=https://id.example.com/realms/kit\n# KEYCLOAK_AUDIENCE=kit-api\n"
+			}
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"API_KEYCLOAK_PORT"
+				]
 			}
 		]
 	}

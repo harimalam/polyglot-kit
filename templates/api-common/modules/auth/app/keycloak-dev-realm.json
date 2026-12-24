@@ -1,0 +1,80 @@
+{
+	"realm": "kit",
+	"enabled": true,
+	"sslRequired": "external",
+	"roles": {
+		"realm": [
+			{
+				"name": "admin"
+			}
+		]
+	},
+	"users": [
+		{
+			"username": "developer",
+			"enabled": true,
+			"email": "developer@example.test",
+			"emailVerified": true,
+			"firstName": "Local",
+			"lastName": "Developer",
+			"realmRoles": ["admin"],
+			"credentials": [
+				{
+					"type": "password",
+					"value": "developer",
+					"temporary": false
+				}
+			]
+		}
+	],
+	"clients": [
+		{
+			"clientId": "kit-web",
+			"publicClient": true,
+			"standardFlowEnabled": true,
+			"directAccessGrantsEnabled": false,
+			"redirectUris": ["http://localhost:3000/*"],
+			"webOrigins": ["http://localhost:3000"],
+			"attributes": {
+				"pkce.code.challenge.method": "S256",
+				"post.logout.redirect.uris": "http://localhost:3000##http://localhost:3000/*"
+			},
+			"protocolMappers": [
+				{
+					"name": "api-audience",
+					"protocol": "openid-connect",
+					"protocolMapper": "oidc-audience-mapper",
+					"config": {
+						"included.custom.audience": "kit-api",
+						"access.token.claim": "true",
+						"id.token.claim": "false"
+					}
+				}
+			]
+		},
+		{
+			"clientId": "kit-desktop",
+			"publicClient": true,
+			"standardFlowEnabled": true,
+			"directAccessGrantsEnabled": false,
+			"redirectUris": ["http://127.0.0.1/*"],
+			"webOrigins": [],
+			"attributes": {
+				"pkce.code.challenge.method": "S256",
+				"post.logout.redirect.uris": "http://127.0.0.1/*"
+			},
+			"protocolMappers": [
+				{
+					"name": "api-audience",
+					"protocol": "openid-connect",
+					"protocolMapper": "oidc-audience-mapper",
+					"config": {
+						"included.custom.audience": "kit-api",
+						"access.token.claim": "true",
+						"id.token.claim": "false"
+					}
+				}
+			]
+		}
+	]
+}
