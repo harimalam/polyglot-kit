@@ -238,10 +238,29 @@ jobs:
       - name: Deploy
         env:
           BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
+          # Non-secret app settings come from repository or environment variables; unset means off.
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          AI_ALLOWED_MODELS: ${{ vars.AI_ALLOWED_MODELS }}
+          AI_REQUIRE_AUTH: ${{ vars.AI_REQUIRE_AUTH }} # kit:auth
+          TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
+          LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+          KEYCLOAK_ISSUER: ${{ vars.KEYCLOAK_ISSUER }} # kit:auth
+          KEYCLOAK_AUDIENCE: ${{ vars.KEYCLOAK_AUDIENCE }} # kit:auth
+          STORAGE_BUCKET: ${{ vars.STORAGE_BUCKET }}
+          STORAGE_ENDPOINT: ${{ vars.STORAGE_ENDPOINT }}
+          STORAGE_REGION: ${{ vars.STORAGE_REGION }}
+          STORAGE_ACCESS_KEY_ID: ${{ vars.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_FORCE_PATH_STYLE: ${{ vars.STORAGE_FORCE_PATH_STYLE }}
+          MAIL_PROVIDER: ${{ vars.MAIL_PROVIDER }} # kit:mail
+          MAIL_FROM: ${{ vars.MAIL_FROM }} # kit:mail
+          SMTP_HOST: ${{ vars.SMTP_HOST }} # kit:mail
+          SMTP_PORT: ${{ vars.SMTP_PORT }} # kit:mail
+          SMTP_SECURE: ${{ vars.SMTP_SECURE }} # kit:mail
+          SMTP_USER: ${{ vars.SMTP_USER }} # kit:mail
           APP: ${{ inputs.app }}
           IMAGE_REF: ${{ needs.build.outputs.ref || needs.promote.outputs.ref }}
         run: |
-          # The Infisical step above exported POSTGRES_PASSWORD; sync-secrets.sh turns it into a Swarm secret.
+          # The Infisical step above exported the app's secrets; sync-secrets.sh turns them into Swarm secrets.
           if [ "$APP" != web ]; then
             eval "$(infra/scripts/sync-secrets.sh "$APP" "$APP_ENV")"
           fi

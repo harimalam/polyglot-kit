@@ -21,7 +21,7 @@ import {
 	syncReadmeDocs,
 	type TemplateSource,
 } from "./add.ts";
-import { apply, doctor, plan } from "./engine.ts";
+import { apply, doctor, plan, stripMarkers } from "./engine.ts";
 import { features, presets } from "./features.ts";
 
 const HELP = `kit: add or remove parts of this template
@@ -162,6 +162,11 @@ function removeFeatures(
 		console.log("Nothing to remove: those features are already gone.");
 		return;
 	}
+	const derived = features.find((f) => f.derived && todo.includes(f.id));
+	if (derived)
+		throw new Error(
+			`"${derived.id}" is removed for you when nothing needs it: do not name it.`,
+		);
 	const preview = describe(root, todo);
 	if (!flags.yes) {
 		console.log("\nDry run: nothing changed. Re-run with --yes to apply.");
@@ -233,11 +238,19 @@ function addFeatures(
 		const result = merge(root, base, target);
 		writeState(root, { ...state, removed: nowRemoved.sort() });
 		syncReadmeDocs(root);
-		if (flags.install) {
+		// README.md is never merged: drop its lines for what was swapped out (another API stack).
+		const readme = join(root, "README.md");
+		if (existsSync(readme))
+			writeFileSync(
+				readme,
+				stripMarkers(readFileSync(readme, "utf8"), new Set(nowRemoved)).text,
+			);
+		// Conflict markers would only make the install and the linter fail without saying why.
+		if (flags.install && !result.conflicts.length) {
 			run(root, "pnpm", ["install", "--no-frozen-lockfile"]);
 			relockPython(root);
 		}
-		run(root, "pnpm", ["lint:fix"]);
+		if (!result.conflicts.length) run(root, "pnpm", ["lint:fix"]);
 		console.log(
 			`\nAdded: ${adding.join(", ")}. ${result.written.length} files written, ${result.deleted.length} deleted, ${result.merged.length} merged with your changes.`,
 		);
@@ -247,7 +260,7 @@ function addFeatures(
 			);
 		if (result.conflicts.length) {
 			console.log(
-				`\nResolve the conflict markers (<<<<<<<) in:\n${result.conflicts.map((f) => `  ${f}`).join("\n")}\nthen run pnpm check.`,
+				`\nResolve the conflict markers (<<<<<<<) in:\n${result.conflicts.map((f) => `  ${f}`).join("\n")}\nthen run pnpm install, pnpm lint:fix and pnpm check.`,
 			);
 			process.exitCode = 1;
 			return;

@@ -22,13 +22,28 @@ services:
       # kit:end ai-database
       AI_VALKEY_HOST: ai-valkey # kit:ai-cache
       AI_QDRANT_URL: http://ai-qdrant:6333 # kit:ai-qdrant
-      # Secrets are mounted as files (never env). Apps read them through the *_FILE convention
-      # when you add a real model, e.g. ANTHROPIC_API_KEY_FILE=/run/secrets/anthropic_api_key
+      AI_MODEL: ${AI_MODEL:-}
+      AI_ALLOWED_MODELS: ${AI_ALLOWED_MODELS:-}
+      # Secrets are mounted as files (never env). An empty key answers with the echo placeholder.
+      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
+      # kit:begin ai-storage
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+      STORAGE_REGION: ${STORAGE_REGION:-}
+      STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}
+      STORAGE_FORCE_PATH_STYLE: ${STORAGE_FORCE_PATH_STYLE:-}
+      STORAGE_SECRET_ACCESS_KEY_FILE: /run/secrets/storage_secret_access_key
+      # kit:end ai-storage
     networks:
       default:
       platform:
         aliases: ["ai-grpc${ENV_SUFFIX:-}"]
-    secrets: [ai_postgres_password] # kit:ai-database
+    secrets:
+      - source: ai_anthropic_api_key
+        target: anthropic_api_key
+      - ai_postgres_password # kit:ai-database
+      - source: ai_storage_secret_access_key # kit:ai-storage
+        target: storage_secret_access_key # kit:ai-storage
     stop_grace_period: 30s
     deploy:
       placement:
@@ -142,12 +157,21 @@ volumes:
   qdrant-data: # kit:ai-qdrant
   postgres-data: # kit:ai-database
 
-# kit:begin ai-database
 secrets:
+  ai_anthropic_api_key:
+    external: true
+    name: ${AI_ANTHROPIC_API_KEY_SECRET:?run sync secrets first}
+  # kit:begin ai-database
   ai_postgres_password:
     external: true
     name: ${AI_POSTGRES_PASSWORD_SECRET:?run sync secrets first}
-
+  # kit:end ai-database
+  # kit:begin ai-storage
+  ai_storage_secret_access_key:
+    external: true
+    name: ${AI_STORAGE_SECRET_ACCESS_KEY_SECRET:?run sync secrets first}
+  # kit:end ai-storage
+# kit:begin ai-database
 configs:
   pgvector_init:
     file: ../../infra/postgres/init-pgvector.sql

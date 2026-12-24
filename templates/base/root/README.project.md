@@ -4,15 +4,17 @@ Created with [create-polyglot-kit](https://github.com/harimalam/polyglot-kit) ({
 
 ## Start
 
-You need [mise](https://mise.jdx.dev) (it installs Node, pnpm and Python at the pinned versions) and Docker for the local services.
+You need [mise](https://mise.jdx.dev) (it installs Node, pnpm and every other tool at the pinned version) and Docker for the local services.
 
-| Step | Command                | What it does                                                        |
-| ---- | ---------------------- | ------------------------------------------------------------------- |
-| 1    | `mise install`         | The pinned toolchain, once                                          |
-| 2    | `mise run setup`       | Install all dependencies                                            |
-| 3    | `cp .env.example .env` | Local settings; the defaults work as they are                       |
-| 4    | `pnpm infra:dev`       | Start the local services (Docker). `pnpm infra:dev:down` stops them | <!-- kit:api --> |
-| 5    | `mise run dev`         | Run the apps with the settings from `.env`                          |
+Run these in order:
+
+| Command                | What it does                                                        |
+| ---------------------- | ------------------------------------------------------------------- |
+| `mise install`         | The pinned toolchain, once                                          |
+| `mise run setup`       | Install all dependencies                                            |
+| `cp .env.example .env` | Local settings; the defaults work as they are                       |
+| `pnpm infra:dev`       | Start the local services (Docker). `pnpm infra:dev:down` stops them | <!-- kit:api --> |
+| `mise run dev`         | Run the apps with the settings from `.env`                          |
 
 A port already in use? Change it in `.env` (the list is at the bottom of `.env.example`), along with the setting that points at it.
 
@@ -58,8 +60,8 @@ Every setting is described in [docs/development.md](docs/development.md).
 | Config   | All settings read from the environment and checked at start                                                         | `.env`                          | <!-- kit:api -->         |
 | API docs | OpenAPI at `/docs`, off in production                                                                               | `DOCS_ENABLED`                  | <!-- kit:api -->         |
 | Database | PostgreSQL with migrations                                                                                          | `DB_*`                          | <!-- kit:database -->    |
-| ORM      | Drizzle: schema in `apps/api/src/database/schema.ts`, `pnpm --filter api db:generate` for a migration               | `DB_*`                          | <!-- kit:api-nest -->    |
-| ORM      | SQLAlchemy with Alembic: models in `apps/api/src/api_app/database/models.py`                                        | `DB_*`                          | <!-- kit:api-fastapi --> |
+| ORM      | Drizzle: schema in `apps/api/src/database/schema.ts`, `pnpm --filter api db:generate` for a migration               | `DB_*`                          | <!-- kit:api-nest -->    | <!-- kit:database --> |
+| ORM      | SQLAlchemy with Alembic: models in `apps/api/src/api_app/database/models.py`                                        | `DB_*`                          | <!-- kit:api-fastapi --> | <!-- kit:database --> |
 | Cache    | Valkey (Redis-compatible) JSON cache                                                                                | `VALKEY_*`                      | <!-- kit:cache -->       |
 | Mail     | SMTP or Resend                                                                                                      | `MAIL_*`, `SMTP_*`              | <!-- kit:mail -->        |
 | Storage  | S3-compatible files with presigned uploads and downloads                                                            | `STORAGE_*`                     | <!-- kit:storage -->     |

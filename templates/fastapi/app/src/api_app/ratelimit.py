@@ -2,8 +2,7 @@
 
 shortcut: counters live in this process, so with N replicas the real limit is up to N times higher.
 Use the cache module (a shared counter) when you need an exact limit across replicas.
-Behind a reverse proxy run uvicorn with --proxy-headers and --forwarded-allow-ips so the address
-is the client's, not the proxy's.
+Behind a reverse proxy set TRUSTED_PROXIES so the address is the client's, not the proxy's.
 """
 
 import time

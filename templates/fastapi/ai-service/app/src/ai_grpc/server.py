@@ -8,7 +8,12 @@ from grpc_health.v1 import health, health_pb2, health_pb2_grpc
 from pydantic import ValidationError
 
 from ai_grpc.generated import ai_pb2, ai_pb2_grpc
-from ai_grpc.providers import GenerateRequest, Provider, create_provider
+from ai_grpc.providers import (
+    GenerateRequest,
+    ModelNotAllowed,
+    Provider,
+    create_provider,
+)
 
 SERVICE_NAME = "kit.ai.v1.AiService"
 
@@ -49,6 +54,8 @@ class AiService(ai_pb2_grpc.AiServiceServicer):
         body = await to_request(request, context)
         try:
             result = await self.provider.generate(body)
+        except ModelNotAllowed as err:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(err))
         except httpx.HTTPError as err:
             log.warning("AI provider failed: %s", err)
             await context.abort(to_status(err), "AI provider error")
@@ -61,6 +68,8 @@ class AiService(ai_pb2_grpc.AiServiceServicer):
         try:
             async for delta in self.provider.stream(body):
                 yield ai_pb2.GenerateStreamResponse(delta=delta, done=False)
+        except ModelNotAllowed as err:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(err))
         except httpx.HTTPError as err:
             log.warning("AI provider failed mid-stream: %s", err)
             await context.abort(to_status(err), "AI provider error")

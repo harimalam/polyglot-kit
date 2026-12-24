@@ -7,6 +7,9 @@ KEYCLOAK_ISSUER means protected routes answer 503 (fail closed).
 """
 
 import asyncio
+import json
+import logging
+import urllib.request
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
 from typing import Annotated, Any
@@ -14,7 +17,9 @@ from typing import Annotated, Any
 import jwt
 from fastapi import Depends, FastAPI, HTTPException, Request
 
-from ..config import env
+from ..config import env, env_bool
+
+log = logging.getLogger("api.auth")
 
 
 @dataclass
@@ -44,6 +49,13 @@ def to_user(payload: dict[str, Any], client_id: str | None = None) -> AuthUser:
 KeyGetter = Callable[[str], Awaitable[Any]]
 
 
+def discover_jwks_uri(issuer: str) -> str:
+    """Where the provider publishes its keys (OpenID discovery), so any provider works."""
+    url = f"{issuer.rstrip('/')}/.well-known/openid-configuration"
+    with urllib.request.urlopen(url, timeout=5) as response:
+        return json.load(response)["jwks_uri"]
+
+
 class AuthService:
     def __init__(
         self,
@@ -53,13 +65,17 @@ class AuthService:
     ) -> None:
         self.issuer, self.audience = issuer, audience
         if key_getter is None and issuer:
-            client = jwt.PyJWKClient(f"{issuer}/protocol/openid-connect/certs")
+            client: jwt.PyJWKClient | None = None
+
+            def signing_key(token: str) -> Any:
+                nonlocal client
+                if client is None:
+                    client = jwt.PyJWKClient(discover_jwks_uri(issuer))
+                return client.get_signing_key_from_jwt(token).key
 
             async def key_getter(token: str) -> Any:
-                # PyJWKClient does blocking network I/O (and caches the keys).
-                return (
-                    await asyncio.to_thread(client.get_signing_key_from_jwt, token)
-                ).key
+                # Blocking network I/O (PyJWKClient caches the keys).
+                return await asyncio.to_thread(signing_key, token)
 
         self.key_getter = key_getter
 
@@ -82,6 +98,10 @@ class AuthService:
                 audience=self.audience,
                 options={"verify_aud": bool(self.audience), "require": ["exp", "sub"]},
             )
+        except (OSError, jwt.PyJWKClientConnectionError) as err:
+            # The provider being unreachable is not the user's fault: a 401 would sign them out.
+            log.error("could not fetch the signing keys: %s", err)
+            raise HTTPException(503, "Sign-in is temporarily unavailable") from None
         except Exception:  # noqa: BLE001 - never leak why a token was refused
             raise HTTPException(401, "Invalid or expired token") from None
         return to_user(payload, self.audience)
@@ -103,6 +123,12 @@ def authenticated(*roles: str) -> Callable[..., Awaitable[AuthUser]]:
         return user
 
     return dependency
+
+
+async def paid_route(request: Request) -> None:
+    """For routes that cost money (AI): sign-in is required in production, or when AI_REQUIRE_AUTH says."""
+    if env_bool("AI_REQUIRE_AUTH", env("NODE_ENV") == "production"):
+        await authenticated()(request)
 
 
 def install(app: FastAPI) -> None:

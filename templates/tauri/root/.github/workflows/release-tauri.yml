@@ -101,6 +101,11 @@ jobs:
             echo "::add-mask::$value"
             { echo "$name<<KIT_EOF"; echo "$value"; echo "KIT_EOF"; } >> "$GITHUB_ENV"
           done
+      - name: Require the API address
+        shell: bash
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: ': "${VITE_API_URL:?set the repository variable VITE_API_URL}"'
       - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
         env:
           GITHUB_TOKEN: ${{ github.token }}

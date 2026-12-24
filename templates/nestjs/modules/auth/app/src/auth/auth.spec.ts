@@ -4,8 +4,14 @@ import {
 	UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import type { NestNodeApplication } from "@nestjs/platform-node"; // kit:ai-service
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
-import { AuthGuard, AuthService, toUser } from "./auth.module.js";
+import {
+	AuthGuard,
+	AuthService,
+	PaidRouteGuard,
+	toUser,
+} from "./auth.module.js";
 
 const ISSUER = "https://auth.example.test/realms/kit";
 
@@ -127,3 +133,62 @@ describe("toUser", () => {
 		).toEqual([]);
 	});
 });
+
+describe("PaidRouteGuard", () => {
+	const guard = (env: Record<string, unknown>) =>
+		new PaidRouteGuard(
+			{ canActivate: async () => false } as never,
+			{ get: (key: string) => env[key] } as never,
+		).canActivate({} as never);
+
+	it("asks for sign-in in production, or when told to", async () => {
+		expect(guard({ NODE_ENV: "development" })).toBe(true);
+		await expect(guard({ NODE_ENV: "production" })).resolves.toBe(false);
+		await expect(
+			guard({ NODE_ENV: "development", AI_REQUIRE_AUTH: true }),
+		).resolves.toBe(false);
+		expect(guard({ NODE_ENV: "production", AI_REQUIRE_AUTH: false })).toBe(
+			true,
+		);
+	});
+});
+
+describe("key lookup", () => {
+	it("answers 503, not 401, when the provider cannot be reached", async () => {
+		const { sign } = await setup();
+		const service = new AuthService({ issuer: ISSUER }, async () => {
+			throw new TypeError("fetch failed");
+		});
+		await expect(service.verify(await sign({}))).rejects.toBeInstanceOf(
+			ServiceUnavailableException,
+		);
+	});
+});
+
+// kit:begin ai-service
+describe("the AI routes as deployed", () => {
+	it("refuse anonymous callers when the stack passes AI_REQUIRE_AUTH empty", async () => {
+		vi.stubEnv("NODE_ENV", "production");
+		vi.stubEnv("AI_REQUIRE_AUTH", "");
+		vi.resetModules(); // the environment is read when the module is imported
+		const { AppModule } = await import("../app.module.js");
+		const { Test } = await import("@nestjs/testing");
+		const { NodeAdapter } = await import("@nestjs/platform-node");
+		const module = await Test.createTestingModule({
+			imports: [AppModule],
+		}).compile();
+		const app = module.createNestApplication<NestNodeApplication>(
+			new NodeAdapter(),
+		);
+		await app.init();
+		const res = await app.inject({
+			method: "POST",
+			url: "/ai/generate",
+			payload: { prompt: "hi" },
+		});
+		expect(res.statusCode).toBe(401);
+		await app.close();
+		vi.unstubAllEnvs();
+	}, 30_000); // loads the whole app, which is slow on a busy CI runner
+});
+// kit:end ai-service

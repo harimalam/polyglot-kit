@@ -69,6 +69,8 @@ const IGNORE_FILES = new Set([
 	"uv.lock",
 	".kit.json",
 	"README.md",
+	// create-polyglot-kit turns it into README.md and deletes it.
+	"README.project.md",
 ]);
 
 /** The features to keep after adding `ids`: a desktop shell needs `desktop`; `desktop` alone brings both shells. */
@@ -102,6 +104,13 @@ export function featuresAfterAdd(
 	for (const id of add)
 		for (const needed of all.find((f) => f.id === id)?.requires ?? [])
 			add.add(needed);
+	// An API that comes back needs a stack: the default one, unless you named another.
+	for (const f of all.filter((f) => f.stack?.default)) {
+		const present = (id: string) => add.has(id) || kept.has(id);
+		const slot = all.filter((x) => x.stack?.slot === f.stack?.slot);
+		if (f.requires?.every(present) && !slot.some((x) => present(x.id)))
+			add.add(f.id);
+	}
 	for (const id of add) kept.add(id);
 	// Alternatives (two API stacks): the one you add pushes out the one it replaces.
 	for (const id of add)
@@ -329,8 +338,11 @@ export function fetchTemplate(
 	const archive = `${into}.tgz`;
 	const url = `https://api.github.com/repos/${source.repo}/tarball/${source.ref}`;
 	const args = ["-fsSL", "-o", archive, url];
-	if (token) args.unshift("-H", `Authorization: Bearer ${token}`);
-	execFileSync("curl", args);
+	// The token goes through stdin: an argument shows in `ps` and in the error if curl fails.
+	if (token) args.unshift("-H", "@-");
+	execFileSync("curl", args, {
+		input: token ? `Authorization: Bearer ${token}` : "",
+	});
 	execFileSync("tar", ["-xzf", archive, "--strip-components=1", "-C", into]);
 	rmSync(archive, { force: true });
 	composeInPlace(into);

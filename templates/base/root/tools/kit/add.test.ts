@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { featuresAfterAdd, merge, removedFor } from "./add.ts";
+import { plan } from "./engine.ts";
 import { features } from "./features.ts";
 
 // What a NestJS project has removed: every other API stack, however many there are.
@@ -191,4 +192,15 @@ test("a feature goes with what it requires, and adding it brings that back", () 
 		["users"],
 	);
 	assert.ok(back.includes("users") && back.includes("auth"));
+});
+
+test("removing the API removes its stack, and adding it back brings the default one", () => {
+	const webOnly = plan(mkdtempSync(join(tmpdir(), "kit-")), features, [
+		"api",
+	]).removed;
+	assert.ok(webOnly.includes("api-nest") && webOnly.includes("api-fastapi"));
+	const back = featuresAfterAdd(features, webOnly, ["api"]);
+	assert.ok(back.includes("api-nest") && !back.includes("api-fastapi"));
+	const python = featuresAfterAdd(features, webOnly, ["api-fastapi"]);
+	assert.ok(python.includes("api") && !python.includes("api-nest"));
 });

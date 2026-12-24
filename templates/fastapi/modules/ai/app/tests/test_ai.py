@@ -75,6 +75,7 @@ async def test_anthropic_stream_yields_text_deltas():
         'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"He"}}\n\n'
         'data: {"type":"ping"}\n\n'
         'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"llo"}}\n\n'
+        'data: {"type":"message_stop"}\n\n'
     )
     p = provider(lambda _: httpx.Response(200, text=sse))
     assert [d async for d in p.stream(GenerateRequest(prompt="hi"))] == ["He", "llo"]
@@ -107,3 +108,32 @@ def test_the_key_selects_the_provider(monkeypatch):
     c = client()
     assert isinstance(c.app.state.ai, AnthropicProvider)
     assert c.get("/readyz").json()["checks"]["ai"] == "up"
+
+
+def test_an_unlisted_model_and_oversized_requests_are_refused():
+    c = client()
+    c.app.state.ai = provider(lambda _: httpx.Response(500))
+    for path in ("/ai/generate", "/ai/generate/stream"):
+        assert c.post(path, json={"prompt": "x", "model": "other"}).status_code == 400
+    assert c.post("/ai/generate", json={"prompt": "x" * 32_001}).status_code == 400
+    assert c.post("/ai/generate", json={"prompt": "x", "maxTokens": 4097}).status_code == 400
+
+
+def test_a_stream_that_fails_is_not_reported_as_complete():
+    c = client()
+    c.app.state.ai = provider(lambda _: httpx.Response(429))
+    assert c.post("/ai/generate/stream", json={"prompt": "x"}).status_code == 503
+
+    cut = (
+        'data: {"type":"content_block_delta","delta":{"text":"He"}}\n\n'
+        'data: {"type":"error","error":{"type":"overloaded_error"}}\n\n'
+    )
+    c.app.state.ai = provider(lambda _: httpx.Response(200, text=cut))
+    res = c.post("/ai/generate/stream", json={"prompt": "x"})
+    assert res.text == '{"delta":"He","done":false}\n'
+
+
+def test_a_provider_answer_that_is_not_json_is_a_502():
+    c = client()
+    c.app.state.ai = provider(lambda _: httpx.Response(200, text="<html>"))
+    assert c.post("/ai/generate", json={"prompt": "x"}).status_code == 502

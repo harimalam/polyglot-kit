@@ -44,5 +44,9 @@ testpaths = ["tests"]
 [tool.ruff]
 extend-exclude = ["src/ai_grpc/generated"]
 
+[tool.ruff.lint.isort]
+# Without this, import order depends on whether the stubs are generated yet.
+known-first-party = ["ai_grpc"]
+
 [tool.uv]
 default-groups = ["dev", "codegen"]

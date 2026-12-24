@@ -8,6 +8,7 @@ import {
 	Get,
 	Inject,
 	Injectable,
+	Logger,
 	Module,
 	Optional, // kit:users
 	ServiceUnavailableException,
@@ -19,6 +20,7 @@ import { ConfigService } from "@nestjs/config";
 import { Reflector } from "@nestjs/core";
 import {
 	createRemoteJWKSet,
+	errors,
 	type JWTPayload,
 	type JWTVerifyGetKey,
 	jwtVerify,
@@ -47,6 +49,8 @@ export interface AuthOptions {
  */
 @Injectable()
 export class AuthService {
+	private readonly logger = new Logger(AuthService.name);
+
 	constructor(
 		@Inject(AUTH_OPTIONS) private readonly options: AuthOptions,
 		@Inject(JWKS) private readonly keys: JWTVerifyGetKey | null,
@@ -69,14 +73,50 @@ export class AuthService {
 				issuer: this.options.issuer,
 				audience: this.options.audience,
 				algorithms: ["RS256", "ES256", "PS256"],
+				requiredClaims: ["exp", "sub"],
 			}));
-		} catch {
+		} catch (error) {
+			// The provider being unreachable is not the user's fault: a 401 would sign them out.
+			if (!isTokenProblem(error)) {
+				this.logger.error(`Could not fetch the signing keys: ${error}`);
+				throw new ServiceUnavailableException(
+					"Sign-in is temporarily unavailable",
+				);
+			}
 			throw new UnauthorizedException("Invalid or expired token");
 		}
 		const user = toUser(payload, this.options.audience);
 		await this.users?.sync(user); // kit:users
 		return user;
 	}
+}
+
+/** jose's own errors are about the token, except a timeout or a bad answer while fetching keys. */
+function isTokenProblem(error: unknown): boolean {
+	return (
+		error instanceof errors.JOSEError &&
+		error.code !== "ERR_JWKS_TIMEOUT" &&
+		error.code !== "ERR_JOSE_GENERIC"
+	);
+}
+
+/** The realm's keys, located through OpenID discovery so that any provider works. */
+export function discoveredKeys(issuer: string): JWTVerifyGetKey {
+	let keys: Promise<JWTVerifyGetKey> | undefined;
+	const load = async () => {
+		const url = `${issuer.replace(/\/$/, "")}/.well-known/openid-configuration`;
+		const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+		if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+		const { jwks_uri } = (await res.json()) as { jwks_uri: string };
+		return createRemoteJWKSet(new URL(jwks_uri));
+	};
+	return async (header, token) => {
+		keys ??= load().catch((error) => {
+			keys = undefined; // try again on the next request
+			throw error;
+		});
+		return (await keys)(header, token);
+	};
 }
 
 export function toUser(payload: JWTPayload, clientId?: string): AuthUser {
@@ -132,6 +172,25 @@ export class AuthGuard implements CanActivate {
 	}
 }
 
+/**
+ * For routes that cost money (AI): a signed-in user is required in production, or whenever
+ * AI_REQUIRE_AUTH says so. Local development stays open.
+ */
+@Injectable()
+export class PaidRouteGuard implements CanActivate {
+	constructor(
+		private readonly auth: AuthGuard,
+		private readonly config: ConfigService<Env, true>,
+	) {}
+
+	canActivate(context: ExecutionContext) {
+		const required =
+			this.config.get("AI_REQUIRE_AUTH") ??
+			this.config.get("NODE_ENV") === "production";
+		return required ? this.auth.canActivate(context) : true;
+	}
+}
+
 /** Protect a route or controller. Optionally require one of the given roles. */
 export const Authenticated = (...roles: string[]) =>
 	applyDecorators(SetMetadata(ROLES, roles), UseGuards(AuthGuard));
@@ -168,15 +227,12 @@ export class AuthController {
 			provide: JWKS,
 			inject: [AUTH_OPTIONS],
 			useFactory: (options: AuthOptions): JWTVerifyGetKey | null =>
-				options.issuer
-					? createRemoteJWKSet(
-							new URL(`${options.issuer}/protocol/openid-connect/certs`),
-						)
-					: null,
+				options.issuer ? discoveredKeys(options.issuer) : null,
 		},
 		AuthService,
 		AuthGuard,
+		PaidRouteGuard,
 	],
-	exports: [AuthService, AuthGuard],
+	exports: [AuthService, AuthGuard, PaidRouteGuard],
 })
 export class AuthModule {}

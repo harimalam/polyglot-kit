@@ -103,8 +103,14 @@ async function token() {
 		try {
 			if (!session.refresh) throw new Error("expired");
 			keep(await oidc.refreshTokenGrant(await discover(), session.refresh));
-		} catch {
-			session = undefined;
+		} catch (error) {
+			// Only a refused or missing refresh token ends the session; being offline does not.
+			if (
+				!session.refresh ||
+				(error instanceof oidc.ResponseBodyError &&
+					error.error === "invalid_grant")
+			)
+				session = undefined;
 		}
 	}
 	return session?.access;

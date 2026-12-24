@@ -19,9 +19,9 @@ on:
         options: [dev, staging, production]
         default: dev
 
-# Newest wins: while one deploy runs, GitHub keeps only the latest queued run per app.
+# One queue per ref: a later push to main must not cancel a queued release tag.
 concurrency:
-  group: deploy-api
+  group: deploy-api-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:

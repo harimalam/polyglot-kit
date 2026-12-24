@@ -36,20 +36,21 @@ const PRUNABLE_YAML_KEYS = new Set([
 
 /**
  * Removing the last entry of a Compose/Swarm `volumes:`, `secrets:` or `configs:` map leaves a
- * bare key, which is invalid. Drop top-level keys that ended up with no children.
+ * bare key, which is invalid. Drop keys that ended up with no children, at any depth.
  */
 export function pruneEmptyYamlKeys(text: string): string {
 	const lines = text.split("\n");
 	const out: string[] = [];
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i] as string;
-		const key = /^([a-z]+):\s*$/.exec(line)?.[1];
+		const [, indent = "", key] = /^(\s*)([a-z]+):\s*$/.exec(line) ?? [];
 		if (key && PRUNABLE_YAML_KEYS.has(key)) {
 			let next = i + 1;
 			while (next < lines.length && /^\s*(#.*)?$/.test(lines[next] as string))
 				next++;
 			const following = lines[next];
-			if (following === undefined || !/^\s/.test(following)) continue; // no children: drop the key
+			if (following === undefined || following.search(/\S/) <= indent.length)
+				continue; // no children: drop the key
 		}
 		out.push(line);
 	}
@@ -212,6 +213,8 @@ export interface Feature {
 	stack?: { slot: string; default: boolean; label: string; hint: string };
 	/** Only works with one stack of a slot. */
 	needsStack?: { stack: string; message: string };
+	/** Follows other features (`removedWithAll`): cannot be removed by name. */
+	derived?: boolean;
 	/** Features that cannot be kept together with this one: adding this one removes them. */
 	excludes?: string[];
 	/** Exact text substitutions in non-JSON files (a value shared by several features). Skipped if absent. */
@@ -296,6 +299,16 @@ export function plan(root: string, features: Feature[], ids: string[]): Plan {
 	};
 }
 
+/** Deletes a path and the folders it leaves empty (services/ without its last service). */
+function remove(root: string, path: string) {
+	rmSync(join(root, path), { recursive: true, force: true });
+	for (let dir = dirname(path); dir !== "."; dir = dirname(dir)) {
+		const full = join(root, dir);
+		if (existsSync(full) && readdirSync(full).length > 0) return;
+		rmSync(full, { recursive: true, force: true });
+	}
+}
+
 export function apply(root: string, features: Feature[], ids: string[]): Plan {
 	const result = plan(root, features, ids);
 	const removed = new Set(result.removed);
@@ -314,16 +327,13 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 				recursive: true,
 				force: true,
 			});
-			rmSync(join(root, move.from), { recursive: true, force: true });
-			const parent = dirname(join(root, move.from));
-			if (parent !== root && readdirSync(parent).length === 0)
-				rmSync(parent, { recursive: true });
+			remove(root, move.from);
 		}
 	}
 	for (const path of chosen
 		.filter((f) => !switching.includes(f))
 		.flatMap((f) => [...f.paths, ...(f.optionalPaths ?? [])])) {
-		rmSync(join(root, path), { recursive: true, force: true });
+		remove(root, path);
 	}
 	for (const op of chosen.flatMap((f) => f.json ?? [])) {
 		const file = join(root, op.file);
@@ -369,7 +379,11 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 		);
 		if (!changed) continue;
 		const yaml = file.endsWith(".yaml") || file.endsWith(".yml");
-		writeFileSync(file, yaml ? pruneEmptyYamlKeys(text) : text);
+		// Removed blocks leave runs of blank lines behind; formatters tidy the other file types.
+		const tidy = file.endsWith(".env.example")
+			? text.replace(/\n{3,}/g, "\n\n")
+			: text;
+		writeFileSync(file, yaml ? pruneEmptyYamlKeys(tidy) : tidy);
 	}
 	return result;
 }

@@ -66,6 +66,18 @@ describe("api-client", () => {
 		expect(got).toEqual(["a ", "b ", ""]);
 	});
 
+	it("reports a stream that stops early instead of passing it off as complete", async () => {
+		const api = createApiClient({
+			baseUrl: "http://x",
+			fetch: async () => ndjsonResponse(['{"delta":"a ","done":false}\n']),
+		});
+		await expect(
+			(async () => {
+				for await (const _ of api.generateStream({ prompt: "x" }));
+			})(),
+		).rejects.toThrow("cut off");
+	});
+
 	it("passes the abort signal through and injects headers", async () => {
 		let seen: RequestInit | undefined;
 		const api = createApiClient({
@@ -73,7 +85,7 @@ describe("api-client", () => {
 			headers: () => ({ authorization: "Bearer t" }),
 			fetch: async (_u, init) => {
 				seen = init;
-				return ndjsonResponse([]);
+				return ndjsonResponse(['{"delta":"","done":true}\n']);
 			},
 		});
 		const ac = new AbortController();

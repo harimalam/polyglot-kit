@@ -80,9 +80,14 @@ function createWindow() {
 		},
 	});
 
-	const allowed = devUrl ? new URL(devUrl).origin : ORIGIN;
+	// Not `.origin`: it is "null" for app://, which would block the app's own pages.
+	const site = (url: string) => {
+		const { protocol, host } = new URL(url);
+		return `${protocol}//${host}`;
+	};
+	const allowed = site(devUrl ?? ORIGIN);
 	win.webContents.on("will-navigate", (event, url) => {
-		if (new URL(url).origin !== allowed) event.preventDefault();
+		if (site(url) !== allowed) event.preventDefault();
 	});
 	// Links that would open a window go to the system browser, https only.
 	win.webContents.setWindowOpenHandler(({ url }) => {

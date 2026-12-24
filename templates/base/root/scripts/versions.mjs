@@ -32,6 +32,11 @@ const uv = (name, lock = "services/ai-grpc/uv.lock") =>
 const entries = [
 	["API", "NestJS", npm("apps/api", "@nestjs/core")],
 	["API", "FastAPI", uv("fastapi", "apps/api/uv.lock")],
+	[
+		"API",
+		"Python",
+		existsSync("apps/api/uv.lock") ? mise("python") : undefined,
+	],
 	["Web", "Next.js", npm("apps/web", "next")],
 	["Web", "React", npm("apps/web", "react")],
 	["Tooling", "TypeScript", npm(".", "@typescript/native")],
@@ -49,6 +54,7 @@ const entries = [
 	],
 	["AI service", "FastAPI", uv("fastapi")],
 	["Database", "Drizzle ORM", npm("apps/api", "drizzle-orm")],
+	["Database", "SQLAlchemy", uv("sqlalchemy", "apps/api/uv.lock")],
 	[
 		"Database",
 		"PostgreSQL",
@@ -60,6 +66,16 @@ const entries = [
 		"Cache",
 		"Valkey",
 		imageTag("apps/api/compose.dev.cache.yaml", "valkey/valkey")?.split("-")[0],
+	],
+	[
+		"Vector database",
+		"Qdrant",
+		imageTag("apps/api/compose.dev.qdrant.yaml", "qdrant/qdrant"),
+	],
+	[
+		"Auth",
+		"Keycloak",
+		imageTag("apps/api/compose.dev.auth.yaml", "quay.io/keycloak/keycloak"),
 	],
 ]
 	.filter(([, , version]) => version)

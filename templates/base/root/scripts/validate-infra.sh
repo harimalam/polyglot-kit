@@ -8,12 +8,18 @@ export BASE_DOMAIN=example.test ACME_EMAIL=ops@example.test
 export API_IMAGE=r.test/kit-api@sha256:0 WEB_IMAGE=r.test/kit-web@sha256:0 # placeholders; unused ones are harmless
 export AI_IMAGE=r.test/kit-ai-grpc@sha256:0 # kit:ai-service
 export API_POSTGRES_PASSWORD_SECRET=api_pw AI_POSTGRES_PASSWORD_SECRET=ai_pw
+export API_ANTHROPIC_API_KEY_SECRET=k AI_ANTHROPIC_API_KEY_SECRET=k
+export API_STORAGE_SECRET_ACCESS_KEY_SECRET=s AI_STORAGE_SECRET_ACCESS_KEY_SECRET=s
+export API_SMTP_PASSWORD_SECRET=m API_RESEND_API_KEY_SECRET=r
 export INFISICAL_DB_PASSWORD=x INFISICAL_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef INFISICAL_AUTH_SECRET=x
 export KEYCLOAK_DB_PASSWORD=x KEYCLOAK_ADMIN_PASSWORD=x # kit:auth-host
 export GRAFANA_ADMIN_PASSWORD=x # kit:monitoring
 export GITHUB_REPOSITORY=owner/repo RUNNER_ACCESS_TOKEN=x
 # Required only when the database, cache, Qdrant or sign-in provider is external (the bundled service was removed).
 export DB_HOST=db.example.test VALKEY_HOST=cache.example.test QDRANT_URL=http://qdrant.example.test:6333 KEYCLOAK_ISSUER=https://id.example.test/realms/kit
+
+# Secrets must never reach the Docker build context.
+grep -qxF '**/.env' .dockerignore || { echo "error: .dockerignore does not exclude .env files" >&2; exit 1; }
 
 echo "compose.dev.yaml"
 # With every backing service removed there is nothing left to start.
@@ -75,7 +81,7 @@ TRAEFIK_DYNAMIC=./dynamic/none.yml docker stack config -c infra/traefik/stack.ya
   || { echo "error: TRAEFIK_DYNAMIC is ignored by the traefik stack" >&2; exit 1; }
 
 # Every image must be pinned by digest.
-image_files="$(find compose.dev.yaml apps services infra -maxdepth 3 \( -name 'compose.dev*.yaml' -o -name 'stack.yaml' \) -not -path '*/node_modules/*' 2>/dev/null)"
+image_files="$(find compose.dev.yaml apps infra $([ -d services ] && echo services) -maxdepth 3 \( -name 'compose.dev*.yaml' -o -name 'stack.yaml' \) -not -path '*/node_modules/*' 2>/dev/null)"
 # shellcheck disable=SC2086
 if grep -nE '^\s*image:' $image_files | grep -vE '@sha256:|\$\{[A-Z_]+_IMAGE'; then
   echo "error: image above is not pinned by digest" >&2

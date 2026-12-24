@@ -20,6 +20,17 @@ ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 DEFAULT_MODEL = "claude-sonnet-5-5"
 DEFAULT_MAX_TOKENS = 1024
 TIMEOUT_SECONDS = 60
+# The limits bound what one request can cost. packages/contracts has the same two.
+MAX_PROMPT_CHARS = 32_000
+MAX_OUTPUT_TOKENS = 4096
+
+
+class ProviderError(httpx.HTTPError):
+    """An answer that arrived but cannot be used. Handled like any other provider failure."""
+
+
+class ModelNotAllowed(ValueError):
+    """The caller asked for a model this deployment does not offer."""
 
 
 class GenerateRequest(BaseModel):
@@ -27,9 +38,9 @@ class GenerateRequest(BaseModel):
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
-    prompt: str = Field(min_length=1)
+    prompt: str = Field(min_length=1, max_length=MAX_PROMPT_CHARS)
     model: str | None = None
-    max_tokens: int | None = Field(default=None, gt=0)
+    max_tokens: int | None = Field(default=None, gt=0, le=MAX_OUTPUT_TOKENS)
 
 
 class GenerateResponse(BaseModel):
@@ -64,11 +75,15 @@ class AnthropicProvider:
         api_key: str,
         default_model: str,
         client: httpx.AsyncClient | None = None,
+        allowed_models: tuple[str, ...] = (),
     ) -> None:
         self.api_key, self.default_model = api_key, default_model
+        self.allowed_models = {default_model, *allowed_models}
         self.client = client or httpx.AsyncClient(timeout=TIMEOUT_SECONDS)
 
     def _body(self, request: GenerateRequest, stream: bool) -> dict[str, object]:
+        if request.model and request.model not in self.allowed_models:
+            raise ModelNotAllowed("This model is not available")
         return {
             "model": request.model or self.default_model,
             "max_tokens": request.max_tokens or DEFAULT_MAX_TOKENS,
@@ -85,7 +100,7 @@ class AnthropicProvider:
             ANTHROPIC_URL, headers=self._headers, json=self._body(request, False)
         )
         response.raise_for_status()
-        data = response.json()
+        data = _json(response.text)
         text = "".join(
             block.get("text", "")
             for block in data.get("content", [])
@@ -103,10 +118,22 @@ class AnthropicProvider:
             async for line in response.aiter_lines():
                 if not line.startswith("data:"):
                     continue
-                event = json.loads(line.removeprefix("data:").strip())
+                event = _json(line.removeprefix("data:").strip())
                 delta = event.get("delta") or {}
                 if event.get("type") == "content_block_delta" and delta.get("text"):
                     yield delta["text"]
+                elif event.get("type") == "error":
+                    raise ProviderError(f"provider error: {event.get('error')}")
+                elif event.get("type") == "message_stop":
+                    return
+            raise ProviderError("the provider's stream ended early")
+
+
+def _json(text: str) -> dict:
+    try:
+        return json.loads(text)
+    except ValueError as err:
+        raise ProviderError("the provider sent something that is not JSON") from err
 
 
 def create_provider() -> Provider:
@@ -117,4 +144,9 @@ def create_provider() -> Provider:
     )
     if not key:
         return EchoProvider()
-    return AnthropicProvider(key, os.environ.get("AI_MODEL") or DEFAULT_MODEL)
+    allowed = os.environ.get("AI_ALLOWED_MODELS") or ""
+    return AnthropicProvider(
+        key,
+        os.environ.get("AI_MODEL") or DEFAULT_MODEL,
+        allowed_models=tuple(m.strip() for m in allowed.split(",") if m.strip()),
+    )

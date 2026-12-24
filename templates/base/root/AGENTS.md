@@ -4,18 +4,21 @@ Instructions for AI coding agents. Humans: start at [README.md](README.md).
 
 ## Definition of done
 
-Run `pnpm check` and make it pass before finishing any change. It runs Biome, the docs check, `tsc`, all tests, Ruff and buf.
+Run `pnpm check` and make it pass before finishing any change. It runs Biome, the docs check, `tsc`, all tests, and the linters of any Python or protobuf code.
 
 ## Layout and boundaries
 
-- `apps/web` (Next.js), `apps/api` (NestJS BFF) and `packages/*` (shared). See [docs/architecture.md](docs/architecture.md).
+- `packages/*` (shared). See [docs/architecture.md](docs/architecture.md).
+- `apps/web` (Next.js). <!-- kit:web -->
+- `apps/api` (NestJS BFF). <!-- kit:api-nest -->
+- `apps/api` (FastAPI BFF). <!-- kit:api-fastapi -->
 - `apps/mobile` (Expo). <!-- kit:mobile -->
 - `apps/desktop` (Vite + React in a Tauri or Electron shell). <!-- kit:desktop -->
 - `services/ai-grpc` (Python). <!-- kit:ai-service -->
 - **Share logic, not UI.** `packages/api-client`, `packages/features` and `packages/tokens` must not import `react-dom`, `react-native`, `next/*` or `expo*`. Biome enforces this.
 - Shared packages export TypeScript **source** (no build step) and use **erasable syntax only**: no `enum`, no parameter properties, no namespaces. Imports inside them are extensionless.
-- `packages/contracts` is the exception: it is **built** (`dist/`), because the Node API consumes it. Imports in it end in `.js`.
-- Clients talk **only** to the BFF (`apps/api`). Never call a backing service (such as the AI service) directly from a client.
+- `packages/contracts` is the exception: it is **built** (`dist/`), because Node imports it. Imports in it end in `.js`.
+- Clients talk **only** to the BFF (`apps/api`). Never call a backing service (such as the AI service) directly from a client. <!-- kit:api -->
 - Service-to-service contracts live in `packages/proto`. Generated Python stubs (`services/ai-grpc/src/ai_grpc/generated/`) are gitignored; never edit or commit them. Run `pnpm proto:gen`. <!-- kit:ai-service -->
 - The same shape is declared in `packages/proto` (gRPC) and `packages/contracts` (HTTP). Change both together. <!-- kit:ai-service -->
 

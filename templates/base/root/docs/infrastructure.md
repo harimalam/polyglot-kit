@@ -82,11 +82,13 @@ Notes per component:
 CI does this for you (next section). By hand, on a manager:
 
 ```bash
-eval "$(POSTGRES_PASSWORD=... infra/scripts/sync-secrets.sh api prod)"     # creates the Swarm secret
+eval "$(POSTGRES_PASSWORD=... infra/scripts/sync-secrets.sh api prod)"     # creates the Swarm secrets
 BASE_DOMAIN=example.com infra/scripts/deploy.sh api registry.example.com/kit/kit-api@sha256:<digest> prod
 ```
 
-`deploy.sh` refuses a mutable tag: you deploy a digest, so what runs is exactly what was scanned and signed. The third argument picks the environment: `deploy.sh` derives `ENV_SUFFIX` from it (empty for `prod`, `-dev` or `-staging` otherwise), which every stack uses in hostnames, Traefik names and the gRPC alias so environments never collide. Per-stack variables: `API_IMAGE`, `WEB_IMAGE`, `AI_IMAGE`, `API_POSTGRES_PASSWORD_SECRET`, `AI_POSTGRES_PASSWORD_SECRET` (set by `sync-secrets.sh`), `BASE_DOMAIN`.
+`deploy.sh` refuses a mutable tag: you deploy a digest, so what runs is exactly what was scanned and signed. The third argument picks the environment: `deploy.sh` derives `ENV_SUFFIX` from it (empty for `prod`, `-dev` or `-staging` otherwise), which every stack uses in hostnames, Traefik names and the gRPC alias so environments never collide. Per-stack variables: `API_IMAGE`, `WEB_IMAGE`, `AI_IMAGE`, `BASE_DOMAIN`, and the secret names that `sync-secrets.sh` sets: `API_POSTGRES_PASSWORD_SECRET`, `API_ANTHROPIC_API_KEY_SECRET`, `API_STORAGE_SECRET_ACCESS_KEY_SECRET`, `API_SMTP_PASSWORD_SECRET`, `API_RESEND_API_KEY_SECRET`, `AI_POSTGRES_PASSWORD_SECRET`, `AI_ANTHROPIC_API_KEY_SECRET`, `AI_STORAGE_SECRET_ACCESS_KEY_SECRET`.
+
+App settings are not baked into the stacks. In CI, set the non-secret ones (`MAIL_PROVIDER`, `KEYCLOAK_ISSUER`, `AI_MODEL`, `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_FORCE_PATH_STYLE` and the others in [development](development.md)) as repository or environment variables. Secrets (`ANTHROPIC_API_KEY`, `STORAGE_SECRET_ACCESS_KEY`, `SMTP_PASSWORD`, `RESEND_API_KEY`) go in Infisical under `/api` or `/ai`; in the lite tier, in GitHub secrets. Anything unset leaves that feature off.
 
 ### Hosts without public DNS (private CA)
 
@@ -156,7 +158,9 @@ Three environments, one image. Which of them exist is the repository variable `E
 | `git tag api-v1.3.0-rc.1 && git push --tags` | promote that commit's image to **staging** (any prerelease suffix), smoke test, mark it staged                   |
 | `git tag api-v1.3.0 && git push --tags`      | promote the same image to **production** after checking it passed staging and its signature verifies, smoke test |
 
-On a brand-new environment deploy `ai` first: the api's `/readyz` depends on it, so an api deployed before it fails its smoke test. All three environments share one Swarm by default and stay apart: stacks `kit-<app>-<env>`, hostnames `app-dev.` / `api-staging.` (production has no suffix), their own databases, Swarm secrets and gRPC alias (`infra/scripts/deploy.sh <app> <image@sha256:...> <dev|staging|prod>`). Use separate Swarms for production by giving each runner stack its own `DEPLOY_LABELS`. The release step first requires a successful `pnpm check` on the exact commit (waits for it if still running), so protect `main` and require CI. A failed smoke test (`infra/scripts/smoke.sh`: health, readiness, a burst of requests, the web runtime config, a real AI call) rolls the app back automatically (`infra/scripts/rollback.sh`). The Trivy scan only warns in dev, so a new CVE never freezes a team mid-sprint; staging and production block on fixable HIGH and CRITICAL findings.
+On a brand-new environment deploy `ai` first: the api's `/readyz` depends on it, so an api deployed before it fails its smoke test. <!-- kit:ai-service -->
+
+All three environments share one Swarm by default and stay apart: stacks `kit-<app>-<env>`, hostnames `app-dev.` / `api-staging.` (production has no suffix), their own databases, Swarm secrets and gRPC alias (`infra/scripts/deploy.sh <app> <image@sha256:...> <dev|staging|prod>`). Use separate Swarms for production by giving each runner stack its own `DEPLOY_LABELS`. The release step first requires a successful `pnpm check` on the exact commit (waits for it if still running), so protect `main` and require CI. A failed smoke test (`infra/scripts/smoke.sh`: health, readiness, a burst of requests, the web runtime config, and an AI call when AI routes are open) rolls the app back automatically (`infra/scripts/rollback.sh`). The Trivy scan only warns in dev, so a new CVE never freezes a team mid-sprint; staging and production block on fixable HIGH and CRITICAL findings.
 
 | Workflow                                            | Trigger                                   | Does                                                                                                                              |
 | --------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |

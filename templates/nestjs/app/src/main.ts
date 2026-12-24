@@ -1,4 +1,4 @@
-import { ConsoleLogger } from "@nestjs/common";
+import { ConsoleLogger, type LogLevel } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { type NestNodeApplication, NodeAdapter } from "@nestjs/platform-node";
@@ -8,17 +8,24 @@ import { accessLog } from "./common/access-log.js";
 import { requestId } from "./common/request-id.js";
 import { type Env, parseOrigins } from "./config/env.js";
 
+/** LOG_LEVEL and everything more severe. */
+function logLevels(level = "log"): LogLevel[] {
+	const all: LogLevel[] = ["debug", "log", "warn", "error", "fatal"];
+	return all.slice(Math.max(all.indexOf(level as LogLevel), 0));
+}
+
 async function bootstrap() {
-	// If this runs behind a reverse proxy / load balancer, pass
-	// { trustProxy: "loopback" | "<proxy CIDR>" } so req.ip/protocol are the client's.
+	// Behind a reverse proxy, TRUSTED_PROXIES makes req.ip the client's address, so the rate limit
+	// is per client and not one bucket for everyone.
 	const app = await NestFactory.create<NestNodeApplication>(
 		AppModule,
-		new NodeAdapter(),
+		new NodeAdapter({ trustProxy: process.env.TRUSTED_PROXIES || false }),
 		{
 			// One JSON object per line on stdout: the platform collects it, no log files in the process.
 			logger: new ConsoleLogger({
 				json: process.env.NODE_ENV === "production",
 				redact: ["password", "authorization", "token", "secret"],
+				logLevels: logLevels(process.env.LOG_LEVEL),
 			}),
 		},
 	);

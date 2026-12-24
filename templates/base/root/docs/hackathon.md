@@ -38,6 +38,10 @@ Push to `main`. The **Deploy lite** workflow builds each app on a GitHub-hosted 
 
 Open `https://app.<domain>`. The first request for each hostname waits a few seconds while its certificate is issued.
 
+AI keys, mail and storage: set them as GitHub variables and secrets with the names in [infrastructure](infrastructure.md#3-deploying-an-app).
+
+Sign-in: this tier does not run Keycloak. Set the repository variable `KEYCLOAK_ISSUER` to your provider, or protected routes (the AI ones included) answer 503. <!-- kit:auth -->
+
 ## What you give up versus the full platform
 
 | Lite                                | Full                                          |

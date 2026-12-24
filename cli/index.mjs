@@ -4,6 +4,7 @@
 // `kit init` (see docs/cli.md) so the choices are applied in one place.
 import { spawn, spawnSync } from "node:child_process";
 import {
+	appendFileSync,
 	cpSync,
 	existsSync,
 	mkdirSync,
@@ -11,6 +12,7 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -267,20 +269,24 @@ async function step(message, done, work) {
 /** The newest published release tag, so users get a tested set and not whatever is on main. */
 async function latestRef(repo) {
 	const token = process.env.GITHUB_TOKEN;
-	try {
-		const response = await fetch(
-			`https://api.github.com/repos/${repo}/releases/latest`,
-			{
-				headers: {
-					accept: "application/vnd.github+json",
-					"user-agent": "create-polyglot-kit",
-					...(token ? { authorization: `Bearer ${token}` } : {}),
-				},
+	const response = await fetch(
+		`https://api.github.com/repos/${repo}/releases/latest`,
+		{
+			headers: {
+				accept: "application/vnd.github+json",
+				"user-agent": "create-polyglot-kit",
+				...(token ? { authorization: `Bearer ${token}` } : {}),
 			},
-		);
-		if (response.ok) return (await response.json()).tag_name;
-	} catch {}
-	return "main"; // no release yet (or offline): fall back to the default branch
+		},
+	).catch((error) =>
+		fail(`could not reach GitHub: ${error.cause?.code ?? error.message}`),
+	);
+	if (response.ok) return (await response.json()).tag_name;
+	if (response.status === 404) return "main"; // no release yet
+	// Never hand out unreleased code because of a rate limit or an outage.
+	fail(
+		`could not look up the latest release (HTTP ${response.status}). Try again, set GITHUB_TOKEN, or pass --ref <tag>.`,
+	);
 }
 
 async function download(repo, ref, into) {
@@ -360,6 +366,10 @@ function validateDir(value) {
 	if (!/^[a-z0-9][a-z0-9._-]*$/i.test(basename(resolve(name))))
 		return "Use letters, digits, . _ - (no spaces)";
 	const dir = resolve(name);
+	if (existsSync(dir) && !statSync(dir).isDirectory())
+		return `${name} is a file, not a directory`;
+	if (existsSync(dir) && existsSync(join(dir, ".git")) && hasDeletions(dir))
+		return `${name} has uncommitted deletions: commit or restore them first`;
 	if (existsSync(dir) && !isStarterDir(dir))
 		return `${name} already has files in it (only a new repository's .git, README, LICENSE and .gitignore are allowed)`;
 }
@@ -378,6 +388,15 @@ const STARTER_FILES = new Set([
 ]);
 function isStarterDir(dir) {
 	return readdirSync(dir).every((name) => STARTER_FILES.has(name));
+}
+
+/** Committing the template on top of these would commit the deletions too. */
+function hasDeletions(dir) {
+	const status = spawnSync("git", ["status", "--porcelain"], {
+		cwd: dir,
+		encoding: "utf8",
+	});
+	return /^(D.|.D) /m.test(status.stdout ?? "");
 }
 
 function cancelled(value) {
@@ -514,6 +533,12 @@ async function ask(stacks) {
 					return "The users table needs both Keycloak auth and the database";
 				if (picked.includes("auth-ui") && !picked.includes("auth"))
 					return "Sign-in screens need Keycloak auth";
+				if (
+					picked.includes("auth-ui") &&
+					!apps.includes("web") &&
+					!["electron", "both"].includes(shell)
+				)
+					return "Sign-in screens are for the web app and the Electron app";
 				if (picked.includes("pgvector") && !picked.includes("database"))
 					return "pgvector needs the database";
 			},
@@ -681,6 +706,25 @@ function writeReadme(dir, name, source, stacks) {
 	rmSync(starter);
 }
 
+/** A typo or an impossible combination must fail before a half-made project exists. */
+async function checkWithout(prepared, without) {
+	const list = join(prepared, "tools", "kit", "features.json");
+	if (!existsSync(list)) return; // a release too old to say
+	const known = JSON.parse(readFileSync(list, "utf8")).map((f) => f.id);
+	const unknown = without.split(",").filter((id) => id && !known.includes(id));
+	if (unknown.length)
+		fail(
+			`unknown --without name: ${unknown.join(", ")}. Choose from: ${known.join(", ")}`,
+		);
+	// The kit's own dry run knows which combinations it refuses.
+	const dry = await sh(
+		process.execPath,
+		["tools/kit/cli.ts", "init", "--without", without],
+		{ cwd: prepared },
+	);
+	if (dry.code !== 0) fail(dry.out.trim());
+}
+
 async function main() {
 	const { values, positionals } = parseArgs({
 		allowPositionals: true,
@@ -768,6 +812,8 @@ async function main() {
 		);
 	});
 	const stacks = apiStacks(prepared);
+	if (values.without !== undefined)
+		await checkWithout(prepared, values.without);
 
 	let choice;
 	if (interactive) choice = await ask(stacks);
@@ -802,8 +848,28 @@ async function main() {
 	const ownLicenses = readdirSync(dir)
 		.filter((name) => name.startsWith("LICENSE"))
 		.map((name) => [name, readFileSync(join(dir, name))]);
+	const own = (name) =>
+		existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8") : "";
+	const ownIgnore = own(".gitignore");
+	const ownAttributes = own(".gitattributes");
+	// A "# name" README from a new repository is replaced; anything more is kept below the new one.
+	const readmeText = own("README.md");
+	const ownReadme =
+		readmeText.split("\n").filter((line) => line.trim()).length > 3
+			? readmeText
+			: "";
+	const keepReadme = () => {
+		if (ownReadme) appendFileSync(join(dir, "README.md"), `\n${ownReadme}`);
+	};
 	try {
 		cpSync(prepared, dir, { recursive: true, force: true });
+		// Theirs go last, so their rules win.
+		for (const [name, text] of [
+			[".gitignore", ownIgnore],
+			[".gitattributes", ownAttributes],
+		])
+			if (text) appendFileSync(join(dir, name), `\n${text}`);
+		keepReadme();
 		if (ref) p.log.info(`Template ${dim(`${values.repo}@${ref}`)}`);
 
 		if (ownLicenses.length) {
@@ -920,6 +986,7 @@ async function main() {
 				await sh("pnpm", ["exec", "biome", "format", "--write", "README.md"], {
 					cwd: dir,
 				});
+				keepReadme(); // writeReadme replaced the file
 				if (committed) await commit("Choose features with the kit CLI");
 				if (!existsSync(join(dir, "node_modules")))
 					await must("pnpm install", "pnpm", ["install"], { cwd: dir });

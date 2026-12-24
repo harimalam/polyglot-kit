@@ -19,6 +19,8 @@ export const envSchema = z.object({
 	CORS_ORIGINS: z.string().default("http://localhost:3000"),
 	// Added to CORS_ORIGINS: e.g. the desktop app's origins (tauri://localhost).
 	CORS_EXTRA_ORIGINS: z.string().default(""),
+	// Reverse proxies whose X-Forwarded-For is believed (addresses or CIDR ranges, comma separated).
+	TRUSTED_PROXIES: z.string().optional(),
 	LOG_LEVEL: z.enum(["debug", "log", "warn", "error"]).default("log"),
 	// /docs and /openapi.json: unset means on outside production and off in production.
 	DOCS_ENABLED: z
@@ -87,13 +89,21 @@ export const envSchema = z.object({
 	// Keycloak (OpenID Connect). Unset KEYCLOAK_ISSUER means protected routes answer 503 (fail closed).
 	KEYCLOAK_ISSUER: optional,
 	KEYCLOAK_AUDIENCE: optional,
+	// Whether the AI routes need a signed-in user. Unset means yes in production, no elsewhere.
+	AI_REQUIRE_AUTH: z
+		.enum(["true", "false"])
+		.optional()
+		.transform((v) => (v === undefined ? undefined : v === "true")),
 	// kit:end auth
 });
 
 export type Env = z.infer<typeof envSchema>;
 
 export function validateEnv(raw: Record<string, unknown>): Env {
-	const parsed = envSchema.safeParse(raw);
+	// An empty value means unset (`NAME=` in .env, `${NAME:-}` in a stack file).
+	const parsed = envSchema.safeParse(
+		Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== "")),
+	);
 	if (!parsed.success) {
 		const problems = parsed.error.issues
 			.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`)

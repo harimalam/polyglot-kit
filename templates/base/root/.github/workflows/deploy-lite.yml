@@ -15,11 +15,31 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  checks: read
   contents: read
   packages: write
 
 jobs:
+  # Nothing is built or deployed until CI passed for this commit.
+  gate:
+    if: ${{ vars.TIER == 'lite' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: infra/scripts/release-info.sh lite
+
   build:
+    needs: gate
     if: ${{ vars.TIER == 'lite' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -90,6 +110,25 @@ jobs:
       APP: ${{ matrix.app }}
       APP_ENV: prod
       BASE_DOMAIN: ${{ vars.BASE_DOMAIN }}
+      # Non-secret app settings come from repository variables; unset means off.
+      AI_MODEL: ${{ vars.AI_MODEL }}
+      AI_ALLOWED_MODELS: ${{ vars.AI_ALLOWED_MODELS }}
+      AI_REQUIRE_AUTH: ${{ vars.AI_REQUIRE_AUTH }} # kit:auth
+      TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
+      LOG_LEVEL: ${{ vars.LOG_LEVEL }}
+      KEYCLOAK_ISSUER: ${{ vars.KEYCLOAK_ISSUER }} # kit:auth
+      KEYCLOAK_AUDIENCE: ${{ vars.KEYCLOAK_AUDIENCE }} # kit:auth
+      STORAGE_BUCKET: ${{ vars.STORAGE_BUCKET }}
+      STORAGE_ENDPOINT: ${{ vars.STORAGE_ENDPOINT }}
+      STORAGE_REGION: ${{ vars.STORAGE_REGION }}
+      STORAGE_ACCESS_KEY_ID: ${{ vars.STORAGE_ACCESS_KEY_ID }}
+      STORAGE_FORCE_PATH_STYLE: ${{ vars.STORAGE_FORCE_PATH_STYLE }}
+      MAIL_PROVIDER: ${{ vars.MAIL_PROVIDER }} # kit:mail
+      MAIL_FROM: ${{ vars.MAIL_FROM }} # kit:mail
+      SMTP_HOST: ${{ vars.SMTP_HOST }} # kit:mail
+      SMTP_PORT: ${{ vars.SMTP_PORT }} # kit:mail
+      SMTP_SECURE: ${{ vars.SMTP_SECURE }} # kit:mail
+      SMTP_USER: ${{ vars.SMTP_USER }} # kit:mail
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,6 +163,10 @@ jobs:
         env:
           API_PW: ${{ secrets.API_POSTGRES_PASSWORD }} # kit:api
           AI_PW: ${{ secrets.AI_POSTGRES_PASSWORD }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }} # kit:mail
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }} # kit:mail
         run: |
           case "$APP" in
             api) export POSTGRES_PASSWORD="$API_PW" ;; # kit:api

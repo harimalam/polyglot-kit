@@ -7,7 +7,7 @@ Production images are provided for `apps/api`, `apps/web` and, if you kept it, `
 The Docker build context is the **repository root** (the pnpm workspace and `packages/proto` need it).
 
 ```bash
-pnpm docker:build            # all three
+pnpm docker:build            # all of them
 pnpm docker:build:api        # kit-api # kit:api
 pnpm docker:build:web        # kit-web # kit:web
 pnpm docker:build:ai         # kit-ai-grpc # kit:ai-service
@@ -28,10 +28,10 @@ docker run -e API_URL=https://api.example.com -p 3000:3000 kit-web
 
 ```bash
 docker network create kit
-docker run -d --name ai  --network kit kit-ai-grpc <!-- kit:ai-service -->
+docker run -d --name ai  --network kit kit-ai-grpc # kit:ai-service
 # kit:begin api
-docker run -d --name api --network kit -p 3001:3001 -e AI_GRPC_ADDRESS=ai:50051 \
-  -e CORS_ORIGINS=https://app.example.com kit-api
+# With the AI service, add: -e AI_GRPC_ADDRESS=ai:50051 # kit:ai-service
+docker run -d --name api --network kit -p 3001:3001 -e CORS_ORIGINS=https://app.example.com kit-api
 # kit:end api
 docker run -d --name web --network kit -p 3000:3000 kit-web # kit:web
 ```
@@ -47,7 +47,8 @@ Every service exposes the same two endpoints. They are intentionally separate fr
 | `kit-ai-grpc` | 8000 (HTTP), 50051 (gRPC) | `GET /healthz` | `GET /readyz` (503 while starting or draining)           | <!-- kit:ai-service --> |
 
 - **Liveness** (`/healthz`): the process is up and serving. It never depends on other services. The Dockerfile `HEALTHCHECK` of every image probes this endpoint.
-- **Readiness** (`/readyz`): dependencies are reachable and the service should receive traffic. Use it for load balancers and orchestrator readiness probes. The API is not ready while a dependency it registered (database, cache, the AI service) is down. This is deliberate: a BFF without its AI backend should be taken out of rotation.
+- **Readiness** (`/readyz`): dependencies are reachable and the service should receive traffic. Use it for load balancers and orchestrator readiness probes.
+- The API is not ready while a dependency it registered (database, cache, the AI service) is down. The Swarm stack routes on `/healthz`, so one lost dependency does not take the whole API offline; use `/readyz` to alert and to gate deploys. <!-- kit:api -->
 - **gRPC health protocol:** the AI service also implements the standard `grpc.health.v1.Health` service (`""` and `kit.ai.v1.AiService` report `SERVING`), for Kubernetes native gRPC probes and Envoy. On shutdown it flips to `NOT_SERVING` before draining. <!-- kit:ai-service -->
 - **Kubernetes ignores the Dockerfile `HEALTHCHECK`.** Configure `livenessProbe` and `readinessProbe` yourself, pointing at the endpoints above.
 - Mobile is not a service and has no health check.
@@ -70,11 +71,11 @@ Self-hosting on Docker Swarm, with per-app stacks, rolling updates and a CI/CD p
 - `api` and `web` are stateless; run more replicas behind a load balancer. Databases and caches are separate, single-replica services.
 - **One process per container.** Scale the Python service with replicas, not Uvicorn workers.
 - **gRPC load balancing.** gRPC keeps one long-lived HTTP/2 connection, so a plain TCP load balancer pins every request from one API replica to one AI replica. The API's gRPC client uses `round_robin` over DNS and the AI server recycles connections, which is what the Swarm stacks rely on; for Kubernetes use a headless Service. <!-- kit:ai-service -->
-- Behind a reverse proxy, give the NodeAdapter `trustProxy` (see the comment in `apps/api/src/main.ts`). The API already sets `keepAliveTimeout` to 72 s to avoid sporadic 502s behind load balancers.
-- The gRPC link uses plaintext credentials. Keep it on a private network or terminate TLS with a service mesh; add TLS credentials in `apps/api/src/ai/ai.service.ts` and the Python server if you need it.
+- Behind a reverse proxy, set `TRUSTED_PROXIES` to its address or range, or every user shares one rate limit (the Swarm stack already does). The API keeps idle connections for 72 s to avoid sporadic 502s behind load balancers.
+- The gRPC link uses plaintext credentials. Keep it on a private network or terminate TLS with a service mesh; add TLS credentials in `apps/api/src/ai/ai.service.ts` and the Python server if you need it. <!-- kit:ai-service -->
 
 ## Known limitations
 
 - The web container exits with code 143 on SIGTERM: Next's standalone server stops immediately instead of draining connections.
 - No multi-architecture build yet. Image scanning, signing and the pipeline are in [Infrastructure](infrastructure.md).
-- The apps do not use Valkey or Postgres yet: the stacks provision them so the next feature does not need infrastructure work. OpenTelemetry instrumentation is not added to the apps yet either.
+- OpenTelemetry instrumentation is not added to the apps yet.

@@ -48,7 +48,7 @@
 		"edits": [
 			{
 				"file": ".env.example",
-				"from": "# Mail: Mailpit catches everything locally (UI http://localhost:8025). Production: smtp or resend.\nMAIL_PROVIDER=smtp\nMAIL_FROM=App <noreply@localhost>\nSMTP_HOST=127.0.0.1\nSMTP_PORT=1025\n",
+				"from": "# Mail: Mailpit catches everything locally (UI http://localhost:8025). Production: smtp or resend.\nMAIL_PROVIDER=smtp\nMAIL_FROM=\"App <noreply@localhost>\"\nSMTP_HOST=127.0.0.1\nSMTP_PORT=1025\n",
 				"to": "# Mail: your own provider, smtp or resend. Unset means sending fails with a clear error.\n# MAIL_PROVIDER=smtp\n# MAIL_FROM=App <noreply@example.com>\n# SMTP_HOST=smtp.example.com\n# SMTP_PORT=587\n"
 			},
 			{

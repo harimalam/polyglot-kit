@@ -12,7 +12,8 @@
 				],
 				"values": [
 					"KEYCLOAK_ISSUER",
-					"KEYCLOAK_AUDIENCE"
+					"KEYCLOAK_AUDIENCE",
+					"AI_REQUIRE_AUTH"
 				]
 			}
 		],
@@ -38,12 +39,12 @@
 			},
 			{
 				"file": "apps/api/stack.yaml",
-				"from": "KEYCLOAK_ISSUER: https://auth.${BASE_DOMAIN}/realms/kit",
+				"from": "KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-https://auth.${BASE_DOMAIN}/realms/kit}",
 				"to": "KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:?set KEYCLOAK_ISSUER}"
 			},
 			{
 				"file": "apps/web/stack.yaml",
-				"from": "KEYCLOAK_ISSUER: https://auth.${BASE_DOMAIN}/realms/kit",
+				"from": "KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-https://auth.${BASE_DOMAIN}/realms/kit}",
 				"to": "KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:?set KEYCLOAK_ISSUER}"
 			},
 			{
