@@ -4,6 +4,8 @@
 // templates/<name>/root/    -> <outDir>/
 // templates/<name>/modules/<module>/{app,root}/ -> the same, for one optional module
 // templates/<name>/feature.json (and modules/*/feature.json) -> <outDir>/tools/kit/features.json
+// A folder inside a template that has its own template.json is composed too (fastapi/ai-service).
+// "include" in template.json copies a shared file into the target: { "<from this folder>": "<in target>" }.
 // A template with "stack" in template.json is one choice for a slot (the API): the default one goes to
 // the target, the others wait in <outDir>/stacks/ until a project picks them.
 import {
@@ -12,6 +14,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -33,12 +36,15 @@ function copy(from, to) {
 	})) {
 		if (entry.isDirectory()) continue;
 		const source = join(entry.parentPath, entry.name);
-		const dest = join(to, relative(from, source));
-		if (written.has(dest))
-			throw new Error(`${source} and ${written.get(dest)} both write ${dest}`);
-		written.set(dest, source);
-		cpSync(source, dest);
+		file(source, join(to, relative(from, source)));
 	}
+}
+
+function file(source, dest) {
+	if (written.has(dest))
+		throw new Error(`${source} and ${written.get(dest)} both write ${dest}`);
+	written.set(dest, source);
+	cpSync(source, dest);
 }
 
 const readJson = (file) =>
@@ -61,13 +67,26 @@ function addFeatures(file) {
 }
 
 const stacks = [];
-for (const name of readdirSync(templates).sort()) {
+const folders = readdirSync(templates)
+	.sort()
+	.flatMap((name) => {
+		const dir = join(templates, name);
+		if (!statSync(dir).isDirectory()) return [];
+		const nested = readdirSync(dir)
+			.filter((sub) => existsSync(join(dir, sub, "template.json")))
+			.sort()
+			.map((sub) => join(name, sub));
+		return [name, ...nested];
+	});
+for (const name of folders) {
 	const dir = join(templates, name);
 	const config = readJson(join(dir, "template.json"));
 	const stack = config?.stack;
 	if (stack) stacks.push({ ...stack, target: config.target });
 	const target =
 		stack && !stack.default ? `stacks/${stack.feature}` : config?.target;
+	for (const [from, to] of Object.entries(config?.include ?? {}))
+		file(join(dir, from), resolve(out, target, to));
 	const modules = join(dir, "modules");
 	const parts = existsSync(modules)
 		? readdirSync(modules)

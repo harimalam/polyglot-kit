@@ -46,6 +46,13 @@ The CLI then offers it, and `pnpm kit` can switch to it. Its modules go in `modu
 `feature.json` naming its files under `optionalPaths`. Still by hand: a tool it needs in
 `templates/base/root/mise.toml`, its variables in `.env.example`, and a line in the CI matrix.
 
+### FastAPI
+
+`templates/fastapi/` is the one Python template. `app/` and `modules/` are the API; `ai-service/` is the
+gRPC service the NestJS API calls. The model code is written once in `shared/ai_providers.py`, and each
+`template.json` copies it in with `"include"`. A project gets one of the two: AI inside the FastAPI API, or
+the AI service next to NestJS.
+
 ## Lockfile
 
 `templates/base/root/pnpm-lock.yaml` covers package.json files spread over `templates/`. After changing

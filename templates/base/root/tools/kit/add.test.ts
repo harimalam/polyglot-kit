@@ -148,7 +148,8 @@ test("adding `ai` to a FastAPI project does not bring back the NestJS AI service
 	const keep = featuresAfterAdd(all, ["ai", "ai-service", "api-nest"], ["ai"]);
 	assert.deepEqual(keep.sort(), ["ai", "api-fastapi"]);
 	assert.throws(
-		() => featuresAfterAdd(all, ["ai", "ai-service", "api-nest"], ["ai-service"]),
+		() =>
+			featuresAfterAdd(all, ["ai", "ai-service", "api-nest"], ["ai-service"]),
 		/NestJS API's backend/,
 	);
 });

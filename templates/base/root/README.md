@@ -13,7 +13,7 @@ One working feature ships as a reference: **generate** (one-shot and streaming).
 | `apps/desktop`        | Vite + React in a Tauri 2 or Electron shell (macOS, Windows, Linux) | Desktop window (commands below) <!-- kit:desktop -->         |
 | `apps/api`            | NestJS 12 BFF on the Node adapter                                   | http://localhost:3001                                        | <!-- kit:api-nest -->    |
 | `apps/api`            | FastAPI backend-for-frontend (Python, uv)                           | http://localhost:3001                                        | <!-- kit:api-fastapi --> |
-| `services/ai-grpc`    | FastAPI + gRPC AI service (placeholder echo model)                  | HTTP `:8000`, gRPC `:50051`                                  |
+| `services/ai-grpc`    | FastAPI + gRPC AI service (Anthropic, or echo)                      | HTTP `:8000`, gRPC `:50051`                                  |
 | `packages/contracts`  | Zod schemas shared by clients and the BFF                           | —                                                            |
 | `packages/proto`      | `.proto` files, the source of truth for gRPC                        | —                                                            |
 | `packages/api-client` | Typed BFF client (unary + streaming)                                | —                                                            |

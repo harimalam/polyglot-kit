@@ -102,7 +102,9 @@ export function featuresAfterAdd(
 	for (const part of all) {
 		const needs = part.needsStack;
 		if (!needs) continue;
-		const whole = all.some((f) => kept.has(f.id) && f.implies?.includes(part.id));
+		const whole = all.some(
+			(f) => kept.has(f.id) && f.implies?.includes(part.id),
+		);
 		if (kept.has(needs.stack) && whole) kept.add(part.id);
 		const slot = all.find((f) => f.id === needs.stack)?.stack?.slot;
 		const other = all.some(

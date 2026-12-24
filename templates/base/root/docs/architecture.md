@@ -10,7 +10,7 @@
 
 - **Clients (web, and mobile or desktop if you kept them)** talk only to the BFF, over HTTP with JSON. Streaming responses are NDJSON (one JSON object per line).
 - **The BFF (`apps/api`)** validates input, applies cross-cutting concerns (CORS, later auth), and calls backing services (the AI service over gRPC, if you kept it). It maps gRPC failures to HTTP: `UNAVAILABLE` → 503, `DEADLINE_EXCEEDED` → 504, `INVALID_ARGUMENT` → 400, anything else → 502.
-- **The AI service (`services/ai-grpc`)** is one Python process: FastAPI serves `/healthz` over HTTP, and an async `grpc.aio` server runs in the same event loop (started in the FastAPI lifespan). The model is a placeholder that echoes the prompt; replace it in `services/ai-grpc/src/ai_grpc/server.py`. <!-- kit:ai-service -->
+- **The AI service (`services/ai-grpc`)** is one Python process: FastAPI serves `/healthz` over HTTP, and an async `grpc.aio` server runs in the same event loop (started in the FastAPI lifespan). With `ANTHROPIC_API_KEY` set it calls Anthropic, without one it echoes the prompt; change the model in `services/ai-grpc/src/ai_grpc/providers.py`. <!-- kit:ai-service -->
 
 Cancelling a streaming request from the client cancels the gRPC call, so a model is not billed for output nobody reads.
 
