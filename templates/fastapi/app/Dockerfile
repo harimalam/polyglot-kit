@@ -42,7 +42,8 @@ ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     HOST=0.0.0.0 \
-    PORT=3001
+    PORT=3001 \
+    NODE_ENV=production
 WORKDIR /app
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 USER 10001:10001

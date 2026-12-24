@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .config import cors_origins
+from .config import cors_origins, docs_enabled
 from .ratelimit import EXEMPT, from_env
 
 log = logging.getLogger("api")
@@ -36,7 +36,14 @@ def create_app() -> FastAPI:
         for hook in reversed(app.state.on_shutdown):
             await hook()
 
-    app = FastAPI(title="API", docs_url=None, redoc_url=None, lifespan=lifespan)
+    docs = docs_enabled()
+    app = FastAPI(
+        title="API",
+        docs_url="/docs" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+        redoc_url=None,
+        lifespan=lifespan,
+    )
     # A module registers a readiness check here, and hooks that run once at startup / shutdown.
     app.state.checks = {}
     app.state.on_startup = []

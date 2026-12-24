@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from api_app.app import create_app
@@ -105,3 +106,34 @@ def test_a_429_still_carries_cors_headers(monkeypatch):
     res = c.get("/", headers=origin)
     assert res.status_code == 429
     assert res.headers["access-control-allow-origin"] == "https://app.example.com"
+
+
+@pytest.mark.parametrize(
+    ("variables", "status"),
+    [
+        ({}, 200),
+        ({"NODE_ENV": "production"}, 404),
+        ({"NODE_ENV": "production", "DOCS_ENABLED": "true"}, 200),
+        ({"DOCS_ENABLED": "false"}, 404),
+    ],
+)
+def test_api_docs_are_off_in_production_unless_asked_for(
+    monkeypatch, variables, status
+):
+    monkeypatch.delenv("NODE_ENV", raising=False)
+    monkeypatch.delenv("DOCS_ENABLED", raising=False)
+    for name, value in variables.items():
+        monkeypatch.setenv(name, value)
+    c = client()
+    assert c.get("/openapi.json").status_code == status
+    assert c.get("/docs").status_code == status
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [("THROTTLE_LIMIT", "ten"), ("THROTTLE_TTL_MS", "0"), ("DOCS_ENABLED", "yes")],
+)
+def test_a_bad_value_stops_startup_and_names_the_variable(monkeypatch, name, value):
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValueError, match=name):
+        create_app()

@@ -35,7 +35,7 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `AI_GRPC_TIMEOUT_MS`             | api          | `30000`                   | Deadline for unary gRPC calls <!-- kit:ai-service -->                                                                        |
 | `AI_GRPC_STREAM_TIMEOUT_MS`      | api          | `120000`                  | Deadline for streaming calls <!-- kit:ai-service -->                                                                         |
 | `LOG_LEVEL`                      | api          | `log`                     | `debug`, `log`, `warn` or `error`                                                                                            | <!-- kit:api -->           |
-| `DOCS_ENABLED`                   | api          | _(on, off in production)_ | Serves `/docs` (Swagger UI) and `/openapi.json`; set `true` or `false` to override                                           | <!-- kit:api-nest -->      |
+| `DOCS_ENABLED`                   | api          | _(on, off in production)_ | Serves `/docs` (Swagger UI) and `/openapi.json`; set `true` or `false` to override                                           |                            |
 | `THROTTLE_LIMIT`                 | api          | `100`                     | Requests allowed per client per window                                                                                       | <!-- kit:api -->           |
 | `THROTTLE_TTL_MS`                | api          | `60000`                   | Rate-limit window, in milliseconds                                                                                           | <!-- kit:api -->           |
 | `DB_HOST`                        | api          | none                      | PostgreSQL host. Unset means no database (readiness skips it) <!-- kit:database -->                                          |
@@ -154,7 +154,8 @@ Use the **generate** feature as the worked example. To add a new capability (say
 
 ## API docs and logs <!-- kit:api-nest -->
 
-- `http://localhost:3001/docs` is Swagger UI and `/openapi.json` is the spec. The schemas come from `packages/contracts`; the route list is in `apps/api/src/docs/openapi.ts`, and a unit test fails when a controller route is missing from it. Both are off in production unless `DOCS_ENABLED=true`.
+- `http://localhost:3001/docs` is Swagger UI and `/openapi.json` is the spec. The schemas come from `packages/contracts`; the route list is in `apps/api/src/docs/openapi.ts`, and a unit test fails when a controller route is missing from it. Both are off in production unless `DOCS_ENABLED=true`. <!-- kit:api-nest -->
+- `http://localhost:3001/docs` is Swagger UI and `/openapi.json` is the spec, both built by FastAPI from the routes. Both are off in production unless `DOCS_ENABLED=true`. <!-- kit:api-fastapi -->
 - Every request is logged as one line (`GET /items 200 12ms id=<request id>`; health probes are skipped). Production logs are JSON.
 - An unexpected error answers `500` with the shared error body and nothing from the error itself; the details are in the log.
 

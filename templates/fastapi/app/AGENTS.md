@@ -4,7 +4,7 @@ The API is a FastAPI app managed with `uv` (`uv add`, `uv sync`, never `pip`). L
 
 - Same contract as the NestJS stack: `GET /healthz` (liveness, no downstream calls), `GET /readyz` (readiness), one error body `{ statusCode, message, error }` (see `packages/contracts`), the same environment variable names and ports.
 - A module registers a readiness check in `app.state.checks` (it returns `"up"`, `"down"` or `"disabled"`) and hooks in `app.state.on_startup` / `on_shutdown`. Do not call a dependency from `/healthz`.
-- Read configuration from environment variables with the names in `.env.example`, through `api_app/config.py`. Secrets use the `*_FILE` convention and are server-side only.
+- Use `env_int` / `env_bool` for numbers and flags so a bad value stops startup. FastAPI builds `/docs` and `/openapi.json` from the routes; they are off in production unless `DOCS_ENABLED=true`. Read configuration from environment variables with the names in `.env.example`, through `api_app/config.py`. Secrets use the `*_FILE` convention and are server-side only.
 - Rate limiting (`THROTTLE_LIMIT`, `THROTTLE_TTL_MS`) is per process: see `ratelimit.py` for the limit.
 - Run `pnpm check` before finishing: it runs Ruff and the tests for this app.
 
