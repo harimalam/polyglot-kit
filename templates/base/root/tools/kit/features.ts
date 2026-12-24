@@ -605,6 +605,18 @@ export const features: Feature[] = [
 		],
 	},
 	{
+		id: "frontend-skills",
+		title: "Frontend AI rules and skill",
+		description:
+			"Rules and an add-a-feature skill that coding agents follow in the web and desktop apps",
+		paths: [
+			".claude/rules/frontend.md",
+			".claude/skills/add-frontend-feature",
+			".agents/skills/add-frontend-feature",
+		],
+		removedWithAll: ["web", "desktop"],
+	},
+	{
 		id: "web",
 		title: "Web app (Next.js)",
 		description:

@@ -16,6 +16,7 @@ export function GenerateDemo() {
 				<code>@kit/api-client</code> → NestJS BFF → gRPC AI service.
 			</p>
 			<textarea
+				aria-label="Prompt"
 				className="rounded-md border border-zinc-300 bg-transparent p-3"
 				rows={3}
 				value={prompt}

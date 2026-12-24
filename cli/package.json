@@ -1,6 +1,6 @@
 {
 	"name": "create-polyglot-kit",
-	"version": "0.8.0",
+	"version": "0.9.0",
 	"description": "Create a polyglot-kit project: NestJS + Next.js, plus the AI service, mobile, desktop and data modules you choose",
 	"type": "module",
 	"bin": {

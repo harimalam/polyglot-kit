@@ -8,6 +8,7 @@ export function GenerateDemo() {
 		<section>
 			<h2>AI demo</h2>
 			<textarea
+				aria-label="Prompt"
 				rows={3}
 				value={prompt}
 				onChange={(e) => setPrompt(e.target.value)}

@@ -50,6 +50,7 @@ jobs:
           - { name: no desktop, remove: "desktop" }
           - { name: no monitoring, remove: "monitoring" }
           - { name: no scan, remove: "scan" }
+          - { name: no frontend skills, remove: "frontend-skills" }
           - { name: no web, remove: "web" }
           - { name: no api, remove: "api" }
           - { name: FastAPI API, remove: "api-nest" }
