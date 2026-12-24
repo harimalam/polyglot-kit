@@ -53,6 +53,10 @@ gRPC service the NestJS API calls. The model code is written once in `shared/ai_
 `template.json` copies it in with `"include"`. A project gets one of the two: AI inside the FastAPI API, or
 the AI service next to NestJS.
 
+The AI service's optional modules are the same code: `ai-service/template.json` includes the API's
+`database`, `cache`, `storage` and `vector` files. There `env("DB_…")` and `env("VALKEY_…")` read
+`AI_DB_…` and `AI_VALKEY_…`, so edit a module once and check both sides.
+
 ## Lockfile
 
 `templates/base/root/pnpm-lock.yaml` covers package.json files spread over `templates/`. After changing

@@ -12,6 +12,8 @@ GRPC_SHUTDOWN_GRACE_SECONDS = 5
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """One process: FastAPI serves HTTP (health), the same event loop serves gRPC."""
+    for hook in app.state.on_startup:
+        await hook()
     server, _, health_servicer = await build_server(
         os.environ.get("GRPC_ADDRESS", "[::]:50051")
     )
@@ -24,9 +26,28 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.ready = False
         await health_servicer.enter_graceful_shutdown()
         await server.stop(GRPC_SHUTDOWN_GRACE_SECONDS)
+        for hook in reversed(app.state.on_shutdown):
+            await hook()
 
 
 app = FastAPI(title="ai-grpc", lifespan=lifespan)
+# A module registers a readiness check here, and hooks that run once at startup / shutdown.
+app.state.checks = {}
+app.state.on_startup = []
+app.state.on_shutdown = []
+# Optional modules: use them from your own code through app.state.
+from ai_grpc import database  # kit:ai-database
+
+database.install(app)  # kit:ai-database
+from ai_grpc import cache  # kit:ai-cache
+
+cache.install(app)  # kit:ai-cache
+from ai_grpc import storage  # kit:ai-storage
+
+storage.install(app)  # kit:ai-storage
+from ai_grpc import vector  # kit:ai-vector
+
+vector.install(app)  # kit:ai-vector
 
 
 @app.get("/healthz")
@@ -36,9 +57,15 @@ def healthz() -> dict[str, str]:
 
 
 @app.get("/readyz")
-def readyz(response: Response) -> dict[str, str]:
-    """Readiness: the gRPC server is started and not draining."""
-    if not getattr(app.state, "ready", False):
+async def readyz(response: Response) -> dict[str, object]:
+    """Readiness: gRPC is serving and every configured module is reachable."""
+    checks: dict[str, str] = {}
+    for name, check in app.state.checks.items():
+        try:
+            checks[name] = await check()
+        except Exception:  # noqa: BLE001 - any failure of a dependency means "down"
+            checks[name] = "down"
+    if not getattr(app.state, "ready", False) or "down" in checks.values():
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return {"status": "unavailable"}
-    return {"status": "ok"}
+        return {"status": "unavailable", "checks": checks}
+    return {"status": "ok", "checks": checks}

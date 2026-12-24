@@ -114,9 +114,7 @@
 					"AI_GRPC_ADDRESS",
 					"AI_GRPC_TIMEOUT_MS",
 					"AI_GRPC_STREAM_TIMEOUT_MS",
-					"GRPC_ADDRESS",
-					"AI_VALKEY_PORT",
-					"AI_POSTGRES_PORT"
+					"GRPC_ADDRESS"
 				]
 			}
 		],

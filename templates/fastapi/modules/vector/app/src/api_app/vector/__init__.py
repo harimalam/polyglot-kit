@@ -23,9 +23,7 @@ LOCK_ID = 727_427_002
 
 
 class VectorService:
-    def __init__(
-        self, app: FastAPI, client: httpx.AsyncClient | None = None
-    ) -> None:
+    def __init__(self, app: FastAPI, client: httpx.AsyncClient | None = None) -> None:
         self.app = app
         self.url = env("EMBEDDINGS_URL")
         self.key = read_secret(

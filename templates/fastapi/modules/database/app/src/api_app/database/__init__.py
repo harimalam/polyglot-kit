@@ -10,35 +10,20 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from pathlib import Path
-from urllib.parse import quote
 
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI, Request
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..config import env, env_bool, env_int, read_secret
+from ..config import env_bool
+from .connection import Database, database_url
+
+__all__ = ["Database", "database_url", "get_session", "install", "migrate"]
 
 log = logging.getLogger("api.database")
 
 MIGRATIONS = Path(__file__).parent / "migrations"
-
-
-def database_url() -> str | None:
-    host = env("DB_HOST")
-    if not host:
-        return None
-    user = quote(env("DB_USER", "kit") or "kit")
-    password = read_secret(env("DB_PASSWORD"), env("DB_PASSWORD_FILE"))
-    auth = f"{user}:{quote(password, safe='')}" if password else user
-    port = env_int("DB_PORT", 5432)
-    return f"postgresql+asyncpg://{auth}@{host}:{port}/{env('DB_NAME', 'api')}"
 
 
 def migrate() -> None:
@@ -46,36 +31,6 @@ def migrate() -> None:
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS))
     command.upgrade(config, "head")
-
-
-class Database:
-    def __init__(self, url: str | None) -> None:
-        self.engine: AsyncEngine | None = create_async_engine(url) if url else None
-        self.sessions = (
-            async_sessionmaker(self.engine, expire_on_commit=False)
-            if self.engine
-            else None
-        )
-
-    @property
-    def enabled(self) -> bool:
-        return self.engine is not None
-
-    async def status(self) -> str:
-        """Readiness: "disabled" without a database, otherwise whether `select 1` works."""
-        if self.engine is None:
-            return "disabled"
-        try:
-            async with self.engine.connect() as connection:
-                await connection.execute(text("select 1"))
-            return "up"
-        except Exception:
-            log.warning("Database check failed", exc_info=True)
-            return "down"
-
-    async def close(self) -> None:
-        if self.engine:
-            await self.engine.dispose()
 
 
 def install(app: FastAPI) -> None:

@@ -6,6 +6,9 @@ from pathlib import Path
 
 
 def env(name: str, default: str | None = None) -> str | None:
+    # The AI service has its own data stores, so there these are AI_DB_* and AI_VALKEY_*.
+    if __package__ == "ai_grpc" and name.startswith(("DB_", "VALKEY_")):
+        name = f"AI_{name}"
     value = os.environ.get(name)
     return value if value else default
 

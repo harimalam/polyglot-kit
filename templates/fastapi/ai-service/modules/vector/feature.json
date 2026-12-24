@@ -1,0 +1,14 @@
+[
+	{
+		"id": "ai-vector",
+		"order": 34,
+		"title": "AI service: vector search",
+		"description": "pgvector search in the AI service",
+		"requires": [
+			"ai-database"
+		],
+		"paths": [
+			"services/ai-grpc/src/ai_grpc/vector"
+		]
+	}
+]

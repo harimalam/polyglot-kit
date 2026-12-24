@@ -170,7 +170,18 @@ const ENVIRONMENTS = [
 	},
 ];
 const PRESET_IDS = ["minimal", "hackathon", "solo", "enterprise"];
-const ALL_IDS = FEATURES.map((f) => f.value);
+/** Optional modules of the separate AI service (NestJS projects with AI). Off unless picked. */
+const AI_MODULES = [
+	{
+		value: "ai-database",
+		label: "Database",
+		hint: "its own PostgreSQL + pgvector",
+	},
+	{ value: "ai-cache", label: "Cache", hint: "its own Valkey" },
+	{ value: "ai-storage", label: "Object storage", hint: "S3-compatible" },
+	{ value: "ai-vector", label: "Vector search", hint: "needs its database" },
+];
+const ALL_IDS = [...FEATURES, ...AI_MODULES].map((f) => f.value);
 
 const HELP = `create-polyglot-kit [directory] [options]
 
@@ -488,6 +499,20 @@ async function ask(stacks) {
 			},
 		}),
 	);
+	let aiModules = [];
+	if (apps.includes("ai") && stack === defaultStack)
+		aiModules = cancelled(
+			await p.multiselect({
+				message: "AI service: which modules? (optional)",
+				options: AI_MODULES,
+				initialValues: [],
+				required: false,
+				validate: (picked = []) => {
+					if (picked.includes("ai-vector") && !picked.includes("ai-database"))
+						return "Vector search needs the database";
+				},
+			}),
+		);
 	// Where each service lives. Choosing "own" keeps the code and drops the bundled container.
 	const external = [];
 	for (const id of addons.filter((a) => HOSTING[a])) {
@@ -512,7 +537,7 @@ async function ask(stacks) {
 		}),
 	);
 
-	const kept = [...apps, ...addons];
+	const kept = [...apps, ...addons, ...aiModules];
 	const without = ALL_IDS.filter((id) => !kept.includes(id));
 	without.push(...external);
 	// The default stack stays unless named; naming it means naming every stack that was not picked.

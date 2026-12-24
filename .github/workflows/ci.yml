@@ -59,6 +59,11 @@ jobs:
           - { name: no scan, remove: "scan" }
           - { name: no users table, remove: "users" }
           - { name: no vector search, remove: "vector" }
+          - {
+              name: bare AI service,
+              remove: "ai-database ai-cache ai-storage ai-vector",
+            }
+          - { name: AI service without cache, remove: "ai-cache ai-storage" }
           - { name: no frontend skills, remove: "frontend-skills" }
           - { name: no web, remove: "web" }
           - { name: no api, remove: "api" }

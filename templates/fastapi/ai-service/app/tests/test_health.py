@@ -17,3 +17,17 @@ def test_not_ready_before_startup():
     app.state.ready = False
     assert client.get("/readyz").status_code == 503
     assert client.get("/healthz").status_code == 200
+
+
+def test_readiness_reports_the_modules_and_fails_when_one_is_down():
+    async def down() -> str:
+        return "down"
+
+    app.state.ready = True
+    app.state.checks["probe"] = down
+    try:
+        res = TestClient(app).get("/readyz")
+        assert res.status_code == 503
+        assert res.json()["checks"]["probe"] == "down"
+    finally:
+        del app.state.checks["probe"]
