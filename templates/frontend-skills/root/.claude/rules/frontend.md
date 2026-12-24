@@ -39,5 +39,10 @@ A folder named here may not exist in this project; skip what does not apply.
 - The file is `proxy.ts`, not `middleware.ts`. It is not the only access control.
 - Do not add webpack configuration.
 
+## Desktop (`apps/desktop`)
+- The renderer has no Node access. Do not turn off `sandbox`, `contextIsolation` or `webSecurity`.
+- The same UI may run in Tauri, Electron or both. Keep shell-specific code in `src/lib`.
+- Before adding IPC, permissions or secret storage, read `docs/desktop.md`.
+
 ## Done
 - `pnpm check` passes.
