@@ -3,7 +3,7 @@
 		"id": "api",
 		"order": 210,
 		"title": "API (NestJS)",
-		"description": "apps/api, its image, stack and deploy workflow, and everything that lives in the API: database, cache, mail, storage, auth and the AI service",
+		"description": "apps/api, its image, stack and deploy workflow, and everything that lives in the API: database, cache, mail, storage, Qdrant, auth and the AI service",
 		"paths": [
 			"apps/api",
 			"docs/api-modules.md",
@@ -46,6 +46,7 @@
 			"cache",
 			"mail",
 			"storage",
+			"qdrant",
 			"auth"
 		]
 	}
