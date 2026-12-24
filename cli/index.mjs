@@ -85,6 +85,11 @@ const FEATURES = [
 		hint: "stores who signed in (needs Keycloak auth and the database)",
 	},
 	{
+		value: "vector",
+		label: "Vector search",
+		hint: "pgvector with an OpenAI-compatible embeddings service (needs the database)",
+	},
+	{
 		value: "monitoring",
 		label: "Monitoring",
 		hint: "Grafana, Loki, Tempo, Prometheus (OpenTelemetry)",
@@ -120,7 +125,15 @@ const withAdvice = (options) =>
 		hint: `${RECOMMENDED.has(o.value) ? "recommended" : "optional"}: ${o.hint}`,
 	}));
 const APP_IDS = ["web", "api", "ai", "mobile", "desktop"];
-const API_ADDON_IDS = ["database", "cache", "mail", "storage", "auth", "users"];
+const API_ADDON_IDS = [
+	"database",
+	"cache",
+	"mail",
+	"storage",
+	"auth",
+	"users",
+	"vector",
+];
 const APPS = FEATURES.filter((f) => APP_IDS.includes(f.value));
 const ADDONS = FEATURES.filter((f) => !APP_IDS.includes(f.value));
 /** Add-ons that run a service of their own: bundled in the project, or one you already have. */
@@ -470,6 +483,8 @@ async function ask(stacks) {
 					!(picked.includes("auth") && picked.includes("database"))
 				)
 					return "The users table needs both Keycloak auth and the database";
+				if (picked.includes("vector") && !picked.includes("database"))
+					return "Vector search needs the database";
 			},
 		}),
 	);

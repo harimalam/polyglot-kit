@@ -1,0 +1,9 @@
+[
+	{
+		"id": "vector",
+		"optionalPaths": [
+			"apps/api/src/api_app/vector",
+			"apps/api/tests/test_vector.py"
+		]
+	}
+]

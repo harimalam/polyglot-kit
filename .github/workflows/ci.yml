@@ -58,6 +58,7 @@ jobs:
           - { name: no monitoring, remove: "monitoring" }
           - { name: no scan, remove: "scan" }
           - { name: no users table, remove: "users" }
+          - { name: no vector search, remove: "vector" }
           - { name: no frontend skills, remove: "frontend-skills" }
           - { name: no web, remove: "web" }
           - { name: no api, remove: "api" }

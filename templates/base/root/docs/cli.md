@@ -54,6 +54,7 @@ Maintainers publish it from `cli/` in the template repository: bump `version` th
 | `storage`         | S3-compatible module and RustFS                                                                   |
 | `auth`            | Keycloak token verification                                                                       |
 | `users`           | A users table filled from the Keycloak token; removed with `auth` or `database`                   |
+| `vector`          | Vector search on pgvector; removed with `database`                                                |
 | `monitoring`      | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)                                                  |
 | `scan`            | Trivy scan of every image in CI                                                                   |
 

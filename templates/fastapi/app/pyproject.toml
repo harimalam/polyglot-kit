@@ -16,6 +16,7 @@ dependencies = [
     "boto3>=1.35", # kit:storage
     "pyjwt[crypto]>=2.10", # kit:auth
     "httpx>=0.28", # kit:ai
+    "httpx>=0.28", # kit:vector
 ]
 
 [project.scripts]

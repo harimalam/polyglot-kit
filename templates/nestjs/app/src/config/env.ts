@@ -76,6 +76,15 @@ export const envSchema = z.object({
 		.default("true")
 		.transform((v) => v === "true"),
 	// kit:end storage
+	// kit:begin vector
+	// Embeddings from any OpenAI-compatible service. Unset EMBEDDINGS_URL leaves vector search off.
+	EMBEDDINGS_URL: z.url().optional(),
+	EMBEDDINGS_API_KEY: optional,
+	EMBEDDINGS_API_KEY_FILE: optional,
+	EMBEDDINGS_MODEL: z.string().min(1).default("text-embedding-3-small"),
+	// Must match the model. The index allows at most 2000.
+	EMBEDDINGS_DIMENSIONS: z.coerce.number().int().min(1).max(2000).default(1536),
+	// kit:end vector
 	// kit:begin auth
 	// Keycloak (OpenID Connect). Unset KEYCLOAK_ISSUER means protected routes answer 503 (fail closed).
 	KEYCLOAK_ISSUER: optional,

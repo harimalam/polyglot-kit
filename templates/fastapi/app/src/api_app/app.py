@@ -107,6 +107,9 @@ def create_app() -> FastAPI:
     from . import storage  # kit:storage
 
     storage.install(app)  # kit:storage
+    from . import vector  # kit:vector
+
+    vector.install(app)  # kit:vector
     from . import auth  # kit:auth
 
     auth.install(app)  # kit:auth

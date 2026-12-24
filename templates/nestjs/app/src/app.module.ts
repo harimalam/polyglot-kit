@@ -15,6 +15,7 @@ import { DocsController } from "./docs/docs.controller.js";
 import { HealthModule } from "./health/health.module.js";
 import { MailModule } from "./mail/mail.module.js"; // kit:mail
 import { StorageModule } from "./storage/storage.module.js"; // kit:storage
+import { VectorModule } from "./vector/vector.module.js"; // kit:vector
 
 @Module({
 	imports: [
@@ -40,6 +41,7 @@ import { StorageModule } from "./storage/storage.module.js"; // kit:storage
 		CacheModule, // kit:cache
 		MailModule, // kit:mail
 		StorageModule, // kit:storage
+		VectorModule, // kit:vector
 		AuthModule, // kit:auth
 		AiModule, // kit:ai-service
 		HealthModule,

@@ -66,6 +66,11 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `STORAGE_SECRET_ACCESS_KEY`      | api          | none                      | **Secret.** Use `STORAGE_SECRET_ACCESS_KEY_FILE` in deployments <!-- kit:storage -->                                         |
 | `STORAGE_SECRET_ACCESS_KEY_FILE` | api          | none                      | **Secret.** File holding the S3 secret key <!-- kit:storage -->                                                              |
 | `STORAGE_FORCE_PATH_STYLE`       | api          | `true`                    | Path-style S3 URLs (needed by most self-hosted S3 servers) <!-- kit:storage -->                                              |
+| `EMBEDDINGS_URL`                 | api          | none                      | OpenAI-compatible base URL for embeddings; unset leaves vector search off <!-- kit:vector -->                                |
+| `EMBEDDINGS_API_KEY`             | api          | none                      | **Secret.** Sent as a bearer token <!-- kit:vector -->                                                                       |
+| `EMBEDDINGS_API_KEY_FILE`        | api          | none                      | The same, read from a file <!-- kit:vector -->                                                                               |
+| `EMBEDDINGS_MODEL`               | api          | `text-embedding-3-small`  | The embeddings model <!-- kit:vector -->                                                                                     |
+| `EMBEDDINGS_DIMENSIONS`          | api          | `1536`                    | Vector size of that model, at most 2000 <!-- kit:vector -->                                                                  |
 | `KEYCLOAK_ISSUER`                | api          | none                      | Realm URL, e.g. `https://auth.example.com/realms/kit`. Unset: protected routes answer 503 <!-- kit:auth -->                  |
 | `KEYCLOAK_AUDIENCE`              | api          | none                      | Expected `aud` of access tokens (the API's client id); also selects client roles <!-- kit:auth -->                           |
 | `API_STORAGE_PORT`               | compose      | `9000`                    | Host port of the dev S3 storage in `compose.dev.yaml` <!-- kit:storage-host -->                                              |
