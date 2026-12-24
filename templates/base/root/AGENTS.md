@@ -54,7 +54,7 @@ Every deployable service exposes `GET /healthz` (liveness, no downstream calls) 
 
 - Compose and Swarm files live beside what they run (`apps/*/stack.yaml`, `compose.dev.yaml`) or in `infra/`. Details in [docs/infrastructure.md](docs/infrastructure.md).
 - Every image is pinned by digest (`image:tag@sha256:...`); `pnpm infra:check` fails otherwise. Data stores belong to one app and are never shared between apps.
-- Apps are released independently by tag (`api-v1.2.3`, `web-v...`, `ai-v...`) and deployed by image digest. Never deploy a mutable tag.
+- Apps are released independently by tag (`api-v1.2.3`, `web-v...`, `ai-v...`) and deployed by image digest. Never deploy a mutable tag. <!-- kit:github -->
 - Secrets reach containers as Swarm secrets, never as `environment:` values. `infra/.env` holds only platform bootstrap secrets and is never committed.
 
 ## Docs are part of the change

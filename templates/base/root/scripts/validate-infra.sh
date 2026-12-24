@@ -20,6 +20,7 @@ export DB_HOST=db.example.test VALKEY_HOST=cache.example.test QDRANT_URL=http://
 
 # Secrets must never reach the Docker build context.
 grep -qxF '**/.env' .dockerignore || { echo "error: .dockerignore does not exclude .env files" >&2; exit 1; }
+grep -qxF 'infra/.deploy' .dockerignore || { echo "error: .dockerignore does not exclude infra/.deploy" >&2; exit 1; }
 
 echo "compose.dev.yaml"
 # With every backing service removed there is nothing left to start.
@@ -35,7 +36,11 @@ for f in services/*/stack.yaml; do [ -f "$f" ] && app_stacks+=("$f"); done
 
 for f in "${app_stacks[@]}" infra/*/stack.yaml; do
   echo "$f"
-  docker stack config -c "$f" >/dev/null
+  # Swarm does not expand a variable nested in another one's default: it deploys the literal text.
+  if docker stack config -c "$f" | grep -n '\${'; then
+    echo "error: $f leaves the variable above unexpanded" >&2
+    exit 1
+  fi
 done
 
 # Private-CA overlays: validate merged with a throwaway CA (removed afterwards).
@@ -43,6 +48,7 @@ if command -v openssl >/dev/null 2>&1 && [ ! -d infra/tls ]; then
   trap 'rm -rf infra/tls' EXIT
   BASE_DOMAIN=example.test bash infra/scripts/make-internal-ca.sh >/dev/null 2>&1
   for s in traefik runners; do
+    [ -d "infra/$s" ] || continue
     echo "infra/$s/stack.yaml + internal-tls overlay"
     docker stack config -c "infra/$s/stack.yaml" -c "infra/$s/stack.internal-tls.yaml" >/dev/null
   done

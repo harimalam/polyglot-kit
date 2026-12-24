@@ -209,6 +209,8 @@ export interface Feature {
 	 * deleted first, so only what it names is replaced.
 	 */
 	moves?: { from: string; to: string; feature?: string }[];
+	/** Off in a new project unless it is asked for (`kit init --with <id>`). */
+	optIn?: boolean;
 	/** Set on the choices for a slot (the API stacks): exactly one is kept. */
 	stack?: { slot: string; default: boolean; label: string; hint: string };
 	/** Only works with one stack of a slot. */
@@ -447,4 +449,17 @@ export function doctor(
 		}
 	}
 	return problems;
+}
+
+/** What a new project removes: `ids`, plus every opt-in feature that was not asked for. */
+export function withoutOptIns(
+	features: Feature[],
+	ids: string[],
+	asked: string[],
+): string[] {
+	for (const id of asked)
+		if (!features.some((f) => f.id === id))
+			throw new Error(`Unknown feature "${id}"`);
+	const optIns = features.filter((f) => f.optIn).map((f) => f.id);
+	return [...new Set([...ids, ...optIns])].filter((id) => !asked.includes(id));
 }

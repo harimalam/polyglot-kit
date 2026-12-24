@@ -107,11 +107,6 @@ const FEATURES = [
 		hint: "Grafana, Loki, Tempo, Prometheus (OpenTelemetry)",
 	},
 	{
-		value: "scan",
-		label: "Image scanning",
-		hint: "Trivy on every image in CI",
-	},
-	{
 		value: "frontend-skills",
 		label: "Frontend AI rules",
 		hint: "rules and a skill that coding agents follow in web and desktop",
@@ -119,6 +114,12 @@ const FEATURES = [
 	{ value: "mobile", label: "Mobile app", hint: "Expo for iOS and Android" },
 	{ value: "desktop", label: "Desktop app", hint: "macOS, Windows and Linux" },
 ];
+/** Asked for, never assumed: not every project lives on GitHub. */
+const GITHUB = {
+	value: "github",
+	label: "GitHub Actions",
+	hint: "CI, deploy and release workflows, with image scanning",
+};
 /** Pre-selected in the prompts. Every option says whether it is recommended or optional. */
 const RECOMMENDED = new Set([
 	"web",
@@ -128,7 +129,6 @@ const RECOMMENDED = new Set([
 	"cache",
 	"mail",
 	"storage",
-	"scan",
 	"frontend-skills",
 ]);
 const withAdvice = (options) =>
@@ -207,7 +207,9 @@ const HELP = `create-polyglot-kit [directory] [options]
 
   --preset <name>     ${PRESET_IDS.join(" | ")} (skips the questions)
   --without a,b       drop these features (${[...ALL_IDS, "tauri", "electron"].join(", ")}); add -host to
-                      keep a module but not its bundled service (database-host, cache-host, ...)
+                      keep a module but not its bundled service (database-host, cache-host, ...);
+                      api-nest gives you the FastAPI API instead of NestJS
+  --github            add GitHub Actions: CI, deploy and release workflows (off by default)
   -y, --yes           accept the defaults (the "solo" preset) without asking
   --no-git            do not initialize a git repository
   --repo owner/name   template repository (default ${DEFAULT_REPO})
@@ -510,18 +512,19 @@ async function ask(stacks) {
 					(f) =>
 						(hasApi || !API_ADDON_IDS.includes(f.value)) &&
 						(hasUi || f.value !== "frontend-skills"),
-				).map((f) =>
-					f.value === "database" && stack === "api-fastapi"
-						? { ...f, hint: "PostgreSQL + SQLAlchemy, Alembic migrations" }
-						: f,
-				),
+				)
+					.concat(GITHUB)
+					.map((f) =>
+						f.value === "database" && stack === "api-fastapi"
+							? { ...f, hint: "PostgreSQL + SQLAlchemy, Alembic migrations" }
+							: f,
+					),
 			),
 			initialValues: [
 				"database",
 				"cache",
 				"mail",
 				"storage",
-				"scan",
 				...(hasUi ? ["frontend-skills"] : []),
 			].filter((id) => hasApi || !API_ADDON_IDS.includes(id)),
 			required: false,
@@ -574,13 +577,16 @@ async function ask(stacks) {
 		);
 		if (hosting === "own") external.push(`${id}-host`);
 	}
-	const environments = cancelled(
-		await p.select({
-			message: "Deployment environments?",
-			options: ENVIRONMENTS,
-			initialValue: "dev,prod",
-		}),
-	);
+	const github = addons.includes("github");
+	const environments = github
+		? cancelled(
+				await p.select({
+					message: "Deployment environments?",
+					options: ENVIRONMENTS,
+					initialValue: "dev,prod",
+				}),
+			)
+		: undefined;
 
 	const kept = [...apps, ...addons, ...aiModules];
 	const without = ALL_IDS.filter((id) => !kept.includes(id));
@@ -595,9 +601,11 @@ async function ask(stacks) {
 			? `desktop (${shell})`
 			: f.label,
 	);
+	if (github) keptNames.push(GITHUB.label);
 	return {
 		kitArgs: ["--without", without.join(",")],
 		environments,
+		github,
 		summary: `Custom: ${
 			keptNames
 				.map((n) =>
@@ -606,7 +614,7 @@ async function ask(stacks) {
 						: n,
 				)
 				.join(", ") || "core only"
-		}${external.length ? ` (own: ${external.map((id) => id.replace("-host", "")).join(", ")})` : ""}; environments ${environments}`,
+		}${external.length ? ` (own: ${external.map((id) => id.replace("-host", "")).join(", ")})` : ""}${environments ? `; environments ${environments}` : ""}`,
 	};
 }
 
@@ -641,7 +649,7 @@ function projectReadme(dir, name, source, stacks) {
 		["api-modules", "database, cache, mail, storage and auth modules"],
 		["deployment", "Docker images, health checks, scaling"],
 		["hackathon", "one VM, one command (`pnpm bootstrap`)"],
-		["infrastructure", "the self-hosted Swarm platform and CI/CD"],
+		["infrastructure", "the self-hosted Swarm platform"],
 		["desktop", "Tauri or Electron shells: develop, release, sign"],
 		["security", "threat model, rotation, leak response"],
 		["cli", "add or remove features with `pnpm kit`"],
@@ -732,6 +740,7 @@ async function main() {
 			preset: { type: "string" },
 			without: { type: "string" },
 			yes: { type: "boolean", short: "y", default: false },
+			github: { type: "boolean", default: false },
 			"no-git": { type: "boolean", default: false },
 			repo: { type: "string", default: DEFAULT_REPO },
 			ref: { type: "string" },
@@ -960,6 +969,13 @@ async function main() {
 						)
 						.join(",");
 				}
+				// Releases before 2.7.0 always have GitHub Actions and do not know --with.
+				if (
+					(values.github || choice.github) &&
+					existsSync(list) &&
+					readFileSync(list, "utf8").includes('"optIn"')
+				)
+					args.push("--with", "github");
 				if (!committed) args.push("--force");
 				await must("the kit CLI", process.execPath, args, { cwd: dir });
 				// So `kit add` can fetch the removed files later.

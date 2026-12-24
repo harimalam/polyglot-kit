@@ -29,7 +29,7 @@ sync() {
     [ "$2" = optional ] || { echo "$key is empty (set it, or INFISICAL_PROJECT_ID)" >&2; exit 1; }
     value=$'\n' # Swarm secrets cannot be empty
   fi
-  hash="$(printf '%s' "$value" | sha256sum | cut -c1-8)"
+  hash="$(printf '%s' "$value" | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-8)"
   name="${app}_${env_slug}_$(echo "$key" | tr '[:upper:]' '[:lower:]')_${hash}"
   if ! docker secret inspect "$name" >/dev/null 2>&1; then
     printf '%s' "$value" | docker secret create "$name" - >/dev/null

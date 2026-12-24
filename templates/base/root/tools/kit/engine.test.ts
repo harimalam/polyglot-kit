@@ -17,6 +17,7 @@ import {
 	plan,
 	pruneEmptyYamlKeys,
 	stripMarkers,
+	withoutOptIns,
 } from "./engine.ts";
 import { features as shipped } from "./features.ts";
 
@@ -287,4 +288,14 @@ test("removing the last service removes its empty folder, never a shared one", (
 		readFileSync(join(root, ".env.example"), "utf8"),
 		"A=1\n\nC=1\n",
 	);
+});
+
+test("an opt-in feature is left out unless it is asked for", () => {
+	const list: Feature[] = [
+		{ id: "a", title: "a", description: "", paths: [] },
+		{ id: "gh", title: "gh", description: "", paths: [], optIn: true },
+	];
+	assert.deepEqual(withoutOptIns(list, ["a"], []), ["a", "gh"]);
+	assert.deepEqual(withoutOptIns(list, ["a"], ["gh"]), ["a"]);
+	assert.throws(() => withoutOptIns(list, [], ["nope"]), /Unknown feature/);
 });

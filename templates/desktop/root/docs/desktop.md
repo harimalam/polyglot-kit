@@ -62,20 +62,24 @@ When you add IPC:
 
 ## Release
 
+`pnpm --filter desktop electron:pack` builds an Electron installer for your own system, in `apps/desktop/release/`. Set `VITE_API_URL` (and `VITE_OIDC_ISSUER` for sign-in) to your production addresses first: they are baked in. <!-- kit:electron -->
+
+<!-- kit:begin github -->
 ```sh
 git tag tauri-v1.0.0          # or electron-v1.0.0; add -rc.1 for a prerelease
 git push origin tauri-v1.0.0
 ```
 
-The **Release desktop (Tauri)** or **Release desktop (Electron)** workflow builds all four targets on GitHub-hosted runners and attaches the installers to a **draft** GitHub Release. Review it, then publish. Set the repository variable `VITE_API_URL` to your production API first (Electron sign-in also needs `VITE_OIDC_ISSUER`). The app version comes from the tag. Run `pnpm --filter desktop electron:pack` to build an Electron installer for your own OS locally; it lands in `apps/desktop/release/`.
+The **Release desktop (Tauri)** or **Release desktop (Electron)** workflow builds all four targets on GitHub-hosted runners and attaches the installers to a **draft** GitHub Release. Review it, then publish. Set the repository variable `VITE_API_URL` to your production API first (Electron sign-in also needs `VITE_OIDC_ISSUER`). The app version comes from the tag.
 
+<!-- kit:end github -->
 Before you publish a `.deb`, replace the placeholder maintainer and author in `apps/desktop/electron-builder.yml` and `apps/desktop/package.json`.
 
-CI runs, on every push: for Tauri `cargo fmt`, `cargo clippy -D warnings` and a full compile on Linux; for Electron a Linux package build and a smoke test that starts the packaged app under a virtual display and requires it to load the renderer. `pnpm check` runs only the fast `cargo fmt --check` and skips it with a message when Rust is not installed.
+CI runs, on every push: for Tauri `cargo fmt`, `cargo clippy -D warnings` and a full compile on Linux; for Electron a Linux package build and a smoke test that starts the packaged app under a virtual display and requires it to load the renderer. `pnpm check` runs only the fast `cargo fmt --check` and skips it with a message when Rust is not installed. <!-- kit:github -->
 
 ## Signing
 
-Unsigned installers work but warn users (macOS Gatekeeper, Windows SmartScreen). Both workflows build unsigned when no secrets exist. Repository **secrets** that turn signing on:
+Unsigned installers work but warn users (macOS Gatekeeper, Windows SmartScreen). Builds are unsigned until you set these: as environment variables for a local build, or as repository **secrets** for the release workflows. A local Electron build signs but does not notarize.
 
 |                    | Tauri                                                                                       | Electron                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -87,4 +91,4 @@ Unsigned installers work but warn users (macOS Gatekeeper, Windows SmartScreen).
 
 - **Auto-update.** Tauri needs `tauri-plugin-updater` and an updater key pair; Electron needs `electron-updater` and a published update feed. Both need a signing key to protect them, so add them when you have one.
 - **Sign-in in Tauri.** Only the Electron shell has it, and it asks again after a restart. <!-- kit:auth -->
-- **Verified builds.** CI compiles and runs only the Linux builds on every push. The Electron Linux package (`.deb`, unpacked app) was built and started here; macOS and Windows installers for both shells, and all signing, have not been run on those systems by the template's authors. Test an installer on each before you announce a release.
+- **Verified builds.** Only the Linux builds are compiled and run by the template's own CI. The Electron Linux package (`.deb`, unpacked app) was built and started here; macOS and Windows installers for both shells, and all signing, have not been run on those systems by the template's authors. Test an installer on each before you announce a release.

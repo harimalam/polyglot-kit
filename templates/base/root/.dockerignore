@@ -46,6 +46,7 @@ services/ai-grpc/src/ai_grpc/generated
 # ── Secrets / env (inject at runtime, never bake into layers) ─
 **/.env
 **/.env.*
+infra/.deploy
 !.env.example
 !apps/*/.env.example
 !services/*/.env.example

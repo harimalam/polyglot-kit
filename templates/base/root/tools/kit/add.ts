@@ -7,6 +7,7 @@ import {
 	readFileSync,
 	renameSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -238,7 +239,8 @@ export function merge(
 			} else {
 				if (!dry) {
 					mkdirSync(dirname(dest), { recursive: true });
-					writeFileSync(dest, t);
+					// Keep scripts executable: the mode applies only to a file that is new here.
+					writeFileSync(dest, t, { mode: statSync(join(target, name)).mode });
 				}
 				result.written.push(name);
 			}

@@ -1,10 +1,16 @@
 # Keycloak (OIDC / SSO) with its own Postgres.
+# On the first start it creates the realm in realm.json (the clients the apps use, no users); later
+# starts leave an existing realm alone. Add users in the admin console.
 # Required environment (from infra/.env): BASE_DOMAIN, KEYCLOAK_DB_PASSWORD, KEYCLOAK_ADMIN_PASSWORD
 services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
-    command: ["start"]
+    command: ["start", "--import-realm"]
+    configs:
+      - source: realm
+        target: /opt/keycloak/data/import/kit-realm.json
     environment:
+      BASE_DOMAIN: ${BASE_DOMAIN} # fills in the addresses in realm.json
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/keycloak
       KC_DB_USERNAME: keycloak
@@ -69,3 +75,7 @@ networks:
 
 volumes:
   pg-data:
+
+configs:
+  realm:
+    file: ./realm.json

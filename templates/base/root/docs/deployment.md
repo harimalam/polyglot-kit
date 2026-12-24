@@ -1,6 +1,6 @@
 # Deployment
 
-Production images are provided for `apps/api`, `apps/web` and, if you kept it, `services/ai-grpc`. Mobile and desktop apps are not containerised (build them with EAS or the desktop release workflows).
+Production images are provided for `apps/api`, `apps/web` and, if you kept it, `services/ai-grpc`. Mobile and desktop apps are not containerised (build them with EAS, electron-builder or Tauri).
 
 ## Build
 

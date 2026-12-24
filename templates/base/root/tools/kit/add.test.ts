@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import {
+	chmodSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -77,6 +79,7 @@ test("merge: untouched files are replaced, your edits are merged, clashes get ma
 		"c.txt": "keep\n",
 		"new.txt": "n\n",
 	});
+	chmodSync(join(target, "new.txt"), 0o755);
 	const project = tree({
 		"a.txt": "mine\ntwo\nthree\n",
 		"b.txt": "x\n",
@@ -90,6 +93,10 @@ test("merge: untouched files are replaced, your edits are merged, clashes get ma
 		);
 		assert.equal(readFileSync(join(project, "b.txt"), "utf8"), "y\n");
 		assert.equal(readFileSync(join(project, "new.txt"), "utf8"), "n\n");
+		assert.ok(
+			statSync(join(project, "new.txt")).mode & 0o100,
+			"stays executable",
+		);
 		assert.deepEqual(r.merged, ["a.txt"]);
 		assert.deepEqual(r.conflicts, []);
 

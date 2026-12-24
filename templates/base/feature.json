@@ -83,6 +83,54 @@
 		]
 	},
 	{
+		"id": "github",
+		"order": 175,
+		"title": "GitHub Actions",
+		"description": "CI, deploy and release workflows (.github) and their self-hosted runners. Off unless you ask for it: `pnpm ship` deploys without GitHub",
+		"optIn": true,
+		"implies": [
+			"scan"
+		],
+		"paths": [
+			".github/workflows",
+			".github/actionlint.yaml",
+			".github/pull_request_template.md",
+			"scripts/check-workflows.mjs",
+			"infra/runners",
+			"infra/scripts/release-info.sh"
+		],
+		"json": [
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"workflows:check"
+				]
+			},
+			{
+				"file": "package.json",
+				"replace": [
+					"scripts",
+					"check"
+				],
+				"from": "pnpm workflows:check && ",
+				"to": ""
+			}
+		],
+		"edits": [
+			{
+				"file": "infra/scripts/up.sh",
+				"from": "|runners",
+				"to": ""
+			},
+			{
+				"file": "docs/infrastructure.md",
+				"from": ", `rollback.sh`, `release-info.sh`",
+				"to": ", `rollback.sh`"
+			}
+		]
+	},
+	{
 		"id": "scan",
 		"order": 180,
 		"title": "Image scanning",
@@ -97,11 +145,6 @@
 				"file": "docs/infrastructure.md",
 				"from": "push `:<sha>`, scan, sign",
 				"to": "push `:<sha>`, sign"
-			},
-			{
-				"file": "docs/hackathon.md",
-				"from": "Images in GHCR, scanned by Trivy ",
-				"to": "Images in GHCR "
 			}
 		]
 	},

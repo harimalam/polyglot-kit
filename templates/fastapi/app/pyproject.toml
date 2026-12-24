@@ -17,6 +17,7 @@ dependencies = [
     "pyjwt[crypto]>=2.10", # kit:auth
     "httpx>=0.28", # kit:ai
     "qdrant-client>=1.21.0", # kit:qdrant
+    "pgvector>=0.4", # kit:pgvector
 ]
 
 [project.scripts]

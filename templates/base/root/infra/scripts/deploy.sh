@@ -12,7 +12,13 @@ cd "$(dirname "$0")/../.."
 
 usage="usage: deploy.sh <api|web|ai> <image@sha256:...> <dev|staging|prod>"
 app="${1:?$usage}"; image="${2:?$usage}"; env="${3:?$usage}"
-case "$image" in *@sha256:*) ;; *) echo "refusing to deploy a mutable tag; pass image@sha256:..." >&2; exit 1 ;; esac
+registry=(--with-registry-auth)
+case "$image" in
+  *@sha256:*) ;;
+  # Built on this one-node Swarm by scripts/ship.sh: the tag is a timestamp, never reused, and in no registry.
+  kit-*:[0-9]*) registry=(--resolve-image never) ;;
+  *) echo "refusing to deploy a mutable tag; pass image@sha256:..." >&2; exit 1 ;;
+esac
 
 case "$env" in
   prod)         export ENV_SUFFIX="" ;;
@@ -25,13 +31,24 @@ if [ "$env" = dev ]; then
 fi
 
 case "$app" in
-  api) file=apps/api/stack.yaml;          export API_IMAGE="$image" ;; # kit:api
-  web) file=apps/web/stack.yaml;          export WEB_IMAGE="$image" ;; # kit:web
-  ai)  file=services/ai-grpc/stack.yaml;  export AI_IMAGE="$image" ;; # kit:ai-service
+  api) svc=api; file=apps/api/stack.yaml;             export API_IMAGE="$image" ;; # kit:api
+  web) svc=web; file=apps/web/stack.yaml;             export WEB_IMAGE="$image" ;; # kit:web
+  ai)  svc=ai-grpc; file=services/ai-grpc/stack.yaml; export AI_IMAGE="$image" ;; # kit:ai-service
   *) echo "unknown app: $app" >&2; exit 1 ;;
 esac
+
+# The bundled Keycloak, unless you named another provider. (Stack files cannot nest one variable in another.)
+export KEYCLOAK_ISSUER="${KEYCLOAK_ISSUER:-https://auth.${BASE_DOMAIN:?BASE_DOMAIN is required}/realms/kit}" # kit:auth-host
 
 docker network inspect kit-platform >/dev/null 2>&1 \
   || { echo "kit-platform network missing: deploy the traefik stack first (infra/scripts/up.sh traefik)" >&2; exit 1; }
 
-docker stack deploy --detach=false --with-registry-auth --prune -c "$file" "kit-${app}-${env}"
+docker stack deploy --detach=false "${registry[@]}" --prune -c "$file" "kit-${app}-${env}"
+
+# Swarm goes back to the previous version when the new one does not start, and still reports success.
+running="$(docker service inspect --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}' "kit-${app}-${env}_${svc}")"
+if [ "$running" != "$image" ]; then
+  echo "error: the new version did not start, so Swarm kept the previous one ($running). Its log:" >&2
+  docker service logs --raw --tail 40 "kit-${app}-${env}_${svc}" >&2 || true
+  exit 1
+fi
