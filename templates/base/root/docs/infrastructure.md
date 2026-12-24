@@ -15,7 +15,7 @@ Everything needed to run the kit on your own servers: local dependencies for dev
 | `infra/keycloak`                                                   | SSO (with its own Postgres)                                                           | Swarm, central   | <!-- kit:auth-host -->  |
 | `infra/observability`                                              | OpenTelemetry Collector, Tempo, Loki, Prometheus, Grafana                             | Swarm, central   | <!-- kit:monitoring --> |
 | `infra/harbor`                                                     | Registry (official installer, see below)                                              | one node         |
-| `infra/runners`                                                    | Ephemeral self-hosted GitHub runners                                                  | Swarm, central   | <!-- kit:github --> |
+| `infra/runners`                                                    | Ephemeral self-hosted GitHub runners                                                  | Swarm, central   | <!-- kit:github -->     |
 | `infra/scripts`                                                    | `up.sh`, `deploy.sh`, `sync-secrets.sh`, `smoke.sh`, `rollback.sh`, `release-info.sh` |                  |
 
 Rule of thumb: a data store belongs to the **app** that owns it and ships in that app's stack (one Valkey and one Postgres per app, never shared, so apps scale, fail and migrate separately). Anything several apps use is **central**.

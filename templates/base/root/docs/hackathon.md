@@ -58,13 +58,13 @@ If a GHCR pull fails, the repository's package settings must allow this reposito
 
 ## What you give up versus the full platform
 
-| Lite                                | Full                                          |
-| ----------------------------------- | --------------------------------------------- |
-| One environment, `pnpm ship`        | dev, staging and production, promoted by tag  |
-| Images built on the VM              | Harbor, a gating scan and cosign signatures   |
-| Secrets in a file on your computer  | Infisical, short-lived per-job credentials    |
-| Builds on the VM                    | Self-hosted runners that can live on any node |
-| One node                            | Multi-node Swarm                              |
+| Lite                               | Full                                          |
+| ---------------------------------- | --------------------------------------------- |
+| One environment, `pnpm ship`       | dev, staging and production, promoted by tag  |
+| Images built on the VM             | Harbor, a gating scan and cosign signatures   |
+| Secrets in a file on your computer | Infisical, short-lived per-job credentials    |
+| Builds on the VM                   | Self-hosted runners that can live on any node |
+| One node                           | Multi-node Swarm                              |
 
 <!-- kit:begin scan -->
 The Trivy scan only warns by default, so a new CVE never stops a hackathon. Set the repository variable `SCAN_ENFORCE` to `true` (`gh variable set SCAN_ENFORCE --body true`) to fail the build on fixable HIGH and CRITICAL findings.

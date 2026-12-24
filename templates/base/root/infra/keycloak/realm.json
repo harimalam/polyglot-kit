@@ -47,9 +47,7 @@
 			"publicClient": true,
 			"standardFlowEnabled": true,
 			"directAccessGrantsEnabled": false,
-			"redirectUris": [
-				"http://127.0.0.1/*"
-			],
+			"redirectUris": ["http://127.0.0.1/*"],
 			"webOrigins": [],
 			"attributes": {
 				"pkce.code.challenge.method": "S256",

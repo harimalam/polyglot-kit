@@ -73,15 +73,15 @@ Every setting is described in [docs/development.md](docs/development.md).
 
 ## Everyday commands
 
-| Command            | What it does                                                                     |
-| ------------------ | -------------------------------------------------------------------------------- |
-| `pnpm check`       | Lint, typecheck and tests. Run it before every push                              |
-| `pnpm build`       | Build everything                                                                 |
-| `pnpm versions`    | Framework versions in use                                                        |
+| Command            | What it does                                                                      |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `pnpm check`       | Lint, typecheck and tests. Run it before every push                               |
+| `pnpm build`       | Build everything                                                                  |
+| `pnpm versions`    | Framework versions in use                                                         |
 | `pnpm bootstrap`   | Prepare a server once: Docker, HTTPS and sign-in ([hackathon](docs/hackathon.md)) |
-| `pnpm ship`        | Deploy to that server                                                            |
-| `pnpm infra:check` | Validate the deployment files                                                    |
-| `pnpm kit list`    | Optional features; `pnpm kit add <name> --yes` or `pnpm kit remove <name> --yes` |
+| `pnpm ship`        | Deploy to that server                                                             |
+| `pnpm infra:check` | Validate the deployment files                                                     |
+| `pnpm kit list`    | Optional features; `pnpm kit add <name> --yes` or `pnpm kit remove <name> --yes`  |
 
 ## Documentation
 
