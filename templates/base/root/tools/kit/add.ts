@@ -10,7 +10,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { apply, type Feature, plan } from "./engine.ts";
 
 export interface TemplateSource {
@@ -25,7 +25,20 @@ function onlyRebuildable(dir: string): boolean {
 			entry.isDirectory() &&
 			(IGNORE_DIRS.has(entry.name) ||
 				entry.name.endsWith("_cache") ||
+				onlyStubs(join(dir, entry.name)) ||
 				onlyRebuildable(join(dir, entry.name))),
+	);
+}
+
+/** The gRPC stubs `pnpm proto:gen` writes (gitignored): nothing of yours. */
+function onlyStubs(dir: string): boolean {
+	return (
+		basename(dir) === "generated" &&
+		readdirSync(dir, { withFileTypes: true }).every((entry) =>
+			entry.isDirectory()
+				? entry.name === "__pycache__"
+				: /^__init__\.py$|_pb2(_grpc)?\.pyi?$/.test(entry.name),
+		)
 	);
 }
 
