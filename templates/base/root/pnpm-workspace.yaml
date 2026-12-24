@@ -9,8 +9,9 @@ allowBuilds:
   protobufjs: false
 
 catalog:
-  # Pinned to 6.x: Expo SDK 58, Nest CLI and Next rely on the TS JS API, which the 7.x native port lacks.
-  typescript: ~6.0.3
+  # `import "typescript"` stays on 6.x: Nest CLI, Next and Expo need its JS API. The `tsc` command is
+  # TypeScript 7 (much faster), from @typescript/native in the root package.json.
+  typescript: npm:@typescript/typescript6@^6.0.2
 
 overrides:
   # plist < 5.0.1 has a recursion DoS (GHSA-rwwr-mcmf-whxp); it is only reached through Expo config plugins at prebuild.

@@ -73,7 +73,7 @@ Notes per component:
 
 - **Traefik** reads Swarm services through a read-only Docker API proxy (`socket-proxy`), not the raw socket, and routes by labels in each app's stack. It health-checks each backend (`/readyz` for the API, `/healthz` for web) and stops sending traffic to a replica that is not ready.
 - **Infisical** needs its Postgres and Valkey; both are in its stack. The first visit to `https://secrets.<BASE_DOMAIN>` creates the admin account.
-- **Keycloak** runs behind Traefik with TLS terminated at the proxy. Nothing in the apps uses it yet; wire it in when you add authentication.
+- **Keycloak** runs behind Traefik with TLS terminated at the proxy. The apps expect a realm `kit` with the public clients `kit-web` and `kit-desktop` and `kit-api` as token audience; create it once in the admin console (`apps/api/keycloak-dev-realm.json` shows the settings, for local use only).
 - **Harbor** publishes no compose file, only an installer that generates one. `infra/harbor/install.sh` runs that installer on one node, configures it to listen on plain HTTP behind Traefik, and attaches its proxy container to `kit-platform`. Create a project named `kit` and a robot account whose credentials go into Infisical (`HARBOR_USERNAME`, `HARBOR_PASSWORD` under `/ci`).
 - **Observability**: apps send OTLP to `otel-collector:4317` (gRPC) or `:4318` (HTTP) on `kit-platform`; the collector fans out to Tempo (traces), Loki (logs) and Prometheus (metrics), all queryable in Grafana at `https://grafana.<BASE_DOMAIN>`. Local development uses the single-container `grafana/otel-lgtm` instead. The apps are not instrumented yet. <!-- kit:monitoring -->
 

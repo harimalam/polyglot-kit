@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
+import { AuthStatus } from "@/components/auth-status"; // kit:auth-ui
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 		>
 			<body className="min-h-full flex flex-col">
 				<Script src="/runtime-config.js" strategy="beforeInteractive" />
+				<AuthStatus /> {/* kit:auth-ui */}
 				{children}
 			</body>
 		</html>

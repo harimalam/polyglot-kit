@@ -16,6 +16,10 @@ description = "Generate gRPC stubs from packages/proto"
 run = "pnpm proto:gen"
 # kit:end ai-service
 
+[tasks.dev]
+description = "Run the apps with the settings from .env"
+run = "pnpm dev"
+
 [tasks.setup]
 description = "One-time setup: install dependencies (and Python + gRPC stubs when the AI service is kept)"
 run = [

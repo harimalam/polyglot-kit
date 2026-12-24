@@ -1,5 +1,12 @@
 # Dev-only storage for the api (included by the root compose.dev.yaml).
 services:
+  # Creates the dev bucket (a folder in the data volume) before the server starts.
+  api-storage-bucket:
+    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    entrypoint: ["mkdir", "-p", "/data/kit-dev"]
+    volumes:
+      - api-storage-data:/data
+
   # S3-compatible object storage for local development (RustFS, Apache-2.0). Any S3 service works
   # in production; point STORAGE_ENDPOINT at it. Credentials here are for localhost only.
   api-storage:
@@ -11,6 +18,9 @@ services:
       - "127.0.0.1:${API_STORAGE_PORT:-9000}:9000"
     volumes:
       - api-storage-data:/data
+    depends_on:
+      api-storage-bucket:
+        condition: service_completed_successfully
 
 volumes:
   api-storage-data:

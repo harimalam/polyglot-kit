@@ -55,6 +55,7 @@ Maintainers publish it from `cli/` in the template repository: bump `version` th
 | `storage`                                                           | S3-compatible module and RustFS                                                                   |
 | `auth`                                                              | Keycloak token verification                                                                       |
 | `users`                                                             | A users table filled from the Keycloak token; removed with `auth` or `database`                   |
+| `auth-ui`                                                           | Sign-in in the web app and the Electron app; removed with `auth`                                  |
 | `pgvector`                                                          | The vector extension in the API's Postgres; removed with `database`                               |
 | `qdrant`, `qdrant-host`                                             | Qdrant client and its container; `-host` keeps the client for your own Qdrant                     |
 | `monitoring`                                                        | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)                                                  |

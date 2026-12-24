@@ -13,6 +13,8 @@ services:
         target: /tmp
     environment:
       PORT: "3001"
+      KEYCLOAK_ISSUER: https://auth.${BASE_DOMAIN}/realms/kit # kit:auth
+      KEYCLOAK_AUDIENCE: kit-api # kit:auth
       CORS_ORIGINS: https://app${ENV_SUFFIX:-}.${BASE_DOMAIN:?BASE_DOMAIN is required}
       CORS_EXTRA_ORIGINS: tauri://localhost,http://tauri.localhost,app://bundle # kit:desktop
       # dns:/// resolves every ai-grpc task (dnsrr) and round-robins per request. # kit:ai-service

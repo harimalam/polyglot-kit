@@ -47,7 +47,7 @@
 		"edits": [
 			{
 				"file": ".env.example",
-				"from": "# Object storage (RustFS from compose.dev.yaml, S3-compatible). Create the bucket once, e.g. with any S3 client.\nSTORAGE_BUCKET=kit-dev\nSTORAGE_ENDPOINT=http://127.0.0.1:9000\nSTORAGE_ACCESS_KEY_ID=kit-dev\nSTORAGE_SECRET_ACCESS_KEY=kit-dev-secret\n",
+				"from": "# Object storage (RustFS from compose.dev.yaml, S3-compatible). `pnpm infra:dev` creates the kit-dev bucket.\nSTORAGE_BUCKET=kit-dev\nSTORAGE_ENDPOINT=http://127.0.0.1:9000\nSTORAGE_ACCESS_KEY_ID=kit-dev\nSTORAGE_SECRET_ACCESS_KEY=kit-dev-secret\n",
 				"to": "# Object storage: your own S3-compatible service. Unset STORAGE_BUCKET disables it.\n# STORAGE_BUCKET=my-bucket\n# STORAGE_ENDPOINT=https://s3.example.com\n# STORAGE_ACCESS_KEY_ID=\n# STORAGE_SECRET_ACCESS_KEY=\n"
 			},
 			{

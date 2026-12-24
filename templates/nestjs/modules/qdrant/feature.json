@@ -7,8 +7,9 @@
 		"json": [
 			{
 				"file": "apps/api/package.json",
-				"drop": [
-					"dependencies.@qdrant/js-client-rest"
+				"delete": [
+					"dependencies",
+					"@qdrant/js-client-rest"
 				]
 			}
 		]

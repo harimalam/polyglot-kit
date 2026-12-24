@@ -64,6 +64,7 @@ jobs:
         shell: bash
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_OIDC_ISSUER: ${{ vars.VITE_OIDC_ISSUER }} # kit:auth-ui
         run: |
           pnpm turbo run build --filter=desktop
           pnpm --filter desktop build:electron

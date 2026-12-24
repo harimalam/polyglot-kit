@@ -74,6 +74,13 @@
 					"devDependencies",
 					"@types/node"
 				]
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"devDependencies",
+					"openid-client"
+				]
 			}
 		],
 		"edits": [

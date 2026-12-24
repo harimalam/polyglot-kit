@@ -26,6 +26,13 @@ jobs:
           install: true
           cache: true
           working_directory: out
+      - name: Cache task results (turbo re-runs only what changed)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            out/.turbo/cache
+          key: turbo-${{ runner.os }}-${{ hashFiles('out/pnpm-lock.yaml', 'out/**/uv.lock') }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-${{ hashFiles('out/pnpm-lock.yaml', 'out/**/uv.lock') }}-
       - run: mise run setup
         working-directory: out
       - run: pnpm check
@@ -61,6 +68,8 @@ jobs:
           - { name: no pgvector, remove: "pgvector ai-pgvector" }
           - { name: no qdrant, remove: "qdrant ai-qdrant" }
           - { name: own qdrant, remove: "qdrant-host" }
+          - { name: no sign-in screens, remove: "auth-ui" }
+          - { name: own sign-in provider, remove: "auth-host" }
           - {
               name: bare AI service,
               remove: "ai-database ai-cache ai-storage ai-pgvector ai-qdrant",

@@ -5,6 +5,7 @@
 name: kit-dev
 
 include:
+  - apps/api/compose.dev.auth.yaml # kit:auth-host
   - apps/api/compose.dev.cache.yaml # kit:cache-host
   - apps/api/compose.dev.database.yaml # kit:database-host
   - apps/api/compose.dev.storage.yaml # kit:storage-host

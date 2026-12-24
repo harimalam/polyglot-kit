@@ -1,0 +1,25 @@
+# Dev-only Keycloak (included by the root compose.dev.yaml). It imports keycloak-dev-realm.json on the
+# first start: user developer / developer, admin console http://localhost:8080 (admin / admin).
+# Never use this realm or these passwords anywhere else.
+services:
+  api-keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${API_KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - ./keycloak-dev-realm.json:/opt/keycloak/data/import/kit-realm.json:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"status\": \"UP\"' <&3",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s

@@ -13,7 +13,7 @@ export function GenerateDemo() {
 			<h1 className="text-2xl font-semibold">AI demo (web)</h1>
 			<p className="text-sm text-zinc-500">
 				Uses the same hooks as the mobile app: <code>@kit/features</code> →{" "}
-				<code>@kit/api-client</code> → NestJS BFF → gRPC AI service.
+				<code>@kit/api-client</code> → API → AI.
 			</p>
 			<textarea
 				aria-label="Prompt"
