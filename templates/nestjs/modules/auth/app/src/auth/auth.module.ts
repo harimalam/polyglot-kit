@@ -9,6 +9,7 @@ import {
 	Inject,
 	Injectable,
 	Module,
+	Optional, // kit:users
 	ServiceUnavailableException,
 	SetMetadata,
 	UnauthorizedException,
@@ -23,6 +24,7 @@ import {
 	jwtVerify,
 } from "jose";
 import type { Env } from "../config/env.js";
+import { UsersModule, UsersService } from "../users/users.module.js"; // kit:users
 
 export interface AuthUser {
 	id: string;
@@ -48,6 +50,7 @@ export class AuthService {
 	constructor(
 		@Inject(AUTH_OPTIONS) private readonly options: AuthOptions,
 		@Inject(JWKS) private readonly keys: JWTVerifyGetKey | null,
+		@Optional() private readonly users?: UsersService, // kit:users
 	) {}
 
 	get enabled() {
@@ -70,7 +73,9 @@ export class AuthService {
 		} catch {
 			throw new UnauthorizedException("Invalid or expired token");
 		}
-		return toUser(payload, this.options.audience);
+		const user = toUser(payload, this.options.audience);
+		await this.users?.sync(user); // kit:users
+		return user;
 	}
 }
 
@@ -148,6 +153,7 @@ export class AuthController {
 }
 
 @Module({
+	imports: [UsersModule], // kit:users
 	controllers: [AuthController],
 	providers: [
 		{

@@ -14,12 +14,20 @@ services:
     environment:
       PORT: "8000"
       GRPC_ADDRESS: "[::]:50051"
+      # kit:begin ai-database
+      AI_DB_HOST: ai-postgres
+      AI_DB_USER: kit
+      AI_DB_NAME: ai
+      AI_DB_PASSWORD_FILE: /run/secrets/ai_postgres_password
+      # kit:end ai-database
+      AI_VALKEY_HOST: ai-valkey # kit:ai-cache
       # Secrets are mounted as files (never env). Apps read them through the *_FILE convention
       # when you add a real model, e.g. ANTHROPIC_API_KEY_FILE=/run/secrets/anthropic_api_key
     networks:
       default:
       platform:
         aliases: ["ai-grpc${ENV_SUFFIX:-}"]
+    secrets: [ai_postgres_password] # kit:ai-database
     stop_grace_period: 30s
     deploy:
       placement:
@@ -43,6 +51,7 @@ services:
         limits: { cpus: "1", memory: 1G }
         reservations: { cpus: "0.25", memory: 256M }
 
+  # kit:begin ai-cache
   ai-valkey:
     image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     command:
@@ -70,7 +79,9 @@ services:
       resources:
         limits: { cpus: "0.5", memory: 256M }
       restart_policy: { condition: any }
+  # kit:end ai-cache
 
+  # kit:begin ai-database
   ai-postgres:
     image: pgvector/pgvector:1.0.0-pg19@sha256:982950097fbc56a7e66f3e2a064d767c7421bd58cf879d9ea1e4be403e2bb837
     environment:
@@ -98,6 +109,7 @@ services:
       resources:
         limits: { cpus: "1", memory: 1G }
       restart_policy: { condition: any }
+  # kit:end ai-database
 
 networks:
   platform:
@@ -105,9 +117,10 @@ networks:
     external: true
 
 volumes:
-  valkey-data:
-  postgres-data:
+  valkey-data: # kit:ai-cache
+  postgres-data: # kit:ai-database
 
+# kit:begin ai-database
 secrets:
   ai_postgres_password:
     external: true
@@ -116,3 +129,4 @@ secrets:
 configs:
   pgvector_init:
     file: ../../infra/postgres/init-pgvector.sql
+# kit:end ai-database

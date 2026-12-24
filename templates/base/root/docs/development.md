@@ -35,7 +35,7 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `AI_GRPC_TIMEOUT_MS`             | api          | `30000`                   | Deadline for unary gRPC calls <!-- kit:ai-service -->                                                                        |
 | `AI_GRPC_STREAM_TIMEOUT_MS`      | api          | `120000`                  | Deadline for streaming calls <!-- kit:ai-service -->                                                                         |
 | `LOG_LEVEL`                      | api          | `log`                     | `debug`, `log`, `warn` or `error`                                                                                            | <!-- kit:api -->           |
-| `DOCS_ENABLED`                   | api          | _(on, off in production)_ | Serves `/docs` (Swagger UI) and `/openapi.json`; set `true` or `false` to override                                           | <!-- kit:api-nest -->      |
+| `DOCS_ENABLED`                   | api          | _(on, off in production)_ | Serves `/docs` (Swagger UI) and `/openapi.json`; set `true` or `false` to override                                           |                            |
 | `THROTTLE_LIMIT`                 | api          | `100`                     | Requests allowed per client per window                                                                                       | <!-- kit:api -->           |
 | `THROTTLE_TTL_MS`                | api          | `60000`                   | Rate-limit window, in milliseconds                                                                                           | <!-- kit:api -->           |
 | `DB_HOST`                        | api          | none                      | PostgreSQL host. Unset means no database (readiness skips it) <!-- kit:database -->                                          |
@@ -66,6 +66,11 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `STORAGE_SECRET_ACCESS_KEY`      | api          | none                      | **Secret.** Use `STORAGE_SECRET_ACCESS_KEY_FILE` in deployments <!-- kit:storage -->                                         |
 | `STORAGE_SECRET_ACCESS_KEY_FILE` | api          | none                      | **Secret.** File holding the S3 secret key <!-- kit:storage -->                                                              |
 | `STORAGE_FORCE_PATH_STYLE`       | api          | `true`                    | Path-style S3 URLs (needed by most self-hosted S3 servers) <!-- kit:storage -->                                              |
+| `EMBEDDINGS_URL`                 | api          | none                      | OpenAI-compatible base URL for embeddings; unset leaves vector search off <!-- kit:vector -->                                |
+| `EMBEDDINGS_API_KEY`             | api          | none                      | **Secret.** Sent as a bearer token <!-- kit:vector -->                                                                       |
+| `EMBEDDINGS_API_KEY_FILE`        | api          | none                      | The same, read from a file <!-- kit:vector -->                                                                               |
+| `EMBEDDINGS_MODEL`               | api          | `text-embedding-3-small`  | The embeddings model <!-- kit:vector -->                                                                                     |
+| `EMBEDDINGS_DIMENSIONS`          | api          | `1536`                    | Vector size of that model, at most 2000 <!-- kit:vector -->                                                                  |
 | `KEYCLOAK_ISSUER`                | api          | none                      | Realm URL, e.g. `https://auth.example.com/realms/kit`. Unset: protected routes answer 503 <!-- kit:auth -->                  |
 | `KEYCLOAK_AUDIENCE`              | api          | none                      | Expected `aud` of access tokens (the API's client id); also selects client roles <!-- kit:auth -->                           |
 | `API_STORAGE_PORT`               | compose      | `9000`                    | Host port of the dev S3 storage in `compose.dev.yaml` <!-- kit:storage-host -->                                              |
@@ -75,11 +80,20 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `API_URL`                        | web          | `http://localhost:3001`   | **Runtime.** Public API base URL; served to the browser by `/runtime-config.js`. Never a secret                              | <!-- kit:web -->           |
 | `EXPO_PUBLIC_API_URL`            | mobile       | `http://localhost:3001`   | **Build time.** Android emulator: `http://10.0.2.2:3001`. Physical device: your machine's LAN IP <!-- kit:mobile -->         |
 | `VITE_API_URL`                   | desktop      | `http://localhost:3001`   | **Build time**, public. The API the packaged desktop app talks to <!-- kit:desktop -->                                       |
+| `AI_DB_HOST`                     | ai-grpc      | none                      | The AI service's own PostgreSQL; same meaning as the API's `DB_HOST` <!-- kit:ai-database -->                                |
+| `AI_DB_PORT`                     | ai-grpc      | `5432`                    | The AI service's own PostgreSQL; same meaning as the API's `DB_PORT` <!-- kit:ai-database -->                                |
+| `AI_DB_USER`                     | ai-grpc      | `kit`                     | The AI service's own PostgreSQL; same meaning as the API's `DB_USER` <!-- kit:ai-database -->                                |
+| `AI_DB_NAME`                     | ai-grpc      | `api`                     | The AI service's own PostgreSQL; same meaning as the API's `DB_NAME` <!-- kit:ai-database -->                                |
+| `AI_DB_PASSWORD`                 | ai-grpc      | none                      | The AI service's own PostgreSQL; same meaning as the API's `DB_PASSWORD` <!-- kit:ai-database -->                            |
+| `AI_DB_PASSWORD_FILE`            | ai-grpc      | none                      | The AI service's own PostgreSQL; same meaning as the API's `DB_PASSWORD_FILE` <!-- kit:ai-database -->                       |
+| `AI_VALKEY_HOST`                 | ai-grpc      | none                      | The AI service's own Valkey; same meaning as the API's `VALKEY_HOST` <!-- kit:ai-cache -->                                   |
+| `AI_VALKEY_PORT`                 | ai-grpc      | `6379`                    | The AI service's own Valkey; also the host port of its dev container <!-- kit:ai-cache -->                                   |
+| `AI_VALKEY_PASSWORD`             | ai-grpc      | none                      | The AI service's own Valkey; same meaning as the API's `VALKEY_PASSWORD` <!-- kit:ai-cache -->                               |
+| `AI_VALKEY_PASSWORD_FILE`        | ai-grpc      | none                      | The AI service's own Valkey; same meaning as the API's `VALKEY_PASSWORD_FILE` <!-- kit:ai-cache -->                          |
 | `ANTHROPIC_API_KEY`              | api, ai-grpc | none                      | **Secret.** AI calls Anthropic with it; without it an echo placeholder answers. Server-side only <!-- kit:ai -->             |
 | `AI_MODEL`                       | api          | `claude-sonnet-5-5`       | The default model for `/ai/generate` <!-- kit:ai -->                                                                         |
 | `API_VALKEY_PORT`                | compose      | `6381`                    | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps                                    | <!-- kit:cache-host -->    |
 | `API_POSTGRES_PORT`              | compose      | `5441`                    | Host port of the API's Postgres. Read by Docker Compose, not by the apps                                                     | <!-- kit:database-host --> |
-| `AI_VALKEY_PORT`                 | compose      | `6382`                    | Host port of the AI service's Valkey. Read by Docker Compose, not by the apps                                                | <!-- kit:ai-service -->    |
 | `AI_POSTGRES_PORT`               | compose      | `5442`                    | Host port of the AI service's Postgres. Read by Docker Compose, not by the apps                                              | <!-- kit:ai-service -->    |
 | `MAILPIT_SMTP_PORT`              | compose      | `1025`                    | Mailpit SMTP. Read by Docker Compose, not by the apps                                                                        | <!-- kit:mail-host -->     |
 | `MAILPIT_UI_PORT`                | compose      | `8025`                    | Mailpit web UI. Read by Docker Compose, not by the apps                                                                      | <!-- kit:mail-host -->     |
@@ -154,7 +168,8 @@ Use the **generate** feature as the worked example. To add a new capability (say
 
 ## API docs and logs <!-- kit:api-nest -->
 
-- `http://localhost:3001/docs` is Swagger UI and `/openapi.json` is the spec. The schemas come from `packages/contracts`; the route list is in `apps/api/src/docs/openapi.ts`, and a unit test fails when a controller route is missing from it. Both are off in production unless `DOCS_ENABLED=true`.
+- `http://localhost:3001/docs` is Swagger UI and `/openapi.json` is the spec. The schemas come from `packages/contracts`; the route list is in `apps/api/src/docs/openapi.ts`, and a unit test fails when a controller route is missing from it. Both are off in production unless `DOCS_ENABLED=true`. <!-- kit:api-nest -->
+- `http://localhost:3001/docs` is Swagger UI and `/openapi.json` is the spec, both built by FastAPI from the routes. Both are off in production unless `DOCS_ENABLED=true`. <!-- kit:api-fastapi -->
 - Every request is logged as one line (`GET /items 200 12ms id=<request id>`; health probes are skipped). Production logs are JSON.
 - An unexpected error answers `500` with the shared error body and nothing from the error itself; the details are in the log.
 

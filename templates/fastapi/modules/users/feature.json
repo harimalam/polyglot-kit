@@ -1,0 +1,10 @@
+[
+	{
+		"id": "users",
+		"optionalPaths": [
+			"apps/api/src/api_app/users",
+			"apps/api/src/api_app/database/migrations/versions/0002_users.py",
+			"apps/api/tests/test_users.py"
+		]
+	}
+]

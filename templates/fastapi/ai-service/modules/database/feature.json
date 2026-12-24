@@ -1,0 +1,32 @@
+[
+	{
+		"id": "ai-database",
+		"order": 31,
+		"title": "AI service: PostgreSQL",
+		"description": "The AI service's own Postgres with pgvector",
+		"requires": [
+			"ai-service"
+		],
+		"paths": [
+			"services/ai-grpc/src/ai_grpc/database",
+			"services/ai-grpc/compose.dev.database.yaml"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"AI_DB_HOST",
+					"AI_DB_PORT",
+					"AI_DB_USER",
+					"AI_DB_NAME",
+					"AI_DB_PASSWORD",
+					"AI_DB_PASSWORD_FILE",
+					"AI_POSTGRES_PORT"
+				]
+			}
+		]
+	}
+]

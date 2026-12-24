@@ -178,3 +178,17 @@ test("generated gRPC stubs do not keep a removed service's folder, other files d
 			rmSync(d, { recursive: true, force: true });
 	}
 });
+
+test("a feature goes with what it requires, and adding it brings that back", () => {
+	const gone = removedFor(
+		features,
+		featuresAfterAdd(features, ["auth", "auth-host", "users", ...unused], []),
+	);
+	assert.ok(gone.includes("users"));
+	const back = featuresAfterAdd(
+		features,
+		["auth", "auth-host", "users", ...unused],
+		["users"],
+	);
+	assert.ok(back.includes("users") && back.includes("auth"));
+});

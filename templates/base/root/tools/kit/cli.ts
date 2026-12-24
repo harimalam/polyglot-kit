@@ -98,12 +98,19 @@ function run(root: string, cmd: string, args: string[]) {
 
 /** The FastAPI stack's dependencies follow its modules: refresh uv.lock when they changed. */
 function relockPython(root: string) {
-	const dir = join(root, "apps", "api");
+	for (const dir of [
+		join(root, "apps", "api"),
+		join(root, "services", "ai-grpc"),
+	])
+		relock(dir);
+}
+
+function relock(dir: string) {
 	if (!existsSync(join(dir, "pyproject.toml"))) return;
 	const result = spawnSync("uv", ["lock"], { cwd: dir, stdio: "inherit" });
 	if (result.status !== 0)
 		console.warn(
-			"Could not refresh apps/api/uv.lock (is uv installed?). Run `uv lock` there before building the image.",
+			`Could not refresh ${dir}/uv.lock (is uv installed?). Run \`uv lock\` there before building the image.`,
 		);
 	// Removing a module leaves blank lines that Ruff's formatter would rewrite: format with the locked version.
 	spawnSync("uv", ["run", "ruff", "format", "."], {

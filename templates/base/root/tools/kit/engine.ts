@@ -198,6 +198,8 @@ export interface Feature {
 	json?: JsonOp[];
 	/** Other features that cannot exist without this one: removed with it. */
 	implies?: string[];
+	/** Features this one cannot work without: removing any of them removes it. */
+	requires?: string[];
 	/** Removed automatically once every one of these features is removed (a shell with no shells left). */
 	removedWithAll?: string[];
 	/**
@@ -261,8 +263,8 @@ export function plan(root: string, features: Feature[], ids: string[]): Plan {
 			const needs = feature.removedWithAll;
 			if (
 				!removed.has(feature.id) &&
-				needs?.length &&
-				needs.every((id) => removed.has(id))
+				((needs?.length && needs.every((id) => removed.has(id))) ||
+					feature.requires?.some((id) => removed.has(id)))
 			) {
 				visit(feature.id);
 				grew = true;

@@ -31,12 +31,30 @@ export const presets: Record<
 	hackathon: {
 		description:
 			"Fastest path: web, api, database and the AI service; one environment (dev)",
-		remove: ["mobile", "desktop", "cache", "mail", "storage", "auth"],
+		remove: [
+			"ai-database",
+			"ai-cache",
+			"ai-storage",
+			"ai-vector",
+			"mobile",
+			"desktop",
+			"cache",
+			"mail",
+			"storage",
+			"auth",
+		],
 		environments: "dev",
 	},
 	solo: {
 		description: "Everything a product needs except desktop and Keycloak",
-		remove: ["desktop", "auth"],
+		remove: [
+			"ai-database",
+			"ai-cache",
+			"ai-storage",
+			"ai-vector",
+			"desktop",
+			"auth",
+		],
 		environments: "dev,prod",
 	},
 	enterprise: {

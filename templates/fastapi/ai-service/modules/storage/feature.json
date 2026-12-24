@@ -1,0 +1,14 @@
+[
+	{
+		"id": "ai-storage",
+		"order": 33,
+		"title": "AI service: object storage",
+		"description": "S3-compatible storage in the AI service",
+		"requires": [
+			"ai-service"
+		],
+		"paths": [
+			"services/ai-grpc/src/ai_grpc/storage"
+		]
+	}
+]

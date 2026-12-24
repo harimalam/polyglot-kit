@@ -8,7 +8,8 @@ include:
   - apps/api/compose.dev.cache.yaml # kit:cache-host
   - apps/api/compose.dev.database.yaml # kit:database-host
   - apps/api/compose.dev.storage.yaml # kit:storage-host
-  - services/ai-grpc/compose.dev.yaml # kit:ai-service
+  - services/ai-grpc/compose.dev.cache.yaml # kit:ai-cache
+  - services/ai-grpc/compose.dev.database.yaml # kit:ai-database
 
 services:
   # kit:begin mail-host

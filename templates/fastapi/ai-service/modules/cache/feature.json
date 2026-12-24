@@ -1,0 +1,29 @@
+[
+	{
+		"id": "ai-cache",
+		"order": 32,
+		"title": "AI service: cache",
+		"description": "The AI service's own Valkey",
+		"requires": [
+			"ai-service"
+		],
+		"paths": [
+			"services/ai-grpc/src/ai_grpc/cache",
+			"services/ai-grpc/compose.dev.cache.yaml"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"AI_VALKEY_HOST",
+					"AI_VALKEY_PORT",
+					"AI_VALKEY_PASSWORD",
+					"AI_VALKEY_PASSWORD_FILE"
+				]
+			}
+		]
+	}
+]

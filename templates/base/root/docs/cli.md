@@ -35,26 +35,29 @@ Maintainers publish it from `cli/` in the template repository: bump `version` th
 
 ## Features
 
-| Feature           | What goes                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------- |
-| `web`             | `apps/web` (Next.js), its image, stack and deploy workflow                                        |
-| `api`             | `apps/api` and everything in it: database, cache, mail, storage, auth, AI service                 |
-| `api-nest`        | The NestJS API. Remove it to use FastAPI instead (see below)                                      |
-| `api-fastapi`     | The FastAPI API (Python, uv). Kept in `stacks/api-fastapi` by the template; removed unless chosen |
-| `ai`              | The generate demo in the clients, its contracts and hooks, and on FastAPI the API's own AI module |
-| `ai-service`      | The separate Python gRPC service and `packages/proto` (NestJS stack only; part of `ai`)           |
-| `frontend-skills` | Rules and a skill for coding agents on the web and desktop apps; removed with both of those apps  |
-| `mobile`          | `apps/mobile` (Expo)                                                                              |
-| `desktop`         | `apps/desktop`: removing it removes both shells below                                             |
-| `tauri`           | Tauri shell (Rust), its CI job and release workflow                                               |
-| `electron`        | Electron shell, its CI job and release workflow                                                   |
-| `database`        | Postgres module (Drizzle on NestJS, SQLAlchemy on FastAPI), migrations, dev Postgres              |
-| `cache`           | Valkey module and dev Valkey                                                                      |
-| `mail`            | SMTP / Resend module and Mailpit                                                                  |
-| `storage`         | S3-compatible module and RustFS                                                                   |
-| `auth`            | Keycloak token verification                                                                       |
-| `monitoring`      | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)                                                  |
-| `scan`            | Trivy scan of every image in CI                                                                   |
+| Feature                                              | What goes                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `web`                                                | `apps/web` (Next.js), its image, stack and deploy workflow                                        |
+| `api`                                                | `apps/api` and everything in it: database, cache, mail, storage, auth, AI service                 |
+| `api-nest`                                           | The NestJS API. Remove it to use FastAPI instead (see below)                                      |
+| `api-fastapi`                                        | The FastAPI API (Python, uv). Kept in `stacks/api-fastapi` by the template; removed unless chosen |
+| `ai`                                                 | The generate demo in the clients, its contracts and hooks, and on FastAPI the API's own AI module |
+| `ai-service`                                         | The separate Python gRPC service and `packages/proto` (NestJS stack only; part of `ai`)           |
+| `frontend-skills`                                    | Rules and a skill for coding agents on the web and desktop apps; removed with both of those apps  |
+| `ai-database`, `ai-cache`, `ai-storage`, `ai-vector` | Optional modules of the AI service; its database and cache containers come with them              |
+| `mobile`                                             | `apps/mobile` (Expo)                                                                              |
+| `desktop`                                            | `apps/desktop`: removing it removes both shells below                                             |
+| `tauri`                                              | Tauri shell (Rust), its CI job and release workflow                                               |
+| `electron`                                           | Electron shell, its CI job and release workflow                                                   |
+| `database`                                           | Postgres module (Drizzle on NestJS, SQLAlchemy on FastAPI), migrations, dev Postgres              |
+| `cache`                                              | Valkey module and dev Valkey                                                                      |
+| `mail`                                               | SMTP / Resend module and Mailpit                                                                  |
+| `storage`                                            | S3-compatible module and RustFS                                                                   |
+| `auth`                                               | Keycloak token verification                                                                       |
+| `users`                                              | A users table filled from the Keycloak token; removed with `auth` or `database`                   |
+| `vector`                                             | Vector search on pgvector; removed with `database`                                                |
+| `monitoring`                                         | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)                                                  |
+| `scan`                                               | Trivy scan of every image in CI                                                                   |
 
 ### Choosing the API stack
 

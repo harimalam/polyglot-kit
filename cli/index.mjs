@@ -80,6 +80,16 @@ const FEATURES = [
 		hint: "token guard, roles, Keycloak stack",
 	},
 	{
+		value: "users",
+		label: "Users table",
+		hint: "stores who signed in (needs Keycloak auth and the database)",
+	},
+	{
+		value: "vector",
+		label: "Vector search",
+		hint: "pgvector with an OpenAI-compatible embeddings service (needs the database)",
+	},
+	{
 		value: "monitoring",
 		label: "Monitoring",
 		hint: "Grafana, Loki, Tempo, Prometheus (OpenTelemetry)",
@@ -115,7 +125,15 @@ const withAdvice = (options) =>
 		hint: `${RECOMMENDED.has(o.value) ? "recommended" : "optional"}: ${o.hint}`,
 	}));
 const APP_IDS = ["web", "api", "ai", "mobile", "desktop"];
-const API_ADDON_IDS = ["database", "cache", "mail", "storage", "auth"];
+const API_ADDON_IDS = [
+	"database",
+	"cache",
+	"mail",
+	"storage",
+	"auth",
+	"users",
+	"vector",
+];
 const APPS = FEATURES.filter((f) => APP_IDS.includes(f.value));
 const ADDONS = FEATURES.filter((f) => !APP_IDS.includes(f.value));
 /** Add-ons that run a service of their own: bundled in the project, or one you already have. */
@@ -152,7 +170,18 @@ const ENVIRONMENTS = [
 	},
 ];
 const PRESET_IDS = ["minimal", "hackathon", "solo", "enterprise"];
-const ALL_IDS = FEATURES.map((f) => f.value);
+/** Optional modules of the separate AI service (NestJS projects with AI). Off unless picked. */
+const AI_MODULES = [
+	{
+		value: "ai-database",
+		label: "Database",
+		hint: "its own PostgreSQL + pgvector",
+	},
+	{ value: "ai-cache", label: "Cache", hint: "its own Valkey" },
+	{ value: "ai-storage", label: "Object storage", hint: "S3-compatible" },
+	{ value: "ai-vector", label: "Vector search", hint: "needs its database" },
+];
+const ALL_IDS = [...FEATURES, ...AI_MODULES].map((f) => f.value);
 
 const HELP = `create-polyglot-kit [directory] [options]
 
@@ -459,8 +488,31 @@ async function ask(stacks) {
 				...(hasUi ? ["frontend-skills"] : []),
 			].filter((id) => hasApi || !API_ADDON_IDS.includes(id)),
 			required: false,
+			validate: (picked = []) => {
+				if (
+					picked.includes("users") &&
+					!(picked.includes("auth") && picked.includes("database"))
+				)
+					return "The users table needs both Keycloak auth and the database";
+				if (picked.includes("vector") && !picked.includes("database"))
+					return "Vector search needs the database";
+			},
 		}),
 	);
+	let aiModules = [];
+	if (apps.includes("ai") && stack === defaultStack)
+		aiModules = cancelled(
+			await p.multiselect({
+				message: "AI service: which modules? (optional)",
+				options: AI_MODULES,
+				initialValues: [],
+				required: false,
+				validate: (picked = []) => {
+					if (picked.includes("ai-vector") && !picked.includes("ai-database"))
+						return "Vector search needs the database";
+				},
+			}),
+		);
 	// Where each service lives. Choosing "own" keeps the code and drops the bundled container.
 	const external = [];
 	for (const id of addons.filter((a) => HOSTING[a])) {
@@ -485,7 +537,7 @@ async function ask(stacks) {
 		}),
 	);
 
-	const kept = [...apps, ...addons];
+	const kept = [...apps, ...addons, ...aiModules];
 	const without = ALL_IDS.filter((id) => !kept.includes(id));
 	without.push(...external);
 	// The default stack stays unless named; naming it means naming every stack that was not picked.
@@ -791,6 +843,19 @@ async function main() {
 						.split(",")
 						.filter((id) => id !== "frontend-skills")
 						.join(",");
+				// An older release does not know newer names.
+				const list = join(dir, "tools", "kit", "features.json");
+				if (at && existsSync(list)) {
+					const known = new Set(
+						JSON.parse(readFileSync(list, "utf8")).map((f) => f.id),
+					);
+					args[at] = args[at]
+						.split(",")
+						.filter(
+							(id) => known.has(id.replace(/-host$/, "")) || known.has(id),
+						)
+						.join(",");
+				}
 				if (!committed) args.push("--force");
 				await must("the kit CLI", process.execPath, args, { cwd: dir });
 				// So `kit add` can fetch the removed files later.

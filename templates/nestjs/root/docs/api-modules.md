@@ -58,6 +58,14 @@ reports(@CurrentUser() user: AuthUser) { ... }
 Tokens are verified against the realm's public keys (signature, issuer, expiry, and the audience when `KEYCLOAK_AUDIENCE` is set) before anything is read from them. `GET /auth/me` returns the current user and is the quickest end-to-end check. Run Keycloak from `infra/keycloak` and create a realm and a client; see [infrastructure.md](infrastructure.md).
 <!-- kit:end auth -->
 
+### Users table
+
+With auth and the database, a `users` row is created on someone's first authenticated request and updated when their name or email changes. The key is the Keycloak `sub`: reference it from your own tables. Disabling or deleting someone in Keycloak does not change the row.
+
 ## Integration tests
 
 Unit tests mock the outside world. Each module has an integration test in `apps/api/test/` (`database`, `cache`, `mail` and `storage`) that talks to the real service and runs only with `INTEGRATION=1`: start `pnpm infra:dev`, export the variables from `.env.example` (plus a bucket created in the storage server), then `INTEGRATION=1 pnpm --filter api test`. They cover migrations, cache round trips, an email arriving in Mailpit, and a presigned upload and download.
+
+## Vector search
+
+Import `VectorModule` and inject `VectorService`: `add(ownerId, text)`, `search(ownerId, question)`, `remove(ownerId, id)`. Always pass the signed-in user's or tenant's id as the owner. Set `EMBEDDINGS_URL` to an OpenAI-compatible service and the database variables; the `embeddings` table is created at startup.

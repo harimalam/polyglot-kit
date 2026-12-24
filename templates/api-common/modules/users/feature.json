@@ -1,0 +1,12 @@
+[
+	{
+		"id": "users",
+		"order": 155,
+		"title": "Users table",
+		"description": "A users table filled from the Keycloak token on a user's first request. Needs auth and database",
+		"requires": [
+			"auth",
+			"database"
+		]
+	}
+]

@@ -1,0 +1,26 @@
+[
+	{
+		"id": "vector",
+		"order": 145,
+		"title": "Vector search",
+		"description": "Stores text with its embedding in pgvector and searches it per owner. Needs the database",
+		"requires": [
+			"database"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"EMBEDDINGS_URL",
+					"EMBEDDINGS_API_KEY",
+					"EMBEDDINGS_API_KEY_FILE",
+					"EMBEDDINGS_MODEL",
+					"EMBEDDINGS_DIMENSIONS"
+				]
+			}
+		]
+	}
+]
