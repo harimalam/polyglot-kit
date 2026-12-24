@@ -34,7 +34,7 @@ const entries = [
 	["API", "FastAPI", uv("fastapi", "apps/api/uv.lock")],
 	["Web", "Next.js", npm("apps/web", "next")],
 	["Web", "React", npm("apps/web", "react")],
-	["Tooling", "TypeScript", npm(".", "typescript")],
+	["Tooling", "TypeScript", npm(".", "@typescript/native")],
 	["Tooling", "Node.js", mise("node")],
 	["Tooling", "pnpm", mise("pnpm")],
 	["Mobile", "Expo SDK", npm("apps/mobile", "expo")],

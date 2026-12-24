@@ -24,6 +24,21 @@ jobs:
         with:
           install: true
           cache: true
+      - name: Cache downloaded packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/share/pnpm/store
+            ~/.cache/uv
+          key: deps-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '**/uv.lock') }}
+          restore-keys: deps-${{ runner.os }}-
+      - name: Cache task results (turbo re-runs only what changed)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .turbo/cache
+          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '**/uv.lock') }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '**/uv.lock') }}-
       - run: mise run setup
       - run: pnpm check
       - run: pnpm infra:check
@@ -84,6 +99,14 @@ jobs:
         with:
           install: true
           cache: true
+      - name: Restore downloaded packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/share/pnpm/store
+            ~/.cache/uv
+          key: deps-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '**/uv.lock') }}
+          restore-keys: deps-${{ runner.os }}-
       - run: tools/kit/matrix.sh ${{ matrix.remove }}
 
   # Secrets in history and known-vulnerable production dependencies. Both fail the build.
@@ -123,6 +146,14 @@ jobs:
           install: true
           install_args: node pnpm
           cache: true
+      - name: Restore downloaded packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/share/pnpm/store
+            ~/.cache/uv
+          key: deps-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '**/uv.lock') }}
+          restore-keys: deps-${{ runner.os }}-
       - name: Linux system libraries
         run: |
           sudo apt-get update
@@ -155,6 +186,21 @@ jobs:
           install: true
           install_args: node pnpm
           cache: true
+      - name: Restore downloaded packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/share/pnpm/store
+            ~/.cache/uv
+          key: deps-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '**/uv.lock') }}
+          restore-keys: deps-${{ runner.os }}-
+      - name: Cache the Electron downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+          key: electron-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0 libnss3 libasound2
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run build --filter=desktop

@@ -44,7 +44,7 @@ Mobile streaming needs `fetch` from `expo/fetch` (the global React Native `fetch
 
 - **Biome for JS/TS lint and format.** One fast tool and one config. It also formats Markdown and YAML. Gap: it lacks some framework-specific ESLint rule sets. If you need a specific ESLint plugin, add ESLint to that one app only.
 - **NestJS `NodeAdapter`.** Nest 12's own benchmark has it about 5% faster than Fastify and about 50% faster than Express. Switching costs nothing in handler code, so this is not locked in, but do not change it without measuring.
-- **TypeScript 6.x, pinned once.** The `catalog` in `pnpm-workspace.yaml` pins it for every package. TypeScript 7 (the native port) was not validated against the Expo, Nest and Next toolchains.
+- **TypeScript 7 for `tsc`, 6 for tools.** `tsc` is TypeScript 7 (`@typescript/native` in the root `package.json`), several times faster. `import "typescript"` resolves to 6.x, pinned once in the `catalog` in `pnpm-workspace.yaml`, because the Expo, Nest and Next toolchains need its JS API.
 - **uv + a `codegen` dependency group.** `grpcio-tools` (the protoc plugin) is a build-time group, never installed in the runtime image. `protobuf` is an explicit runtime dependency. <!-- kit:ai-service -->
 - **pnpm 12 blocks dependency build scripts.** Approved or denied explicitly in `allowBuilds` (`pnpm-workspace.yaml`). `protobufjs` is denied; its script is not needed.
 - **Distroless runtimes.** The Node images run on distroless with a numeric non-root user; Python runs on `python:slim`. Details in [deployment.md](deployment.md).

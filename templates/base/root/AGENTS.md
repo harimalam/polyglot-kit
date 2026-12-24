@@ -37,7 +37,7 @@ Every deployable service exposes `GET /healthz` (liveness, no downstream calls) 
 - **Mobile**: Expo changes every SDK. Read `apps/mobile/AGENTS.md`, and install packages with `pnpm --filter mobile exec expo install <pkg>` so versions match the SDK. <!-- kit:mobile -->
 - **Python**: managed with `uv` (`uv add`, `uv sync`), never `pip`. Lint and format with Ruff. <!-- kit:ai-service -->
 - **JS/TS (and Markdown/YAML) lint and format**: Biome only. Do not add ESLint or Prettier.
-- **TypeScript version** is pinned once in the pnpm `catalog` (`pnpm-workspace.yaml`); use `"typescript": "catalog:"`.
+- **TypeScript version** is pinned once: packages use `"typescript": "catalog:"` (the 6.x JS API for tools); `tsc` is TypeScript 7 from the root `package.json`.
 - Docker builds use `pnpm deploy --legacy`. Do not enable `inject-workspace-packages`; see [docs/deployment.md](docs/deployment.md).
 
 ## Secrets
