@@ -10,6 +10,12 @@ files:
   - package.json
 artifactName: kit-desktop-${version}-${os}-${arch}.${ext}
 npmRebuild: false
+# Stops the installed app being started as a plain Node process or with a debugger attached.
+electronFuses:
+  runAsNode: false
+  enableNodeCliInspectArguments: false
+  enableNodeOptionsEnvironmentVariable: false
+  resetAdHocDarwinSignature: true # an unsigned Apple Silicon build does not start without it
 icon: app-icon.png # 1024x1024 source; the same one `tauri icon` expands
 mac:
   category: public.app-category.developer-tools

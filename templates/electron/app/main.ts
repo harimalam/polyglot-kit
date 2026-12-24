@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
-import { app, BrowserWindow, protocol, shell } from "electron";
+import { app, BrowserWindow, protocol, session, shell } from "electron";
 
 /**
  * Electron main process. The renderer is the same static Vite bundle the Tauri shell loads.
@@ -115,6 +115,11 @@ if (!app.requestSingleInstanceLock()) {
 	});
 	void app.whenReady().then(() => {
 		protocol.handle(SCHEME, serveBundle);
+		// Electron grants camera, microphone, location and so on unless told not to. Allow only what you need.
+		session.defaultSession.setPermissionRequestHandler(
+			(_wc, _permission, done) => done(false),
+		);
+		session.defaultSession.setPermissionCheckHandler(() => false);
 		createWindow();
 		app.on("activate", () => {
 			if (BrowserWindow.getAllWindows().length === 0) createWindow();

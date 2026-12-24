@@ -51,7 +51,13 @@ The content security policy allows `connect-src` to `https:` and `http://localho
 <!-- kit:begin electron -->
 ## Electron security defaults
 
-The renderer is sandboxed with context isolation on and no Node access. Navigation away from the app and new windows are blocked (an `https:` link opens in the system browser). The preload script exposes only `window.desktop = { shell, platform }`: never expose `ipcRenderer`; add one narrow function per capability and validate its arguments in the main process. The packaged app is single-instance.
+The renderer is sandboxed with context isolation on and no Node access. Navigation away from the app and new windows are blocked (an `https:` link opens in the system browser). The preload script exposes only `window.desktop = { shell, platform }`: never expose `ipcRenderer`; add one narrow function per capability and validate its arguments in the main process. The packaged app is single-instance. Permission requests (camera, microphone, location, notifications and so on) are all refused; allow one in `electron/main.ts` only for your own origin. The packaged app cannot be run as plain Node or with a debugger (`electronFuses` in `electron-builder.yml`).
+
+When you add IPC:
+
+- Use `ipcMain.handle` with `ipcRenderer.invoke`, and check `event.senderFrame.origin` against the app's origin in every handler. Refuse a missing frame.
+- Check the type and size of every argument.
+- To store a secret, use the async `safeStorage` methods (the sync ones are removed in Electron 46). If encryption is unavailable, or Linux reports the `basic_text` backend, do not save it as if it were protected.
 <!-- kit:end electron -->
 
 ## Release
