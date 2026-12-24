@@ -13,3 +13,18 @@ export const items = pgTable("items", {
 		.notNull()
 		.defaultNow(),
 });
+
+// kit:begin users
+/** One row per person who has signed in. `id` is the Keycloak subject (`sub`). */
+export const users = pgTable("users", {
+	id: text("id").primaryKey(),
+	email: text("email"),
+	name: text("name"),
+	createdAt: timestamp("created_at", { withTimezone: true })
+		.notNull()
+		.defaultNow(),
+	updatedAt: timestamp("updated_at", { withTimezone: true })
+		.notNull()
+		.defaultNow(),
+});
+// kit:end users

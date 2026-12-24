@@ -1,0 +1,27 @@
+[
+	{
+		"id": "users",
+		"paths": [
+			"apps/api/src/users",
+			"apps/api/drizzle/0001_users.sql",
+			"apps/api/drizzle/meta/0001_snapshot.json"
+		],
+		"json": [
+			{
+				"file": "apps/api/drizzle/meta/_journal.json",
+				"drop": [
+					"entries"
+				],
+				"values": [
+					{
+						"idx": 1,
+						"version": "7",
+						"when": 1798115568755,
+						"tag": "0001_users",
+						"breakpoints": true
+					}
+				]
+			}
+		]
+	}
+]

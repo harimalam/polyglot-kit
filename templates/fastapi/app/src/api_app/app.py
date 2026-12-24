@@ -110,6 +110,9 @@ def create_app() -> FastAPI:
     from . import auth  # kit:auth
 
     auth.install(app)  # kit:auth
+    from . import users  # kit:users
+
+    users.install(app)  # kit:users
     from . import ai  # kit:ai
 
     ai.install(app)  # kit:ai

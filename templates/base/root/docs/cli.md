@@ -53,6 +53,7 @@ Maintainers publish it from `cli/` in the template repository: bump `version` th
 | `mail`            | SMTP / Resend module and Mailpit                                                                  |
 | `storage`         | S3-compatible module and RustFS                                                                   |
 | `auth`            | Keycloak token verification                                                                       |
+| `users`           | A users table filled from the Keycloak token; removed with `auth` or `database`                   |
 | `monitoring`      | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)                                                  |
 | `scan`            | Trivy scan of every image in CI                                                                   |
 

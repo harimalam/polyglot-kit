@@ -96,6 +96,8 @@ def authenticated(*roles: str) -> Callable[..., Awaitable[AuthUser]]:
             raise HTTPException(401, "Missing bearer token")
         auth: AuthService = request.app.state.auth
         user = await auth.verify(token)
+        for hook in request.app.state.on_user:
+            await hook(user)
         if roles and not any(role in user.roles for role in roles):
             raise HTTPException(403, "Missing a required role")
         return user
@@ -105,6 +107,8 @@ def authenticated(*roles: str) -> Callable[..., Awaitable[AuthUser]]:
 
 def install(app: FastAPI) -> None:
     app.state.auth = AuthService(env("KEYCLOAK_ISSUER"), env("KEYCLOAK_AUDIENCE"))
+    # Called with each verified user (the users module stores them).
+    app.state.on_user = []
 
     @app.get("/auth/me")
     async def me(

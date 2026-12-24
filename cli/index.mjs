@@ -80,6 +80,11 @@ const FEATURES = [
 		hint: "token guard, roles, Keycloak stack",
 	},
 	{
+		value: "users",
+		label: "Users table",
+		hint: "stores who signed in (needs Keycloak auth and the database)",
+	},
+	{
 		value: "monitoring",
 		label: "Monitoring",
 		hint: "Grafana, Loki, Tempo, Prometheus (OpenTelemetry)",
@@ -115,7 +120,7 @@ const withAdvice = (options) =>
 		hint: `${RECOMMENDED.has(o.value) ? "recommended" : "optional"}: ${o.hint}`,
 	}));
 const APP_IDS = ["web", "api", "ai", "mobile", "desktop"];
-const API_ADDON_IDS = ["database", "cache", "mail", "storage", "auth"];
+const API_ADDON_IDS = ["database", "cache", "mail", "storage", "auth", "users"];
 const APPS = FEATURES.filter((f) => APP_IDS.includes(f.value));
 const ADDONS = FEATURES.filter((f) => !APP_IDS.includes(f.value));
 /** Add-ons that run a service of their own: bundled in the project, or one you already have. */
@@ -459,6 +464,13 @@ async function ask(stacks) {
 				...(hasUi ? ["frontend-skills"] : []),
 			].filter((id) => hasApi || !API_ADDON_IDS.includes(id)),
 			required: false,
+			validate: (picked = []) => {
+				if (
+					picked.includes("users") &&
+					!(picked.includes("auth") && picked.includes("database"))
+				)
+					return "The users table needs both Keycloak auth and the database";
+			},
 		}),
 	);
 	// Where each service lives. Choosing "own" keeps the code and drops the bundled container.
@@ -791,6 +803,19 @@ async function main() {
 						.split(",")
 						.filter((id) => id !== "frontend-skills")
 						.join(",");
+				// An older release does not know newer names.
+				const list = join(dir, "tools", "kit", "features.json");
+				if (at && existsSync(list)) {
+					const known = new Set(
+						JSON.parse(readFileSync(list, "utf8")).map((f) => f.id),
+					);
+					args[at] = args[at]
+						.split(",")
+						.filter(
+							(id) => known.has(id.replace(/-host$/, "")) || known.has(id),
+						)
+						.join(",");
+				}
 				if (!committed) args.push("--force");
 				await must("the kit CLI", process.execPath, args, { cwd: dir });
 				// So `kit add` can fetch the removed files later.

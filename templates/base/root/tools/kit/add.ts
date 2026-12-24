@@ -98,6 +98,10 @@ export function featuresAfterAdd(
 	for (const id of kept)
 		for (const other of all.find((f) => f.id === id)?.excludes ?? [])
 			if (add.has(other) && !ids.includes(other)) add.delete(other);
+	// Adding a feature brings what it cannot work without.
+	for (const id of add)
+		for (const needed of all.find((f) => f.id === id)?.requires ?? [])
+			add.add(needed);
 	for (const id of add) kept.add(id);
 	// Alternatives (two API stacks): the one you add pushes out the one it replaces.
 	for (const id of add)
