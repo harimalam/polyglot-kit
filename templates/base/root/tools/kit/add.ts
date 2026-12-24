@@ -266,7 +266,10 @@ function composeInPlace(dir: string) {
 	if (!existsSync(join(dir, "templates", "compose.mjs"))) return;
 	const source = `${dir}-source`;
 	renameSync(dir, source);
-	execFileSync(process.execPath, [join(source, "templates", "compose.mjs"), dir]);
+	execFileSync(process.execPath, [
+		join(source, "templates", "compose.mjs"),
+		dir,
+	]);
 	rmSync(source, { recursive: true, force: true });
 }
 
