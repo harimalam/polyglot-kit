@@ -110,8 +110,7 @@ for (const slot of new Set(stacks.map((s) => s.slot))) {
 	const inSlot = stacks
 		.filter((s) => s.slot === slot)
 		.sort(
-			(a, b) =>
-				features.get(a.feature).order - features.get(b.feature).order,
+			(a, b) => features.get(a.feature).order - features.get(b.feature).order,
 		);
 	const fallback = inSlot.find((s) => s.default);
 	if (!fallback) throw new Error(`no default stack for "${slot}"`);

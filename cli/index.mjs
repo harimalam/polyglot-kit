@@ -501,9 +501,15 @@ async function ask(stacks) {
 	return {
 		kitArgs: ["--without", without.join(",")],
 		environments,
-		summary: `Custom: ${keptNames.map((n) => (n === "API" && stack !== defaultStack
-				? `API (${stacks.find((s) => s.id === stack)?.label})`
-				: n)).join(", ") || "core only"}${external.length ? ` (own: ${external.map((id) => id.replace("-host", "")).join(", ")})` : ""}; environments ${environments}`,
+		summary: `Custom: ${
+			keptNames
+				.map((n) =>
+					n === "API" && stack !== defaultStack
+						? `API (${stacks.find((s) => s.id === stack)?.label})`
+						: n,
+				)
+				.join(", ") || "core only"
+		}${external.length ? ` (own: ${external.map((id) => id.replace("-host", "")).join(", ")})` : ""}; environments ${environments}`,
 	};
 }
 
@@ -517,11 +523,7 @@ function projectReadme(dir, name, source, stacks) {
 	const api = stacks.find((s) => !removed.includes(s.id))?.label;
 	const apps = [
 		["apps/web", "Next.js web app", "http://localhost:3000"],
-		[
-			"apps/api",
-			`${api} backend-for-frontend`,
-			"http://localhost:3001",
-		],
+		["apps/api", `${api} backend-for-frontend`, "http://localhost:3001"],
 		["apps/mobile", "Expo mobile app (iOS, Android)", "`pnpm dev:mobile`"],
 		[
 			"apps/desktop",
@@ -812,7 +814,7 @@ async function main() {
 						dir,
 						basename(dir),
 						ref ? `template ${ref}` : "local template",
-					stacks,
+						stacks,
 					),
 				);
 				await sh("pnpm", ["exec", "biome", "format", "--write", "README.md"], {
