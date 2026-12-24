@@ -15,8 +15,21 @@ from api_app.database.models import Base
 MIGRATION_LOCK_ID = 727_427_001
 
 
+# kit:begin pgvector
+def render_item(kind, item, autogen_context):
+    """A generated migration with a vector column must import the type it names."""
+    if kind == "type" and type(item).__module__.startswith("pgvector."):
+        autogen_context.imports.add("import pgvector.sqlalchemy")
+    return False
+
+
+# kit:end pgvector
 def run(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=Base.metadata)
+    context.configure(
+        connection=connection,
+        target_metadata=Base.metadata,
+        render_item=render_item,  # kit:pgvector
+    )
     with context.begin_transaction():
         connection.execute(text(f"select pg_advisory_xact_lock({MIGRATION_LOCK_ID})"))
         context.run_migrations()

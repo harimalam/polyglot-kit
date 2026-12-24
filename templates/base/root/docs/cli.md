@@ -59,7 +59,8 @@ Maintainers publish it from `cli/` in the template repository: bump `version` th
 | `pgvector`                                                          | The vector extension in the API's Postgres; removed with `database`                               |
 | `qdrant`, `qdrant-host`                                             | Qdrant client and its container; `-host` keeps the client for your own Qdrant                     |
 | `monitoring`                                                        | Grafana, Loki, Tempo, Prometheus (OpenTelemetry)                                                  |
-| `scan`                                                              | Trivy scan of every image in CI                                                                   |
+| `github`                                                            | GitHub Actions: CI, deploy and release workflows. Off unless asked for (see below)                |
+| `scan`                                                              | Trivy scan of every image in CI (part of `github`)                                                |
 
 ### Choosing the API stack
 
@@ -81,6 +82,10 @@ A removal deletes the feature's paths, edits JSON (dependencies, scripts, env pa
 - `kit:begin <id>` ... `kit:end <id>` removes the block, markers included.
 
 Then it runs `pnpm install` and `pnpm lint:fix`, and `doctor` verifies the result. Removed features are recorded in `.kit.json`.
+
+## GitHub Actions
+
+New projects have none, because not every project lives on GitHub: `pnpm check` is the check and `pnpm ship` the deploy ([hackathon](hackathon.md)). To have CI, deploy and desktop release workflows, create the project with `--github`, or add them later with `pnpm kit add github --yes`.
 
 ## Adding a feature back
 

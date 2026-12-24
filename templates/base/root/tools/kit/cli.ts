@@ -21,13 +21,14 @@ import {
 	syncReadmeDocs,
 	type TemplateSource,
 } from "./add.ts";
-import { apply, doctor, plan, stripMarkers } from "./engine.ts";
+import { apply, doctor, plan, stripMarkers, withoutOptIns } from "./engine.ts";
 import { features, presets } from "./features.ts";
 
 const HELP = `kit: add or remove parts of this template
 
   kit list                          show features and whether they are in this project
   kit init [--preset <name>]        choose what to keep (interactive, or --preset / --without a,b)
+                                    GitHub Actions are left out unless you add --with github
   kit remove <feature...> [--yes]   remove features (a dry run unless --yes)
   kit add <feature...> [--yes]      bring removed features back, merging with your changes (a dry run unless --yes)
   kit doctor                        check the project is consistent
@@ -292,6 +293,7 @@ async function chooseInteractively(): Promise<string[]> {
 		const preset = presets[names[pick - 1] ?? "solo"];
 		if (!preset) throw new Error("Not a valid choice");
 		const remove = new Set(preset.remove);
+		for (const f of features) if (f.optIn) remove.add(f.id);
 		console.log(
 			"\nFeatures (Enter keeps the preset's choice, y keeps, n removes):",
 		);
@@ -345,6 +347,7 @@ async function main() {
 			apply: { type: "boolean", default: false },
 			preset: { type: "string" },
 			without: { type: "string" },
+			with: { type: "string", default: "" },
 			from: { type: "string" },
 			template: { type: "string" },
 			help: { type: "boolean", short: "h", default: false },
@@ -396,6 +399,7 @@ async function main() {
 	if (command === "init") {
 		let ids: string[];
 		let presetEnvironments: string | undefined;
+		let interactive = false;
 		if (values.preset) {
 			const preset = presets[values.preset];
 			if (!preset)
@@ -408,9 +412,17 @@ async function main() {
 			ids = values.without.split(",").filter(Boolean);
 		} else if (process.stdin.isTTY) {
 			ids = await chooseInteractively();
+			interactive = true;
 		} else {
 			throw new Error("Not interactive: pass --preset <name> or --without a,b");
 		}
+		// The interactive questions already covered the opt-in features.
+		if (!interactive)
+			ids = withoutOptIns(
+				features,
+				ids,
+				values.with.split(",").filter(Boolean),
+			);
 		ids = oneStackPerSlot(ids);
 		removeFeatures(root, ids, {
 			...flags,
@@ -429,7 +441,7 @@ async function main() {
 				environments: presetEnvironments,
 			});
 		const environments = readState(root).environments;
-		if (environments)
+		if (environments && !readState(root).removed.includes("github"))
 			console.log(
 				`Suggested environments: ${environments}   (kit env ${environments} --apply)`,
 			);

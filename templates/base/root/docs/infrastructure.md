@@ -1,6 +1,6 @@
 # Infrastructure
 
-Everything needed to run the kit on your own servers: local dependencies for development, a Docker Swarm platform, per-app stacks that scale independently, and a CI/CD pipeline that deploys by image digest. All images are pinned by digest; Renovate (`renovate.json`) keeps them current.
+Everything needed to run the kit on your own servers: local dependencies for development, a Docker Swarm platform, per-app stacks that scale independently, and deploys by image digest. All images are pinned by digest; Renovate (`renovate.json`) keeps them current.
 
 ## Layout
 
@@ -15,7 +15,7 @@ Everything needed to run the kit on your own servers: local dependencies for dev
 | `infra/keycloak`                                                   | SSO (with its own Postgres)                                                           | Swarm, central   | <!-- kit:auth-host -->  |
 | `infra/observability`                                              | OpenTelemetry Collector, Tempo, Loki, Prometheus, Grafana                             | Swarm, central   | <!-- kit:monitoring --> |
 | `infra/harbor`                                                     | Registry (official installer, see below)                                              | one node         |
-| `infra/runners`                                                    | Ephemeral self-hosted GitHub runners                                                  | Swarm, central   |
+| `infra/runners`                                                    | Ephemeral self-hosted GitHub runners                                                  | Swarm, central   | <!-- kit:github --> |
 | `infra/scripts`                                                    | `up.sh`, `deploy.sh`, `sync-secrets.sh`, `smoke.sh`, `rollback.sh`, `release-info.sh` |                  |
 
 Rule of thumb: a data store belongs to the **app** that owns it and ships in that app's stack (one Valkey and one Postgres per app, never shared, so apps scale, fail and migrate separately). Anything several apps use is **central**.
@@ -62,7 +62,7 @@ infra/scripts/up.sh infisical
 infra/scripts/up.sh keycloak # kit:auth-host
 infra/scripts/up.sh observability # kit:monitoring
 infra/harbor/install.sh              # registry
-infra/scripts/up.sh runners
+infra/scripts/up.sh runners # kit:github
 ```
 
 DNS: point `app.`, `api.`, `secrets.`, `auth.`, `grafana.` and `registry.` under `BASE_DOMAIN` at the ingress node(s). Traefik obtains certificates from Let's Encrypt (`ACME_EMAIL`) over HTTP-01.
@@ -71,15 +71,16 @@ DNS: point `app.`, `api.`, `secrets.`, `auth.`, `grafana.` and `registry.` under
 
 Notes per component:
 
-- **Traefik** reads Swarm services through a read-only Docker API proxy (`socket-proxy`), not the raw socket, and routes by labels in each app's stack. It health-checks each backend (`/readyz` for the API, `/healthz` for web) and stops sending traffic to a replica that is not ready.
+- **Traefik** reads Swarm services through a read-only Docker API proxy (`socket-proxy`), not the raw socket, and routes by labels in each app's stack. It health-checks each backend (`/healthz`) and stops sending traffic to a replica that is not ready.
 - **Infisical** needs its Postgres and Valkey; both are in its stack. The first visit to `https://secrets.<BASE_DOMAIN>` creates the admin account.
-- **Keycloak** runs behind Traefik with TLS terminated at the proxy. The apps expect a realm `kit` with the public clients `kit-web` and `kit-desktop` and `kit-api` as token audience; create it once in the admin console (`apps/api/keycloak-dev-realm.json` shows the settings, for local use only).
+- **Keycloak** runs behind Traefik with TLS terminated at the proxy. Its first start creates the realm `kit` from `infra/keycloak/realm.json`: the public clients `kit-web` and `kit-desktop`, with `kit-api` as token audience, and no users. Add users in the admin console.
 - **Harbor** publishes no compose file, only an installer that generates one. `infra/harbor/install.sh` runs that installer on one node, configures it to listen on plain HTTP behind Traefik, and attaches its proxy container to `kit-platform`. Create a project named `kit` and a robot account whose credentials go into Infisical (`HARBOR_USERNAME`, `HARBOR_PASSWORD` under `/ci`).
 - **Observability**: apps send OTLP to `otel-collector:4317` (gRPC) or `:4318` (HTTP) on `kit-platform`; the collector fans out to Tempo (traces), Loki (logs) and Prometheus (metrics), all queryable in Grafana at `https://grafana.<BASE_DOMAIN>`. Local development uses the single-container `grafana/otel-lgtm` instead. The apps are not instrumented yet. <!-- kit:monitoring -->
 
 ### 3. Deploying an app
 
-CI does this for you (next section). By hand, on a manager:
+GitHub Actions do this for you (next section). <!-- kit:github -->
+On one VM, `pnpm ship` does it ([the lite tier](hackathon.md)). By hand, on a manager:
 
 ```bash
 eval "$(POSTGRES_PASSWORD=... infra/scripts/sync-secrets.sh api prod)"     # creates the Swarm secrets
@@ -88,7 +89,7 @@ BASE_DOMAIN=example.com infra/scripts/deploy.sh api registry.example.com/kit/kit
 
 `deploy.sh` refuses a mutable tag: you deploy a digest, so what runs is exactly what was scanned and signed. The third argument picks the environment: `deploy.sh` derives `ENV_SUFFIX` from it (empty for `prod`, `-dev` or `-staging` otherwise), which every stack uses in hostnames, Traefik names and the gRPC alias so environments never collide. Per-stack variables: `API_IMAGE`, `WEB_IMAGE`, `AI_IMAGE`, `BASE_DOMAIN`, and the secret names that `sync-secrets.sh` sets: `API_POSTGRES_PASSWORD_SECRET`, `API_ANTHROPIC_API_KEY_SECRET`, `API_STORAGE_SECRET_ACCESS_KEY_SECRET`, `API_SMTP_PASSWORD_SECRET`, `API_RESEND_API_KEY_SECRET`, `AI_POSTGRES_PASSWORD_SECRET`, `AI_ANTHROPIC_API_KEY_SECRET`, `AI_STORAGE_SECRET_ACCESS_KEY_SECRET`.
 
-App settings are not baked into the stacks. In CI, set the non-secret ones (`MAIL_PROVIDER`, `KEYCLOAK_ISSUER`, `AI_MODEL`, `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_FORCE_PATH_STYLE` and the others in [development](development.md)) as repository or environment variables. Secrets (`ANTHROPIC_API_KEY`, `STORAGE_SECRET_ACCESS_KEY`, `SMTP_PASSWORD`, `RESEND_API_KEY`) go in Infisical under `/api` or `/ai`; in the lite tier, in GitHub secrets. Anything unset leaves that feature off.
+App settings are not baked into the stacks. Set the non-secret ones (`MAIL_PROVIDER`, `KEYCLOAK_ISSUER`, `AI_MODEL`, `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_FORCE_PATH_STYLE` and the others in [development](development.md)) as environment variables (in GitHub Actions, as repository variables). Secrets (`ANTHROPIC_API_KEY`, `STORAGE_SECRET_ACCESS_KEY`, `SMTP_PASSWORD`, `RESEND_API_KEY`) go in Infisical under `/api` or `/ai`; in the lite tier, in `infra/.deploy/env` (or GitHub secrets). Anything unset leaves that feature off.
 
 ### Hosts without public DNS (private CA)
 
@@ -97,7 +98,7 @@ For a lab or an internal network where Let's Encrypt cannot validate, create a p
 ```bash
 infra/scripts/make-internal-ca.sh      # writes infra/tls/{ca.pem,cert.pem,key.pem} (gitignored)
 infra/scripts/up.sh traefik            # up.sh adds the internal-tls overlay when infra/tls/ca.pem exists
-infra/scripts/up.sh runners            # runners then trust the CA too
+infra/scripts/up.sh runners            # runners then trust the CA too # kit:github
 ```
 
 Then make every Docker daemon that pulls or pushes trust the registry's CA: copy `ca.pem` to `/etc/docker/certs.d/registry.<BASE_DOMAIN>/ca.crt` on each node (no restart needed). For BuildKit, which runs in its own container, set the repository variable `BUILDKITD_CONFIG` (see `_deploy.yml`). Names like `app.<ip-with-dashes>.sslip.io` resolve to that IP without any DNS setup. Swarm secrets are immutable: to rotate the certificate, rename `tls_cert` and `tls_key` in the overlay.
@@ -106,7 +107,7 @@ Then make every Docker daemon that pulls or pushes trust the registry's CA: copy
 
 - **Ports** between all nodes: `2377/tcp` (managers), `7946/tcp+udp`, `4789/udp` (overlay VXLAN). Open them before joining.
 - **Placement is enforced:** app stacks carry `node.labels.ci != true`, so build runners never host app replicas; databases carry `node.labels.data == true`; Traefik runs on `ingress=true` nodes.
-- **Runners can live on any host.** The deploy workflow reaches the manager over SSH (`DOCKER_HOST=ssh://`). Give that key access only to Docker: in the manager's `authorized_keys` use `restrict,command="docker system dial-stdio" ssh-ed25519 ...`. Store `SWARM_SSH_HOST`, `SWARM_SSH_KEY` and `SWARM_KNOWN_HOSTS` in Infisical under `/ci`. Without `SWARM_SSH_HOST` the runner uses its local Docker socket.
+- **Runners can live on any host.** The deploy workflow reaches the manager over SSH (`DOCKER_HOST=ssh://`). Give that key access only to Docker: in the manager's `authorized_keys` use `restrict,command="docker system dial-stdio" ssh-ed25519 ...`. Store `SWARM_SSH_HOST`, `SWARM_SSH_KEY` and `SWARM_KNOWN_HOSTS` in Infisical under `/ci`. Without `SWARM_SSH_HOST` the runner uses its local Docker socket. <!-- kit:github -->
 - **The registry must be reachable and trusted by every node**, not only the manager: a `localhost` registry only works on one node.
 - On virtual NICs (cloud VMs, nested containers) VXLAN can fail silently because of checksum offload (`nstat` shows `UdpInCsumErrors` rising on the receiver). The usual fix is `ethtool -K <nic> tx off` on the sending side.
 
@@ -148,6 +149,7 @@ Limits worth knowing:
 - **Databases are not rolled.** Valkey and Postgres run one replica with `stop-first`; an app release does not touch them. Use backwards-compatible (expand/contract) migrations so old and new replicas can run side by side.
 - The numbers above are from one node serving traffic. Overlay networking across hosts is not verified (see below).
 
+<!-- kit:begin github -->
 ## CI/CD
 
 Three environments, one image. Which of them exist is the repository variable `ENVIRONMENTS` (default `dev,staging,prod`; use `dev` for a hackathon, `dev,prod` for a small team). Each app is released on its own:
@@ -187,6 +189,8 @@ Setup checklist: create Infisical environments `dev`, `staging` and `prod` with 
 
 > **Security.** Both runner groups mount the Docker socket, which is root-equivalent on the host. Use this only for a **private** repository whose workflows you trust, never for public repositories or forks. Keep build runners on dedicated nodes, and keep the access token (`RUNNER_ACCESS_TOKEN`, a fine-grained token limited to this one repository) out of Infisical-bootstrap logs.
 
+<!-- kit:end github -->
+
 ## Validating changes
 
 `pnpm infra:check` renders every compose and stack file offline and fails if an image is not pinned by digest. `pnpm docs:check` verifies that every variable these files use is documented here.
@@ -197,16 +201,16 @@ Setup checklist: create Infisical environments `dev`, `staging` and `prod` with 
 
 Verified on a real Swarm (single manager node, a second docker-in-docker node for runners):
 
-- All files render and `pnpm infra:check` passes; workflows pass `actionlint`; CI runs `pnpm check` on GitHub-hosted runners.
+- All files render and `pnpm infra:check` passes.
 - Traefik with a private-CA wildcard certificate; HTTP redirects to HTTPS; Harbor behind Traefik with push over verified TLS; Infisical bootstrapped through its API.
-- The dev, staging and production flow end to end for all three apps: merge to `main` builds and deploys to dev; `-rc` tags promote that digest to staging; final tags promote it to production over SSH from a runner on a different node. The same digest runs in all three environments, the web app shows each environment's own API URL, and production refuses a commit that has not passed staging (tested) and verifies the cosign signature first.
+- The dev, staging and production flow end to end for all three apps: merge to `main` builds and deploys to dev; `-rc` tags promote that digest to staging; final tags promote it to production over SSH from a runner on a different node. The same digest runs in all three environments, the web app shows each environment's own API URL, and production refuses a commit that has not passed staging (tested) and verifies the cosign signature first. <!-- kit:github -->
 - The smoke test rolls an app back on failure (it caught a real 503 on a first deploy), and the release gate refuses a commit without a green `pnpm check`.
-- The Trivy gate really blocks: `ai-v1.0.0` failed on 18 fixable HIGH findings and passed after the runtime image applied security updates.
+- The Trivy gate really blocks: `ai-v1.0.0` failed on 18 fixable HIGH findings and passed after the runtime image applied security updates. <!-- kit:github -->
 - Routing, readiness, streaming, rolling updates, automatic rollback, live scaling, per-replica gRPC balancing (see Zero-downtime deploys).
 - The restricted SSH key works for `docker` over SSH; Keycloak, Infisical and the observability stack ran healthy as Compose projects and a trace was found in Tempo.
 
 Not verified:
 
 - **Cross-node overlay traffic.** On the test host a docker-in-docker worker joined the Swarm and its tasks scheduled correctly, but the manager could not reach tasks on it (VXLAN replies were lost; one real cause, a UDP checksum problem, was found and mitigated, the rest was not isolated). Repeat on two real machines or VMs before relying on multi-node.
-- The production approval gate (GitHub's free plan does not offer required reviewers for private repositories), Let's Encrypt issuance, Keycloak and observability on Swarm (not Compose), and Harbor's built-in scanner.
+- The production approval gate (GitHub's free plan does not offer required reviewers for private repositories), Let's Encrypt issuance, observability on Swarm (not Compose), and Harbor's built-in scanner.
 - The 5-minute gRPC connection recycling (tested with 15 seconds).

@@ -1,0 +1,73 @@
+{
+	"realm": "kit",
+	"enabled": true,
+	"sslRequired": "external",
+	"roles": {
+		"realm": [
+			{
+				"name": "admin"
+			}
+		]
+	},
+	"clients": [
+		{
+			"clientId": "kit-web",
+			"publicClient": true,
+			"standardFlowEnabled": true,
+			"directAccessGrantsEnabled": false,
+			"redirectUris": [
+				"https://app.${BASE_DOMAIN}/*",
+				"https://app-staging.${BASE_DOMAIN}/*",
+				"https://app-dev.${BASE_DOMAIN}/*"
+			],
+			"webOrigins": [
+				"https://app.${BASE_DOMAIN}",
+				"https://app-staging.${BASE_DOMAIN}",
+				"https://app-dev.${BASE_DOMAIN}"
+			],
+			"attributes": {
+				"pkce.code.challenge.method": "S256",
+				"post.logout.redirect.uris": "https://app.${BASE_DOMAIN}##https://app.${BASE_DOMAIN}/*##https://app-staging.${BASE_DOMAIN}##https://app-staging.${BASE_DOMAIN}/*##https://app-dev.${BASE_DOMAIN}##https://app-dev.${BASE_DOMAIN}/*"
+			},
+			"protocolMappers": [
+				{
+					"name": "api-audience",
+					"protocol": "openid-connect",
+					"protocolMapper": "oidc-audience-mapper",
+					"config": {
+						"included.custom.audience": "kit-api",
+						"access.token.claim": "true",
+						"id.token.claim": "false"
+					}
+				}
+			]
+		},
+		{
+			"clientId": "kit-desktop",
+			"publicClient": true,
+			"standardFlowEnabled": true,
+			"directAccessGrantsEnabled": false,
+			"redirectUris": [
+				"http://127.0.0.1/*"
+			],
+			"webOrigins": [],
+			"attributes": {
+				"pkce.code.challenge.method": "S256",
+				"post.logout.redirect.uris": "http://127.0.0.1/*"
+			},
+			"protocolMappers": [
+				{
+					"name": "api-audience",
+					"protocol": "openid-connect",
+					"protocolMapper": "oidc-audience-mapper",
+					"config": {
+						"included.custom.audience": "kit-api",
+						"access.token.claim": "true",
+						"id.token.claim": "false"
+					}
+				}
+			]
+		}
+	],
+	"bruteForceProtected": true
+}

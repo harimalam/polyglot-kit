@@ -19,7 +19,7 @@ const smoke = process.env.KIT_SMOKE === "1"; // CI: load the page, report, exit
 // The API address the app was built with (vite.electron.config.ts).
 declare const __API_ORIGIN__: string;
 // Tighten connect-src (drop https:) before you ship.
-const CSP = `default-src 'self'; connect-src 'self' ${__API_ORIGIN__} https:; img-src 'self' data:; style-src 'self' 'unsafe-inline'`;
+const CSP = `default-src 'self'; connect-src 'self' ${__API_ORIGIN__} https:; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'`;
 
 const MIME: Record<string, string> = {
 	".html": "text/html; charset=utf-8",

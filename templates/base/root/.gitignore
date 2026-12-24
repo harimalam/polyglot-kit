@@ -85,3 +85,5 @@ Thumbs.db
 
 # Private CA material (infra/scripts/make-internal-ca.sh)
 infra/tls/
+# The VM's deploy key and the deployed app's settings (pnpm bootstrap, pnpm ship)
+infra/.deploy/

@@ -78,6 +78,8 @@ Every setting is described in [docs/development.md](docs/development.md).
 | `pnpm check`       | Lint, typecheck and tests. Run it before every push                              |
 | `pnpm build`       | Build everything                                                                 |
 | `pnpm versions`    | Framework versions in use                                                        |
+| `pnpm bootstrap`   | Prepare a server once: Docker, HTTPS and sign-in ([hackathon](docs/hackathon.md)) |
+| `pnpm ship`        | Deploy to that server                                                            |
 | `pnpm infra:check` | Validate the deployment files                                                    |
 | `pnpm kit list`    | Optional features; `pnpm kit add <name> --yes` or `pnpm kit remove <name> --yes` |
 
@@ -87,8 +89,8 @@ Every setting is described in [docs/development.md](docs/development.md).
 - [development](docs/development.md): settings, ports, adding a feature end to end.
 - [API modules](docs/api-modules.md): how each module works. <!-- kit:api-nest -->
 - [deployment](docs/deployment.md): Docker images, health checks, scaling.
-- [hackathon](docs/hackathon.md): one VM, one command.
-- [infrastructure](docs/infrastructure.md): the self-hosted platform and CI/CD.
+- [hackathon](docs/hackathon.md): deploy to one VM with `pnpm bootstrap` and `pnpm ship`.
+- [infrastructure](docs/infrastructure.md): the self-hosted platform.
 - [desktop](docs/desktop.md): develop, release and sign the desktop app. <!-- kit:desktop -->
 - [security](docs/security.md): threat model, rotation, leaks.
 - [cli](docs/cli.md): add or remove features.

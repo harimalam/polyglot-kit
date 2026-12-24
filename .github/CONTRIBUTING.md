@@ -5,21 +5,24 @@ Thanks for helping. The template is meant to stay small, tested and boring.
 ## Set up
 
 ```sh
-mise install && pnpm install
-pnpm check          # lint, docs, tests, typecheck, Python and proto lint: must pass before a pull request
+pnpm dev:template                 # assembles the whole project in out/
+cd out && mise install && mise run setup
+pnpm check                        # lint, docs, tests, typecheck: must pass before a pull request
 ```
 
-`AGENTS.md` lists the conventions (they apply to people as much as to coding agents). Docs are part of the change: update `docs/` in the same pull request.
+Copy your edits back into `templates/`: `out/` is rebuilt every time. See the [README](../README.md) for the layout.
+
+`templates/base/root/AGENTS.md` lists the conventions (they apply to people as much as to coding agents). Docs are part of the change: update `templates/base/root/docs/` in the same pull request.
 
 ## Changing the kit CLI or a feature
 
-Features are tagged in source with `kit:` markers and removed by `pnpm kit` (see `docs/cli.md`). A change that touches a tagged file must keep every generated combination healthy:
+Features are tagged in source with `kit:` markers and removed by `pnpm kit` (see `templates/base/root/docs/cli.md`). A change that touches a tagged file must keep every generated combination healthy:
 
 ```sh
-tools/kit/matrix.sh mobile        # generates a project without that feature and runs its checks
+cd out && tools/kit/matrix.sh mobile   # generates a project without that feature and runs its checks
 ```
 
-CI runs seven combinations on every pull request.
+CI creates every supported combination on every pull request.
 
 ## Pull requests
 

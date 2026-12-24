@@ -13,7 +13,7 @@ services:
         target: /tmp
     environment:
       PORT: "3001"
-      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-https://auth.${BASE_DOMAIN}/realms/kit} # kit:auth
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:?set KEYCLOAK_ISSUER} # kit:auth
       KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-kit-api} # kit:auth
       AI_REQUIRE_AUTH: ${AI_REQUIRE_AUTH:-} # kit:auth # kit:ai
       # Traefik reaches the API over the overlay network: trust its X-Forwarded-For, so rate limits are per client.

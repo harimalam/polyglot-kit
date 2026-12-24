@@ -63,7 +63,6 @@ jobs:
           - { name: no mobile, remove: "mobile" }
           - { name: no desktop, remove: "desktop" }
           - { name: no monitoring, remove: "monitoring" }
-          - { name: no scan, remove: "scan" }
           - { name: no users table, remove: "users" }
           - { name: no pgvector, remove: "pgvector ai-pgvector" }
           - { name: no qdrant, remove: "qdrant ai-qdrant" }
@@ -76,6 +75,10 @@ jobs:
             }
           - { name: AI service without cache, remove: "ai-cache ai-storage" }
           - { name: no frontend skills, remove: "frontend-skills" }
+          - { name: with GitHub Actions, remove: "scan", flags: "--github" }
+          - { name: no web with GitHub Actions, remove: "web", flags: "--github" }
+          - { name: web only, remove: "api mobile desktop" }
+          - { name: FastAPI and Electron, remove: "api-nest tauri mobile" }
           - { name: no web, remove: "web" }
           - { name: no api, remove: "api" }
           - { name: FastAPI API, remove: "api-nest" }
@@ -105,9 +108,10 @@ jobs:
       # Through the real CLI, so its own output (README, .kit.json, removed files) is checked too.
       - run: npm ci --prefix cli
       - name: Create the project
-        run: node cli/index.mjs "$RUNNER_TEMP/app" --without "${REMOVE// /,}" --from .
+        run: node cli/index.mjs "$RUNNER_TEMP/app" --without "${REMOVE// /,}" --from . $FLAGS
         env:
           REMOVE: ${{ matrix.remove }}
+          FLAGS: ${{ matrix.flags }}
       - name: Its own checks
         working-directory: ${{ runner.temp }}/app
         run: |

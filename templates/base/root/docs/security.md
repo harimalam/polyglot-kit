@@ -13,15 +13,18 @@ What the template protects, how, what it deliberately does not, and what to do w
 | The infrastructure     | A stolen CI credential becoming a shell on the host                | Lite tier: the deploy SSH key can run only `docker system dial-stdio`. Full tier: Infisical OIDC gives each job short-lived credentials; nothing long-lived in GitHub                                                                                                                              |
 | Availability           | A bad release                                                      | Smoke test through the public edge after each deploy, automatic rollback, `start-first` rolling updates, health and readiness probes                                                                                                                                                               |
 
+Where this page says CI, it means GitHub Actions. A project without them does not get those checks (secret scan, dependency audit, image scan): run `pnpm audit --prod` yourself, or `pnpm kit add github`.
+
 ## What is **not** covered
 
 Know these before relying on the template:
 
-- **The Docker socket on build runners.** The full tier's `kit-ci` runners mount it, which is root on that node. They run only your own workflows on `main`; CI for pull requests runs on GitHub-hosted runners for that reason. Never enable them for forks. `pnpm workflows:check` fails the build if a workflow that can reach a self-hosted runner is ever triggered by a pull request or another event an outsider can cause, which matters most once the repository is public.
+- **The Docker socket on build runners.** The full tier's `kit-ci` runners mount it, which is root on that node. They run only your own workflows on `main`; CI for pull requests runs on GitHub-hosted runners for that reason. Never enable them for forks. `pnpm workflows:check` fails the build if a workflow that can reach a self-hosted runner is ever triggered by a pull request or another event an outsider can cause, which matters most once the repository is public. <!-- kit:github -->
+- **`infra/.deploy` is a key to the server.** It holds the deploy key and the app's secrets in plain text. It is gitignored; do not share it, and re-run `pnpm bootstrap` to replace the key.
 - **Docker access is root.** The lite deploy user and any Swarm manager credential can start a privileged container. The forced SSH command only removes the shell, not the power over Docker.
 - **No WAF, no DDoS protection, no per-tenant isolation.** Put a CDN in front for public launches.
 - **Apps share one overlay network** (`kit-platform`). A compromised app can reach other apps' ports. Databases are on per-app private networks, not on that one.
-- **No required reviewers on production** on the GitHub free plan. The `-staged` mark and the tag are the gate; with a paid plan, add environment protection rules.
+- **No required reviewers on production** on the GitHub free plan. The `-staged` mark and the tag are the gate; with a paid plan, add environment protection rules. <!-- kit:github -->
 - **Keycloak, observability and Harbor's scanner** are provided and validated offline but have not been load- or failure-tested on a multi-node Swarm.
 - **Desktop and mobile binaries** are unsigned until you supply signing certificates.
 
@@ -37,7 +40,7 @@ Rotate on a schedule (at least yearly) and **immediately** when someone with acc
 
 | Secret                  | How                                                                                                                                                                                                                                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Database password       | The password lives inside Postgres too, so changing only the secret locks the app out. First `ALTER USER kit PASSWORD '<new>'` in the database, then update the value in Infisical (or the GitHub secret in the lite tier), then redeploy. Old hashed secrets can be removed with `docker secret rm` once no service uses them |
+| Database password       | The password lives inside Postgres too, so changing only the secret locks the app out. First `ALTER USER kit PASSWORD '<new>'` in the database, then update the value in Infisical (or `infra/.deploy/env` or the GitHub secret in the lite tier), then redeploy. Old hashed secrets can be removed with `docker secret rm` once no service uses them |
 | Third-party API keys    | Create the new key at the provider, update Infisical or GitHub, redeploy, then revoke the old key                                                                                                                                                                                                                              |
 | Registry credentials    | Create a new Harbor robot account (or GHCR token), update `HARBOR_USERNAME` / `HARBOR_PASSWORD` in Infisical `/ci`, revoke the old one                                                                                                                                                                                         |
 | cosign key pair         | Generate a new pair, update `COSIGN_PRIVATE_KEY`, `COSIGN_PASSWORD` and `COSIGN_PUBLIC_KEY`. Images signed with the old key fail verification, so promote only commits built after the change                                                                                                                                  |

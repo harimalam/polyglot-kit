@@ -28,6 +28,7 @@ const pnpmBuiltins = new Set([
 	"remove",
 	"exec",
 	"dlx",
+	"audit",
 	"approve-builds",
 	"peers",
 	"deploy",
