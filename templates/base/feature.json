@@ -1,0 +1,113 @@
+[
+	{
+		"id": "ai",
+		"order": 10,
+		"title": "AI",
+		"description": "The generate demo in web, mobile and desktop, its contracts and hooks, and (FastAPI stack) the API's own AI module. Its part `ai-service` is the separate Python gRPC service the NestJS API calls",
+		"paths": [
+			"packages/contracts/src/ai.ts",
+			"packages/features/src/use-generate.ts",
+			"packages/features/src/use-generate-stream.ts",
+			"packages/features/src/use-generate-stream.test.tsx",
+			"packages/api-client/src/index.test.ts",
+			"apps/web/src/app/demo",
+			"apps/web/src/components/generate-demo.tsx",
+			"apps/desktop/src/generate-demo.tsx",
+			"apps/mobile/src/app/demo.tsx"
+		],
+		"json": [
+			{
+				"file": "packages/api-client/package.json",
+				"set": [
+					"scripts",
+					"test"
+				],
+				"value": "vitest run --passWithNoTests"
+			},
+			{
+				"file": "packages/features/package.json",
+				"set": [
+					"scripts",
+					"test"
+				],
+				"value": "vitest run --passWithNoTests"
+			},
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"ANTHROPIC_API_KEY",
+					"AI_MODEL"
+				]
+			}
+		],
+		"implies": [
+			"ai-service"
+		]
+	},
+	{
+		"id": "monitoring",
+		"order": 170,
+		"title": "Monitoring",
+		"description": "Grafana, Loki, Tempo and Prometheus: a local OpenTelemetry stack for development and the self-hosted observability stack",
+		"paths": [
+			"infra/observability"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"GRAFANA_PORT",
+					"OTLP_GRPC_PORT",
+					"OTLP_HTTP_PORT"
+				]
+			}
+		],
+		"edits": [
+			{
+				"file": "infra/scripts/up.sh",
+				"from": "|observability",
+				"to": ""
+			},
+			{
+				"file": "docs/development.md",
+				"from": " and Grafana with OTLP (3030, 4317, 4318)",
+				"to": ""
+			}
+		]
+	},
+	{
+		"id": "scan",
+		"order": 180,
+		"title": "Image scanning",
+		"description": "Trivy scan of every image in CI (warns on the one-VM tier, blocks outside dev on the full platform)",
+		"edits": [
+			{
+				"file": "docs/infrastructure.md",
+				"from": "build once (scan, sign)",
+				"to": "build once (sign)"
+			},
+			{
+				"file": "docs/infrastructure.md",
+				"from": "push `:<sha>`, scan, sign",
+				"to": "push `:<sha>`, sign"
+			},
+			{
+				"file": "docs/hackathon.md",
+				"from": "Images in GHCR, scanned by Trivy ",
+				"to": "Images in GHCR "
+			}
+		]
+	},
+	{
+		"id": "python",
+		"order": 240,
+		"title": "Python toolchain",
+		"description": "Python and uv in mise.toml: kept while the AI service or the FastAPI API is"
+	}
+]

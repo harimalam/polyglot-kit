@@ -1,0 +1,6 @@
+{
+	"target": "services/ai-grpc",
+	"include": {
+		"../shared/ai_providers.py": "src/ai_grpc/providers.py"
+	}
+}

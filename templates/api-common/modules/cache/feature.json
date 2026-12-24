@@ -1,0 +1,67 @@
+[
+	{
+		"id": "cache",
+		"order": 90,
+		"title": "Valkey cache",
+		"description": "Cache module and the API's Valkey in dev and deploy stacks",
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"VALKEY_HOST",
+					"VALKEY_PORT",
+					"VALKEY_PASSWORD",
+					"VALKEY_PASSWORD_FILE"
+				]
+			}
+		],
+		"implies": [
+			"cache-host"
+		]
+	},
+	{
+		"id": "cache-host",
+		"order": 100,
+		"title": "Bundled Valkey service",
+		"description": "The Valkey container in dev and the deploy stack. Remove it to use your own Valkey or Redis (Upstash, ElastiCache...) through VALKEY_HOST",
+		"paths": [
+			"apps/api/compose.dev.cache.yaml"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"API_VALKEY_PORT"
+				]
+			}
+		],
+		"edits": [
+			{
+				"file": "apps/api/stack.yaml",
+				"from": "VALKEY_HOST: api-valkey",
+				"to": "VALKEY_HOST: ${VALKEY_HOST:?set VALKEY_HOST to your Valkey or Redis host}"
+			},
+			{
+				"file": ".env.example",
+				"from": "# Cache (Valkey from compose.dev.yaml). Unset VALKEY_HOST to run without one.",
+				"to": "# Cache: your own Valkey or Redis (Upstash, ElastiCache...). Unset VALKEY_HOST to run without one."
+			},
+			{
+				"file": ".env.example",
+				"from": "VALKEY_HOST=127.0.0.1\nVALKEY_PORT=6381\n",
+				"to": "# VALKEY_HOST=cache.example.com\n# VALKEY_PORT=6379\n"
+			},
+			{
+				"file": "docs/development.md",
+				"from": " (`6381` for the `compose.dev.yaml` one)",
+				"to": ""
+			}
+		]
+	}
+]

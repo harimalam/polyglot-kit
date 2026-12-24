@@ -23,8 +23,35 @@ To check a change: `pnpm dev:template && cd out && mise run setup && pnpm check`
 
 ## Adding a template
 
-Add `templates/<name>/` as above. Two files writing the same path is an error. To make it a choice in
-the CLI, also list its paths in `templates/base/root/tools/kit/features.ts`.
+Add `templates/<name>/` as above. Two files writing the same path is an error.
+
+`feature.json` (in a template or a module) says what can be removed: an array of `{ "id", "paths", "json",
+"edits", ... }`. Folders that use the same id add to one feature. `compose.mjs` collects them into
+`tools/kit/features.json`.
+
+### A new API stack
+
+`templates/go/` with this `template.json`, and a `feature.json` that gives `api-go` a title, a
+description and an `order` after the other stacks:
+
+```json
+{ "target": "apps/api", "stack": { "slot": "api", "feature": "api-go", "label": "Go", "hint": "..." } }
+```
+
+```json
+[{ "id": "api-go", "order": 235, "title": "API stack: Go", "description": "The Go API" }]
+```
+
+The CLI then offers it, and `pnpm kit` can switch to it. Its modules go in `modules/<name>/`, each with a
+`feature.json` naming its files under `optionalPaths`. Still by hand: a tool it needs in
+`templates/base/root/mise.toml`, its variables in `.env.example`, and a line in the CI matrix.
+
+### FastAPI
+
+`templates/fastapi/` is the one Python template. `app/` and `modules/` are the API; `ai-service/` is the
+gRPC service the NestJS API calls. The model code is written once in `shared/ai_providers.py`, and each
+`template.json` copies it in with `"include"`. A project gets one of the two: AI inside the FastAPI API, or
+the AI service next to NestJS.
 
 ## Lockfile
 

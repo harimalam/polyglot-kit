@@ -1,0 +1,17 @@
+[
+	{
+		"id": "auth",
+		"paths": [
+			"apps/api/src/auth"
+		],
+		"json": [
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"dependencies",
+					"jose"
+				]
+			}
+		]
+	}
+]

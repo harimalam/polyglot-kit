@@ -1,0 +1,134 @@
+[
+	{
+		"id": "ai-service",
+		"order": 20,
+		"title": "AI service",
+		"description": "The separate Python (FastAPI + gRPC) service, the proto contracts and the NestJS API's gRPC client. Not used with the FastAPI stack, which has AI in the API itself",
+		"paths": [
+			"services/ai-grpc",
+			"packages/proto",
+			".github/workflows/deploy-ai.yml"
+		],
+		"json": [
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"proto:gen"
+				]
+			},
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"lint:proto"
+				]
+			},
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"lint:py"
+				]
+			},
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"docker:build:ai"
+				]
+			},
+			{
+				"file": "package.json",
+				"set": [
+					"scripts",
+					"docker:build"
+				],
+				"value": "pnpm docker:build:api && pnpm docker:build:web"
+			},
+			{
+				"file": "package.json",
+				"replace": [
+					"scripts",
+					"check"
+				],
+				"from": " && pnpm lint:py && pnpm lint:proto",
+				"to": ""
+			},
+			{
+				"file": "biome.json",
+				"drop": [
+					"files",
+					"includes"
+				],
+				"values": [
+					"!services/ai-grpc/uv.lock"
+				]
+			},
+			{
+				"file": "turbo.json",
+				"delete": [
+					"tasks",
+					"proto:gen"
+				]
+			},
+			{
+				"file": "turbo.json",
+				"drop": [
+					"tasks",
+					"build",
+					"dependsOn"
+				],
+				"values": [
+					"proto:gen"
+				]
+			},
+			{
+				"file": "turbo.json",
+				"drop": [
+					"tasks",
+					"test",
+					"dependsOn"
+				],
+				"values": [
+					"proto:gen"
+				]
+			},
+			{
+				"file": "turbo.json",
+				"drop": [
+					"tasks",
+					"dev",
+					"dependsOn"
+				],
+				"values": [
+					"proto:gen"
+				]
+			},
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"AI_GRPC_ADDRESS",
+					"AI_GRPC_TIMEOUT_MS",
+					"AI_GRPC_STREAM_TIMEOUT_MS",
+					"GRPC_ADDRESS",
+					"AI_VALKEY_PORT",
+					"AI_POSTGRES_PORT"
+				]
+			}
+		],
+		"needsStack": {
+			"stack": "api-nest",
+			"message": "The AI service is the NestJS API's backend. FastAPI has AI in the API: add `ai` instead."
+		}
+	},
+	{
+		"id": "python",
+		"removedWithAll": [
+			"ai-service"
+		]
+	}
+]

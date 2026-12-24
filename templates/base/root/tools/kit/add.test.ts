@@ -12,10 +12,15 @@ import { test } from "node:test";
 import { featuresAfterAdd, merge, removedFor } from "./add.ts";
 import { features } from "./features.ts";
 
+// What a NestJS project has removed: every other API stack, however many there are.
+const unused = features
+	.filter((f) => f.stack && !f.stack.default)
+	.map((f) => f.id);
+
 test("adding a desktop shell also brings desktop, but not the other shell", () => {
 	const keep = featuresAfterAdd(
 		features,
-		["desktop", "tauri", "electron", "api-fastapi"],
+		["desktop", "tauri", "electron", ...unused],
 		["tauri"],
 	);
 	assert.ok(keep.includes("desktop") && keep.includes("tauri"));
@@ -25,14 +30,14 @@ test("adding a desktop shell also brings desktop, but not the other shell", () =
 test("adding desktop alone brings both shells", () => {
 	const keep = featuresAfterAdd(
 		features,
-		["desktop", "tauri", "electron", "api-fastapi"],
+		["desktop", "tauri", "electron", ...unused],
 		["desktop"],
 	);
 	assert.ok(keep.includes("tauri") && keep.includes("electron"));
 });
 
 test("adding a module brings its bundled service; adding only the service brings the module", () => {
-	const gone = ["database", "database-host", "api-fastapi"];
+	const gone = ["database", "database-host", ...unused];
 	const whole = featuresAfterAdd(features, gone, ["database"]);
 	assert.ok(whole.includes("database") && whole.includes("database-host"));
 	const part = featuresAfterAdd(features, gone, ["database-host"]);
@@ -128,15 +133,23 @@ test("adding `ai` to a FastAPI project does not bring back the NestJS AI service
 		paths: [],
 		...extra,
 	});
+	const stack = { slot: "api", default: false, label: "", hint: "" };
 	const all = [
 		mk("ai", { implies: ["ai-service"] }),
-		mk("ai-service"),
-		mk("api-fastapi", { excludes: ["ai-service"] }),
+		mk("ai-service", {
+			needsStack: {
+				stack: "api-nest",
+				message: "The AI service is the NestJS API's backend.",
+			},
+		}),
+		mk("api-nest", { stack }),
+		mk("api-fastapi", { stack, excludes: ["ai-service"] }),
 	];
-	const keep = featuresAfterAdd(all, ["ai", "ai-service"], ["ai"]);
+	const keep = featuresAfterAdd(all, ["ai", "ai-service", "api-nest"], ["ai"]);
 	assert.deepEqual(keep.sort(), ["ai", "api-fastapi"]);
 	assert.throws(
-		() => featuresAfterAdd(all, ["ai", "ai-service"], ["ai-service"]),
+		() =>
+			featuresAfterAdd(all, ["ai", "ai-service", "api-nest"], ["ai-service"]),
 		/NestJS API's backend/,
 	);
 });

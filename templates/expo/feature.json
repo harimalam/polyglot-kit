@@ -1,0 +1,68 @@
+[
+	{
+		"id": "mobile",
+		"order": 30,
+		"title": "Mobile app",
+		"description": "Expo / React Native app (iOS and Android)",
+		"paths": [
+			"apps/mobile"
+		],
+		"json": [
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"dev:mobile"
+				]
+			},
+			{
+				"file": "biome.json",
+				"drop": [
+					"files",
+					"includes"
+				],
+				"values": [
+					"!apps/mobile/assets"
+				]
+			},
+			{
+				"file": "biome.json",
+				"drop": [
+					"overrides"
+				],
+				"values": [
+					{
+						"includes": [
+							"apps/mobile/**"
+						],
+						"linter": {
+							"rules": {
+								"correctness": {
+									"noReactNativeRawText": "off"
+								}
+							}
+						}
+					}
+				]
+			},
+			{
+				"file": "package.json",
+				"replace": [
+					"scripts",
+					"dev"
+				],
+				"from": " --filter=!mobile",
+				"to": ""
+			},
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"EXPO_PUBLIC_API_URL"
+				]
+			}
+		]
+	}
+]

@@ -1,0 +1,9 @@
+[
+	{
+		"id": "auth",
+		"optionalPaths": [
+			"apps/api/src/api_app/auth",
+			"apps/api/tests/test_auth.py"
+		]
+	}
+]

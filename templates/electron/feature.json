@@ -1,0 +1,92 @@
+[
+	{
+		"id": "electron",
+		"order": 60,
+		"title": "Desktop shell: Electron",
+		"description": "Electron shell (Chromium + Node), one identical webview on every OS; released by electron-v* tags",
+		"paths": [
+			"apps/desktop/electron",
+			"apps/desktop/electron-builder.yml",
+			"apps/desktop/vite.electron.config.ts",
+			".github/workflows/release-electron.yml"
+		],
+		"json": [
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"dev:electron"
+				]
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"main"
+				]
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"scripts",
+					"build:electron"
+				]
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"scripts",
+					"electron:dev"
+				]
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"scripts",
+					"electron:pack"
+				]
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"replace": [
+					"scripts",
+					"typecheck"
+				],
+				"from": " && tsc --noEmit -p electron",
+				"to": ""
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"devDependencies",
+					"electron"
+				]
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"devDependencies",
+					"electron-builder"
+				]
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"devDependencies",
+					"@types/node"
+				]
+			}
+		],
+		"edits": [
+			{
+				"file": "apps/api/stack.yaml",
+				"from": ",app://bundle",
+				"to": ""
+			},
+			{
+				"file": ".env.example",
+				"from": ",app://bundle",
+				"to": ""
+			}
+		]
+	}
+]

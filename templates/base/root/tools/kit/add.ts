@@ -98,12 +98,20 @@ export function featuresAfterAdd(
 			};
 			drop(other);
 		}
-	// The NestJS API reaches the AI endpoints through the AI service: switching back brings it with `ai`.
-	if (kept.has("api-nest") && kept.has("ai")) kept.add("ai-service");
-	if (kept.has("api-fastapi") && kept.has("ai-service"))
-		throw new Error(
-			"The AI service is the NestJS API's backend. FastAPI has AI in the API: add `ai` instead.",
+	// A part that needs one stack (the AI service needs NestJS) returns with its whole on that stack.
+	for (const part of all) {
+		const needs = part.needsStack;
+		if (!needs) continue;
+		const whole = all.some(
+			(f) => kept.has(f.id) && f.implies?.includes(part.id),
 		);
+		if (kept.has(needs.stack) && whole) kept.add(part.id);
+		const slot = all.find((f) => f.id === needs.stack)?.stack?.slot;
+		const other = all.some(
+			(f) => kept.has(f.id) && f.id !== needs.stack && f.stack?.slot === slot,
+		);
+		if (other && kept.has(part.id)) throw new Error(needs.message);
+	}
 	return [...kept];
 }
 

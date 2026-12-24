@@ -115,8 +115,11 @@ function relockPython(root: string) {
 function describe(root: string, ids: string[]) {
 	const preview = plan(root, features, ids);
 	const gone = new Set([...readState(root).removed, ...preview.removed]);
-	if (gone.has("api-nest") && gone.has("api-fastapi") && !gone.has("api"))
-		throw new Error("Keep one API stack: NestJS or FastAPI.");
+	const stacks = features.filter((f) => f.stack?.slot === "api");
+	if (stacks.every((f) => gone.has(f.id)) && !gone.has("api"))
+		throw new Error(
+			`Keep one API stack: ${stacks.map((f) => f.stack?.label).join(" or ")}.`,
+		);
 	if (gone.has("web") && gone.has("api"))
 		throw new Error(
 			"Keep at least one of web or api: a project needs an app to run.",
@@ -285,6 +288,27 @@ async function chooseInteractively(): Promise<string[]> {
 	}
 }
 
+/**
+ * The template carries every stack of a slot and a project keeps one: the default, or, when that one is
+ * named for removal, the first other one that is not. What needs another stack goes too.
+ */
+function oneStackPerSlot(ids: string[]): string[] {
+	const out = new Set(ids);
+	const stacks = features.filter((f) => f.stack);
+	for (const slot of new Set(stacks.map((f) => f.stack?.slot))) {
+		const inSlot = stacks.filter((f) => f.stack?.slot === slot);
+		const fallback = inSlot.find((f) => f.stack?.default);
+		const keep =
+			fallback && out.has(fallback.id)
+				? inSlot.find((f) => !out.has(f.id))
+				: fallback;
+		if (keep) for (const f of inSlot) if (f !== keep) out.add(f.id);
+	}
+	for (const f of features)
+		if (f.needsStack && out.has(f.needsStack.stack)) out.add(f.id);
+	return [...out];
+}
+
 async function main() {
 	const { values, positionals } = parseArgs({
 		allowPositionals: true,
@@ -363,12 +387,7 @@ async function main() {
 		} else {
 			throw new Error("Not interactive: pass --preset <name> or --without a,b");
 		}
-		// The template carries both API stacks: NestJS stays unless the project asks for FastAPI.
-		if (!ids.includes("api-nest") && !ids.includes("api-fastapi"))
-			ids = [...ids, "api-fastapi"];
-		// The AI service is the NestJS API's gRPC backend; FastAPI has its AI module in the API.
-		if (ids.includes("api-nest") && !ids.includes("ai-service"))
-			ids = [...ids, "ai-service"];
+		ids = oneStackPerSlot(ids);
 		removeFeatures(root, ids, {
 			...flags,
 			yes:

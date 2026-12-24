@@ -1,0 +1,63 @@
+[
+	{
+		"id": "tauri",
+		"order": 50,
+		"title": "Desktop shell: Tauri",
+		"description": "Tauri 2 (Rust) shell, small installers and the system webview; released by tauri-v* tags",
+		"paths": [
+			"apps/desktop/src-tauri",
+			".github/workflows/release-tauri.yml"
+		],
+		"json": [
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"dev:tauri"
+				]
+			},
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"lint:rust"
+				]
+			},
+			{
+				"file": "package.json",
+				"replace": [
+					"scripts",
+					"check"
+				],
+				"from": " && pnpm lint:rust",
+				"to": ""
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"scripts",
+					"tauri"
+				]
+			},
+			{
+				"file": "apps/desktop/package.json",
+				"delete": [
+					"devDependencies",
+					"@tauri-apps/cli"
+				]
+			}
+		],
+		"edits": [
+			{
+				"file": "apps/api/stack.yaml",
+				"from": "tauri://localhost,http://tauri.localhost,",
+				"to": ""
+			},
+			{
+				"file": ".env.example",
+				"from": "tauri://localhost,http://tauri.localhost,",
+				"to": ""
+			}
+		]
+	}
+]

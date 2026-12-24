@@ -205,7 +205,11 @@ export interface Feature {
 	 * chosen (removing "api-nest" puts the FastAPI tree at apps/api). The feature's own `paths` are
 	 * deleted first, so only what it names is replaced.
 	 */
-	moves?: { from: string; to: string }[];
+	moves?: { from: string; to: string; feature?: string }[];
+	/** Set on the choices for a slot (the API stacks): exactly one is kept. */
+	stack?: { slot: string; default: boolean; label: string; hint: string };
+	/** Only works with one stack of a slot. */
+	needsStack?: { stack: string; message: string };
 	/** Features that cannot be kept together with this one: adding this one removes them. */
 	excludes?: string[];
 	/** Exact text substitutions in non-JSON files (a value shared by several features). Skipped if absent. */
@@ -301,6 +305,8 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 		for (const path of feature.paths)
 			rmSync(join(root, path), { recursive: true, force: true });
 		for (const move of feature.moves ?? []) {
+			// With several alternatives, only the one being kept moves in; the rest are deleted below.
+			if (move.feature && removed.has(move.feature)) continue;
 			if (!existsSync(join(root, move.from))) continue;
 			cpSync(join(root, move.from), join(root, move.to), {
 				recursive: true,
@@ -378,7 +384,8 @@ export function doctor(
 	// A stack switch rewrites its destination and consumes its source, so neither is a fault.
 	const moves = features
 		.filter((f) => removed.has(f.id))
-		.flatMap((f) => f.moves ?? []);
+		.flatMap((f) => f.moves ?? [])
+		.filter((m) => !m.feature || !removed.has(m.feature));
 	const switching = new Set(
 		features
 			.filter((f) => removed.has(f.id) && f.moves?.length)

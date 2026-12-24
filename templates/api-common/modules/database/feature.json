@@ -1,0 +1,70 @@
+[
+	{
+		"id": "database",
+		"order": 70,
+		"title": "PostgreSQL + Drizzle",
+		"description": "Database module, schema, migrations and the API's Postgres in dev and deploy stacks",
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"DB_HOST",
+					"DB_PORT",
+					"DB_USER",
+					"DB_NAME",
+					"DB_PASSWORD",
+					"DB_PASSWORD_FILE",
+					"DB_MIGRATE_ON_START"
+				]
+			}
+		],
+		"implies": [
+			"database-host"
+		]
+	},
+	{
+		"id": "database-host",
+		"order": 80,
+		"title": "Bundled PostgreSQL service",
+		"description": "The Postgres container in dev and the deploy stack. Remove it to use your own server (RDS, Neon, Supabase...) through DB_HOST",
+		"paths": [
+			"apps/api/compose.dev.database.yaml"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"API_POSTGRES_PORT"
+				]
+			}
+		],
+		"edits": [
+			{
+				"file": "apps/api/stack.yaml",
+				"from": "DB_HOST: api-postgres",
+				"to": "DB_HOST: ${DB_HOST:?set DB_HOST to your PostgreSQL host}"
+			},
+			{
+				"file": ".env.example",
+				"from": "# PostgreSQL (the compose.dev.yaml database: `pnpm infra:dev`). Leave DB_HOST unset to run without one.",
+				"to": "# PostgreSQL: your own server (RDS, Neon, Supabase...). Leave DB_HOST unset to run without one."
+			},
+			{
+				"file": ".env.example",
+				"from": "DB_HOST=127.0.0.1\nDB_PORT=5441\nDB_USER=kit\nDB_NAME=api\nDB_PASSWORD=kit\n",
+				"to": "# DB_HOST=db.example.com\n# DB_PORT=5432\n# DB_USER=app\n# DB_NAME=app\n# DB_PASSWORD=\n"
+			},
+			{
+				"file": "docs/development.md",
+				"from": " (`5441` for the `compose.dev.yaml` database)",
+				"to": ""
+			}
+		]
+	}
+]

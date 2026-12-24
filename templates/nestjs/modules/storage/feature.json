@@ -1,0 +1,25 @@
+[
+	{
+		"id": "storage",
+		"paths": [
+			"apps/api/src/storage",
+			"apps/api/test/storage.integration.spec.ts"
+		],
+		"json": [
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"dependencies",
+					"@aws-sdk/client-s3"
+				]
+			},
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"dependencies",
+					"@aws-sdk/s3-request-presigner"
+				]
+			}
+		]
+	}
+]

@@ -1,0 +1,52 @@
+[
+	{
+		"id": "api",
+		"order": 210,
+		"title": "API (NestJS)",
+		"description": "apps/api, its image, stack and deploy workflow, and everything that lives in the API: database, cache, mail, storage, auth and the AI service",
+		"paths": [
+			"apps/api",
+			"docs/api-modules.md",
+			".github/workflows/deploy-api.yml"
+		],
+		"json": [
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"docker:build:api"
+				]
+			},
+			{
+				"file": "package.json",
+				"replace": [
+					"scripts",
+					"docker:build"
+				],
+				"from": "pnpm docker:build:api && ",
+				"to": ""
+			},
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"CORS_ORIGINS",
+					"CORS_EXTRA_ORIGINS",
+					"LOG_LEVEL",
+					"THROTTLE_LIMIT",
+					"THROTTLE_TTL_MS"
+				]
+			}
+		],
+		"implies": [
+			"ai",
+			"database",
+			"cache",
+			"mail",
+			"storage",
+			"auth"
+		]
+	}
+]

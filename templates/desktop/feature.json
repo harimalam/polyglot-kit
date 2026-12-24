@@ -1,0 +1,40 @@
+[
+	{
+		"id": "desktop",
+		"order": 40,
+		"title": "Desktop app",
+		"description": "Desktop app for macOS, Windows and Linux (64-bit): one Vite + React frontend with a Tauri shell, an Electron shell, or both. Remove `tauri` or `electron` to pick one; removing both removes this too",
+		"paths": [
+			"apps/desktop",
+			"docs/desktop.md"
+		],
+		"json": [
+			{
+				"file": "package.json",
+				"replace": [
+					"scripts",
+					"dev"
+				],
+				"from": " --filter=!desktop",
+				"to": ""
+			},
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"VITE_API_URL"
+				]
+			}
+		],
+		"implies": [
+			"tauri",
+			"electron"
+		],
+		"removedWithAll": [
+			"tauri",
+			"electron"
+		]
+	}
+]
