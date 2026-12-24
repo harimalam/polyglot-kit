@@ -711,9 +711,7 @@ async function checkWithout(prepared, without) {
 	const list = join(prepared, "tools", "kit", "features.json");
 	if (!existsSync(list)) return; // a release too old to say
 	const known = JSON.parse(readFileSync(list, "utf8")).map((f) => f.id);
-	const unknown = without
-		.split(",")
-		.filter((id) => id && !known.includes(id));
+	const unknown = without.split(",").filter((id) => id && !known.includes(id));
 	if (unknown.length)
 		fail(
 			`unknown --without name: ${unknown.join(", ")}. Choose from: ${known.join(", ")}`,
@@ -861,8 +859,7 @@ async function main() {
 			? readmeText
 			: "";
 	const keepReadme = () => {
-		if (ownReadme)
-			appendFileSync(join(dir, "README.md"), `\n${ownReadme}`);
+		if (ownReadme) appendFileSync(join(dir, "README.md"), `\n${ownReadme}`);
 	};
 	try {
 		cpSync(prepared, dir, { recursive: true, force: true });
