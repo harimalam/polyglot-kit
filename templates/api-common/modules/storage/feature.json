@@ -1,0 +1,60 @@
+[
+	{
+		"id": "storage",
+		"order": 130,
+		"title": "Object storage",
+		"description": "S3-compatible storage module (presigned URLs) and RustFS in dev",
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"STORAGE_BUCKET",
+					"STORAGE_ENDPOINT",
+					"STORAGE_REGION",
+					"STORAGE_ACCESS_KEY_ID",
+					"STORAGE_SECRET_ACCESS_KEY",
+					"STORAGE_SECRET_ACCESS_KEY_FILE",
+					"STORAGE_FORCE_PATH_STYLE"
+				]
+			}
+		],
+		"implies": [
+			"storage-host"
+		]
+	},
+	{
+		"id": "storage-host",
+		"order": 140,
+		"title": "Bundled S3 storage (RustFS)",
+		"description": "The RustFS container in dev. Remove it to use your own S3-compatible storage (AWS S3, R2, MinIO, SeaweedFS...)",
+		"paths": [
+			"apps/api/compose.dev.storage.yaml"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"API_STORAGE_PORT"
+				]
+			}
+		],
+		"edits": [
+			{
+				"file": ".env.example",
+				"from": "# Object storage (RustFS from compose.dev.yaml, S3-compatible). Create the bucket once, e.g. with any S3 client.\nSTORAGE_BUCKET=kit-dev\nSTORAGE_ENDPOINT=http://127.0.0.1:9000\nSTORAGE_ACCESS_KEY_ID=kit-dev\nSTORAGE_SECRET_ACCESS_KEY=kit-dev-secret\n",
+				"to": "# Object storage: your own S3-compatible service. Unset STORAGE_BUCKET disables it.\n# STORAGE_BUCKET=my-bucket\n# STORAGE_ENDPOINT=https://s3.example.com\n# STORAGE_ACCESS_KEY_ID=\n# STORAGE_SECRET_ACCESS_KEY=\n"
+			},
+			{
+				"file": "docs/development.md",
+				"from": "S3-compatible endpoint (RustFS `http://127.0.0.1:9000`); unset for AWS S3",
+				"to": "S3-compatible endpoint; unset for AWS S3"
+			}
+		]
+	}
+]

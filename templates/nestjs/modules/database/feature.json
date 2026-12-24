@@ -1,0 +1,65 @@
+[
+	{
+		"id": "database",
+		"paths": [
+			"apps/api/src/database",
+			"apps/api/drizzle",
+			"apps/api/drizzle.config.ts",
+			"apps/api/src/config/env.database.spec.ts",
+			"apps/api/test/database.integration.spec.ts"
+		],
+		"json": [
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"scripts",
+					"db:generate"
+				]
+			},
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"dependencies",
+					"@nestjs/drizzle"
+				]
+			},
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"dependencies",
+					"drizzle-orm"
+				]
+			},
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"dependencies",
+					"pg"
+				]
+			},
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"devDependencies",
+					"drizzle-kit"
+				]
+			},
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"devDependencies",
+					"@types/pg"
+				]
+			},
+			{
+				"file": "apps/api/package.json",
+				"drop": [
+					"files"
+				],
+				"values": [
+					"drizzle"
+				]
+			}
+		]
+	}
+]

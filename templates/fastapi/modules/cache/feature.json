@@ -1,0 +1,9 @@
+[
+	{
+		"id": "cache",
+		"optionalPaths": [
+			"apps/api/src/api_app/cache",
+			"apps/api/tests/test_cache.py"
+		]
+	}
+]

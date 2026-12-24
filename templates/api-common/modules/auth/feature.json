@@ -1,0 +1,39 @@
+[
+	{
+		"id": "auth",
+		"order": 150,
+		"title": "Keycloak authentication",
+		"description": "Token verification guard, roles, and the Keycloak stack",
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"KEYCLOAK_ISSUER",
+					"KEYCLOAK_AUDIENCE"
+				]
+			}
+		],
+		"implies": [
+			"auth-host"
+		]
+	},
+	{
+		"id": "auth-host",
+		"order": 160,
+		"title": "Bundled Keycloak",
+		"description": "The Keycloak stack (infra/keycloak). Remove it to use an identity provider you already run (any OpenID Connect issuer: Keycloak, Auth0, Entra...)",
+		"paths": [
+			"infra/keycloak"
+		],
+		"edits": [
+			{
+				"file": "infra/scripts/up.sh",
+				"from": "|keycloak",
+				"to": ""
+			}
+		]
+	}
+]

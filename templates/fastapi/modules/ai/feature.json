@@ -1,0 +1,9 @@
+[
+	{
+		"id": "ai",
+		"optionalPaths": [
+			"apps/api/src/api_app/ai",
+			"apps/api/tests/test_ai.py"
+		]
+	}
+]

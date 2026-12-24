@@ -1,0 +1,14 @@
+[
+	{
+		"id": "api-fastapi",
+		"order": 230,
+		"title": "API stack: FastAPI",
+		"description": "The FastAPI API (Python, uv). Removed by default; the template keeps it in stacks/api-fastapi until a project picks it"
+	},
+	{
+		"id": "python",
+		"removedWithAll": [
+			"api-fastapi"
+		]
+	}
+]

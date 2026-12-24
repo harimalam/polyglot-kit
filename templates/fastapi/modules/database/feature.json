@@ -1,0 +1,10 @@
+[
+	{
+		"id": "database",
+		"optionalPaths": [
+			"apps/api/src/api_app/database",
+			"apps/api/alembic.ini",
+			"apps/api/tests/test_database.py"
+		]
+	}
+]

@@ -1,0 +1,25 @@
+[
+	{
+		"id": "mail",
+		"paths": [
+			"apps/api/src/mail",
+			"apps/api/test/mail.integration.spec.ts"
+		],
+		"json": [
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"dependencies",
+					"nodemailer"
+				]
+			},
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"devDependencies",
+					"@types/nodemailer"
+				]
+			}
+		]
+	}
+]

@@ -1,0 +1,30 @@
+[
+	{
+		"id": "web",
+		"order": 200,
+		"title": "Web app (Next.js)",
+		"description": "apps/web, its image, stack and deploy workflow. Keep it unless this project is an API or mobile app only",
+		"paths": [
+			"apps/web",
+			".github/workflows/deploy-web.yml"
+		],
+		"json": [
+			{
+				"file": "package.json",
+				"delete": [
+					"scripts",
+					"docker:build:web"
+				]
+			},
+			{
+				"file": "package.json",
+				"replace": [
+					"scripts",
+					"docker:build"
+				],
+				"from": " && pnpm docker:build:web",
+				"to": ""
+			}
+		]
+	}
+]

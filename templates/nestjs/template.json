@@ -1,3 +1,10 @@
 {
-	"target": "apps/api"
+	"target": "apps/api",
+	"stack": {
+		"slot": "api",
+		"feature": "api-nest",
+		"label": "NestJS",
+		"hint": "recommended: TypeScript, every module is ready",
+		"default": true
+	}
 }

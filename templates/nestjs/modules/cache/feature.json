@@ -1,0 +1,18 @@
+[
+	{
+		"id": "cache",
+		"paths": [
+			"apps/api/src/cache",
+			"apps/api/test/cache.integration.spec.ts"
+		],
+		"json": [
+			{
+				"file": "apps/api/package.json",
+				"delete": [
+					"dependencies",
+					"ioredis"
+				]
+			}
+		]
+	}
+]

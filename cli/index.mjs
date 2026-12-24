@@ -341,8 +341,33 @@ function cancelled(value) {
 	return value;
 }
 
+/** Releases before 2.3.0 do not list their API stacks: these are the two they have. */
+const OLD_STACKS = [
+	{
+		id: "api-nest",
+		label: "NestJS",
+		hint: "recommended: TypeScript, every module is ready",
+		default: true,
+	},
+	{
+		id: "api-fastapi",
+		label: "FastAPI",
+		hint: "Python, one language with your AI code; database, cache, mail, storage, auth and AI included",
+	},
+];
+
+/** The API stacks of the template in `dir`: every templates/ folder that declares one. */
+function apiStacks(dir) {
+	const file = join(dir, "tools", "kit", "features.json");
+	if (!existsSync(file)) return OLD_STACKS;
+	const found = JSON.parse(readFileSync(file, "utf8"))
+		.filter((f) => f.stack?.slot === "api")
+		.map((f) => ({ id: f.id, ...f.stack }));
+	return found.length ? found : OLD_STACKS;
+}
+
 /** Ask the questions; returns the kit CLI arguments that apply the answers plus a short description. */
-async function ask() {
+async function ask(stacks) {
 	const preset = cancelled(
 		await p.select({
 			message: "What are you building?",
@@ -371,24 +396,18 @@ async function ask() {
 			},
 		}),
 	);
-	let stack = "nest";
+	const defaultStack = (stacks.find((s) => s.default) ?? stacks[0]).id;
+	let stack = defaultStack;
 	if (apps.includes("api")) {
 		stack = cancelled(
 			await p.select({
 				message: "API: which stack?",
-				options: [
-					{
-						value: "nest",
-						label: "NestJS",
-						hint: "recommended: TypeScript, every module is ready",
-					},
-					{
-						value: "fastapi",
-						label: "FastAPI",
-						hint: "Python, one language with your AI code; database, cache, mail, storage, auth and AI included",
-					},
-				],
-				initialValue: "nest",
+				options: stacks.map((s) => ({
+					value: s.id,
+					label: s.label,
+					hint: s.hint,
+				})),
+				initialValue: defaultStack,
 			}),
 		);
 	}
@@ -426,7 +445,7 @@ async function ask() {
 						(hasApi || !API_ADDON_IDS.includes(f.value)) &&
 						(hasUi || f.value !== "frontend-skills"),
 				).map((f) =>
-					f.value === "database" && stack === "fastapi"
+					f.value === "database" && stack === "api-fastapi"
 						? { ...f, hint: "PostgreSQL + SQLAlchemy, Alembic migrations" }
 						: f,
 				),
@@ -469,7 +488,9 @@ async function ask() {
 	const kept = [...apps, ...addons];
 	const without = ALL_IDS.filter((id) => !kept.includes(id));
 	without.push(...external);
-	if (stack === "fastapi") without.push("api-nest");
+	// The default stack stays unless named; naming it means naming every stack that was not picked.
+	if (stack !== defaultStack)
+		without.push(...stacks.filter((s) => s.id !== stack).map((s) => s.id));
 	if (shell === "tauri") without.push("electron");
 	if (shell === "electron") without.push("tauri");
 	const keptNames = FEATURES.filter((f) => kept.includes(f.value)).map((f) =>
@@ -480,20 +501,25 @@ async function ask() {
 	return {
 		kitArgs: ["--without", without.join(",")],
 		environments,
-		summary: `Custom: ${keptNames.map((n) => (n === "API" && stack === "fastapi" ? "API (FastAPI)" : n)).join(", ") || "core only"}${external.length ? ` (own: ${external.map((id) => id.replace("-host", "")).join(", ")})` : ""}; environments ${environments}`,
+		summary: `Custom: ${keptNames.map((n) => (n === "API" && stack !== defaultStack
+				? `API (${stacks.find((s) => s.id === stack)?.label})`
+				: n)).join(", ") || "core only"}${external.length ? ` (own: ${external.map((id) => id.replace("-host", "")).join(", ")})` : ""}; environments ${environments}`,
 	};
 }
 
 /** A README for the new project, listing only what it still contains (the template's own README is about the template). */
-function projectReadme(dir, name, source) {
+function projectReadme(dir, name, source, stacks) {
 	const has = (rel) => existsSync(join(dir, rel));
+	const state = join(dir, ".kit.json");
+	const removed = existsSync(state)
+		? (JSON.parse(readFileSync(state, "utf8")).removed ?? [])
+		: [];
+	const api = stacks.find((s) => !removed.includes(s.id))?.label;
 	const apps = [
 		["apps/web", "Next.js web app", "http://localhost:3000"],
 		[
 			"apps/api",
-			has("apps/api/pyproject.toml")
-				? "FastAPI backend-for-frontend"
-				: "NestJS backend-for-frontend",
+			`${api} backend-for-frontend`,
 			"http://localhost:3001",
 		],
 		["apps/mobile", "Expo mobile app (iOS, Android)", "`pnpm dev:mobile`"],
@@ -637,8 +663,22 @@ async function main() {
 	}
 	const dir = resolve(name);
 
+	// The template is fetched first: its folders decide what can be asked.
+	const prepared = mkdtempSync(join(tmpdir(), "create-kit-template-"));
+	process.on("exit", () => rmSync(prepared, { recursive: true, force: true }));
+	let ref = values.ref;
+	await step("Downloading the template", "Template downloaded", async () => {
+		if (!values.from) ref ??= await latestRef(values.repo);
+		await fetchInto(prepared, (source) =>
+			values.from
+				? fromLocal(values.from, source)
+				: download(values.repo, ref, source),
+		);
+	});
+	const stacks = apiStacks(prepared);
+
 	let choice;
-	if (interactive) choice = await ask();
+	if (interactive) choice = await ask(stacks);
 	else if (values.without !== undefined)
 		choice = {
 			kitArgs: ["--without", values.without],
@@ -671,15 +711,7 @@ async function main() {
 		.filter((name) => name.startsWith("LICENSE"))
 		.map((name) => [name, readFileSync(join(dir, name))]);
 	try {
-		let ref = values.ref;
-		await step("Downloading the template", "Template downloaded", async () => {
-			if (!values.from) ref ??= await latestRef(values.repo);
-			await fetchInto(dir, (source) =>
-				values.from
-					? fromLocal(values.from, source)
-					: download(values.repo, ref, source),
-			);
-		});
+		cpSync(prepared, dir, { recursive: true, force: true });
 		if (ref) p.log.info(`Template ${dim(`${values.repo}@${ref}`)}`);
 
 		if (ownLicenses.length) {
@@ -780,6 +812,7 @@ async function main() {
 						dir,
 						basename(dir),
 						ref ? `template ${ref}` : "local template",
+					stacks,
 					),
 				);
 				await sh("pnpm", ["exec", "biome", "format", "--write", "README.md"], {

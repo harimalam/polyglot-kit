@@ -1,0 +1,27 @@
+[
+	{
+		"id": "api-nest",
+		"order": 220,
+		"title": "API stack: NestJS",
+		"description": "The NestJS API (apps/api). Remove it to use the FastAPI stack instead; the AI service (a separate gRPC service) goes with it, because FastAPI has AI in the API itself",
+		"paths": [
+			"apps/api/.agents",
+			"apps/api/.claude",
+			"apps/api/.gitignore",
+			"apps/api/AGENTS.md",
+			"apps/api/CLAUDE.md",
+			"apps/api/Dockerfile",
+			"apps/api/nest-cli.json",
+			"apps/api/package.json",
+			"apps/api/src",
+			"apps/api/test",
+			"apps/api/tsconfig.build.json",
+			"apps/api/tsconfig.json",
+			"apps/api/vitest.config.e2e.ts",
+			"apps/api/vitest.config.ts",
+			"apps/api/drizzle",
+			"apps/api/drizzle.config.ts",
+			"docs/api-modules.md"
+		]
+	}
+]

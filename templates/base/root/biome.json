@@ -15,7 +15,8 @@
 			"!apps/mobile/assets",
 			"!**/public",
 			"!**/.claude",
-			"!**/.agents"
+			"!**/.agents",
+			"!tools/kit/features.json"
 		]
 	},
 	"formatter": {

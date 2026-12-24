@@ -1,3 +1,9 @@
 {
-	"target": "stacks/api-fastapi"
+	"target": "apps/api",
+	"stack": {
+		"slot": "api",
+		"feature": "api-fastapi",
+		"label": "FastAPI",
+		"hint": "Python, one language with your AI code; database, cache, mail, storage, auth and AI included"
+	}
 }

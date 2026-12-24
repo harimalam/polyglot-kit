@@ -1,0 +1,9 @@
+[
+	{
+		"id": "storage",
+		"optionalPaths": [
+			"apps/api/src/api_app/storage",
+			"apps/api/tests/test_storage.py"
+		]
+	}
+]

@@ -1,0 +1,61 @@
+[
+	{
+		"id": "mail",
+		"order": 110,
+		"title": "Mail",
+		"description": "Mail module (SMTP and Resend) and Mailpit in dev",
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"MAIL_PROVIDER",
+					"MAIL_FROM",
+					"SMTP_HOST",
+					"SMTP_PORT",
+					"SMTP_SECURE",
+					"SMTP_USER",
+					"SMTP_PASSWORD",
+					"SMTP_PASSWORD_FILE",
+					"RESEND_API_KEY",
+					"RESEND_API_KEY_FILE"
+				]
+			}
+		],
+		"implies": [
+			"mail-host"
+		]
+	},
+	{
+		"id": "mail-host",
+		"order": 120,
+		"title": "Bundled Mailpit",
+		"description": "The Mailpit container that catches mail in dev. Remove it to send through your own provider (Resend, SES, any SMTP server)",
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"MAILPIT_SMTP_PORT",
+					"MAILPIT_UI_PORT"
+				]
+			}
+		],
+		"edits": [
+			{
+				"file": ".env.example",
+				"from": "# Mail: Mailpit catches everything locally (UI http://localhost:8025). Production: smtp or resend.\nMAIL_PROVIDER=smtp\nMAIL_FROM=App <noreply@localhost>\nSMTP_HOST=127.0.0.1\nSMTP_PORT=1025\n",
+				"to": "# Mail: your own provider, smtp or resend. Unset means sending fails with a clear error.\n# MAIL_PROVIDER=smtp\n# MAIL_FROM=App <noreply@example.com>\n# SMTP_HOST=smtp.example.com\n# SMTP_PORT=587\n"
+			},
+			{
+				"file": "docs/development.md",
+				"from": "SMTP server (Mailpit in development)",
+				"to": "SMTP server"
+			}
+		]
+	}
+]

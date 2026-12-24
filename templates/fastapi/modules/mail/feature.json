@@ -1,0 +1,9 @@
+[
+	{
+		"id": "mail",
+		"optionalPaths": [
+			"apps/api/src/api_app/mail",
+			"apps/api/tests/test_mail.py"
+		]
+	}
+]
