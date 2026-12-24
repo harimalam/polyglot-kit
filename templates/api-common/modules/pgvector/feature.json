@@ -1,0 +1,11 @@
+[
+	{
+		"id": "pgvector",
+		"order": 145,
+		"title": "pgvector",
+		"description": "The vector extension in the API's Postgres. Needs the database",
+		"requires": [
+			"database"
+		]
+	}
+]

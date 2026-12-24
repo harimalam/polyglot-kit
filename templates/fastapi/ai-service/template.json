@@ -6,6 +6,7 @@
 		"../modules/database/app/src/api_app/database/connection.py": "src/ai_grpc/database/connection.py",
 		"../modules/cache/app/src/api_app/cache/__init__.py": "src/ai_grpc/cache/__init__.py",
 		"../modules/storage/app/src/api_app/storage/__init__.py": "src/ai_grpc/storage/__init__.py",
-		"../modules/vector/app/src/api_app/vector/__init__.py": "src/ai_grpc/vector/__init__.py"
+		"../modules/pgvector/app/src/api_app/pgvector/__init__.py": "src/ai_grpc/pgvector/__init__.py",
+		"../modules/qdrant/app/src/api_app/qdrant/__init__.py": "src/ai_grpc/qdrant/__init__.py"
 	}
 }

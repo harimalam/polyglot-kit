@@ -8,7 +8,9 @@ include:
   - apps/api/compose.dev.cache.yaml # kit:cache-host
   - apps/api/compose.dev.database.yaml # kit:database-host
   - apps/api/compose.dev.storage.yaml # kit:storage-host
+  - apps/api/compose.dev.qdrant.yaml # kit:qdrant-host
   - services/ai-grpc/compose.dev.cache.yaml # kit:ai-cache
+  - services/ai-grpc/compose.dev.qdrant.yaml # kit:ai-qdrant
   - services/ai-grpc/compose.dev.database.yaml # kit:ai-database
 
 services:

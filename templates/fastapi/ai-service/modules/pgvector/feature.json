@@ -1,0 +1,14 @@
+[
+	{
+		"id": "ai-pgvector",
+		"order": 34,
+		"title": "AI service: pgvector",
+		"description": "The vector extension in the AI service's Postgres",
+		"requires": [
+			"ai-database"
+		],
+		"paths": [
+			"services/ai-grpc/src/ai_grpc/pgvector"
+		]
+	}
+]

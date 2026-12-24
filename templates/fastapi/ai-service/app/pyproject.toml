@@ -14,6 +14,7 @@ dependencies = [
     "asyncpg>=0.30", # kit:ai-database
     "redis>=5.2", # kit:ai-cache
     "boto3>=1.35", # kit:ai-storage
+    "qdrant-client>=1.21.0", # kit:ai-qdrant
     "pydantic>=2",
     "uvicorn>=0.58.0",
 ]

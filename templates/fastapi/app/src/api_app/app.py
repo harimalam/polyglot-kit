@@ -107,9 +107,12 @@ def create_app() -> FastAPI:
     from . import storage  # kit:storage
 
     storage.install(app)  # kit:storage
-    from . import vector  # kit:vector
+    from . import pgvector  # kit:pgvector
 
-    vector.install(app)  # kit:vector
+    pgvector.install(app)  # kit:pgvector
+    from . import qdrant  # kit:qdrant
+
+    qdrant.install(app)  # kit:qdrant
     from . import auth  # kit:auth
 
     auth.install(app)  # kit:auth

@@ -36,12 +36,12 @@ const PRESETS = [
 	{
 		value: "solo",
 		label: "Product",
-		hint: "everything except the desktop app and Keycloak",
+		hint: "everything except the desktop app, Keycloak and a vector DB",
 	},
 	{
 		value: "enterprise",
 		label: "Enterprise",
-		hint: "everything, with dev, staging and prod environments",
+		hint: "everything (pgvector, not Qdrant), with dev, staging and prod",
 	},
 	{ value: "minimal", label: "Minimal", hint: "only NestJS and Next.js" },
 	{ value: "custom", label: "Custom", hint: "choose each feature yourself" },
@@ -85,9 +85,14 @@ const FEATURES = [
 		hint: "stores who signed in (needs Keycloak auth and the database)",
 	},
 	{
-		value: "vector",
-		label: "Vector search",
-		hint: "pgvector with an OpenAI-compatible embeddings service (needs the database)",
+		value: "pgvector",
+		label: "Vector DB: pgvector",
+		hint: "the vector extension in the API's Postgres (needs the database)",
+	},
+	{
+		value: "qdrant",
+		label: "Vector DB: Qdrant",
+		hint: "a separate vector database",
 	},
 	{
 		value: "monitoring",
@@ -132,7 +137,8 @@ const API_ADDON_IDS = [
 	"storage",
 	"auth",
 	"users",
-	"vector",
+	"pgvector",
+	"qdrant",
 ];
 const APPS = FEATURES.filter((f) => APP_IDS.includes(f.value));
 const ADDONS = FEATURES.filter((f) => !APP_IDS.includes(f.value));
@@ -151,6 +157,7 @@ const HOSTING = {
 		"Bundled RustFS in dev",
 		"Your own S3 (AWS, R2, MinIO, SeaweedFS...)",
 	],
+	qdrant: ["Bundled Qdrant (Docker)", "Your own Qdrant (Qdrant Cloud...)"],
 	auth: [
 		"Bundled Keycloak",
 		"An identity provider you already run (any OIDC issuer)",
@@ -179,7 +186,12 @@ const AI_MODULES = [
 	},
 	{ value: "ai-cache", label: "Cache", hint: "its own Valkey" },
 	{ value: "ai-storage", label: "Object storage", hint: "S3-compatible" },
-	{ value: "ai-vector", label: "Vector search", hint: "needs its database" },
+	{
+		value: "ai-pgvector",
+		label: "Vector DB: pgvector",
+		hint: "needs its database",
+	},
+	{ value: "ai-qdrant", label: "Vector DB: Qdrant", hint: "its own Qdrant" },
 ];
 const ALL_IDS = [...FEATURES, ...AI_MODULES].map((f) => f.value);
 
@@ -494,8 +506,8 @@ async function ask(stacks) {
 					!(picked.includes("auth") && picked.includes("database"))
 				)
 					return "The users table needs both Keycloak auth and the database";
-				if (picked.includes("vector") && !picked.includes("database"))
-					return "Vector search needs the database";
+				if (picked.includes("pgvector") && !picked.includes("database"))
+					return "pgvector needs the database";
 			},
 		}),
 	);
@@ -508,8 +520,8 @@ async function ask(stacks) {
 				initialValues: [],
 				required: false,
 				validate: (picked = []) => {
-					if (picked.includes("ai-vector") && !picked.includes("ai-database"))
-						return "Vector search needs the database";
+					if (picked.includes("ai-pgvector") && !picked.includes("ai-database"))
+						return "pgvector needs the database";
 				},
 			}),
 		);

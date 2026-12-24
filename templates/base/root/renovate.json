@@ -16,7 +16,12 @@
 		},
 		{
 			"description": "Stateful databases: major bumps need a manual migration",
-			"matchPackageNames": ["postgres", "pgvector/pgvector", "valkey/valkey"],
+			"matchPackageNames": [
+				"postgres",
+				"pgvector/pgvector",
+				"valkey/valkey",
+				"qdrant/qdrant"
+			],
 			"matchUpdateTypes": ["major"],
 			"dependencyDashboardApproval": true
 		},

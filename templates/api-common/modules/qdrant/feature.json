@@ -1,0 +1,56 @@
+[
+	{
+		"id": "qdrant",
+		"order": 146,
+		"title": "Qdrant vector database",
+		"description": "Qdrant client, readiness check and Qdrant in dev and deploy stacks",
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"QDRANT_URL",
+					"QDRANT_API_KEY",
+					"QDRANT_API_KEY_FILE"
+				]
+			}
+		],
+		"implies": [
+			"qdrant-host"
+		]
+	},
+	{
+		"id": "qdrant-host",
+		"order": 147,
+		"title": "Bundled Qdrant",
+		"description": "The Qdrant container in dev and the deploy stack. Remove it to use your own Qdrant (Qdrant Cloud...) through QDRANT_URL",
+		"paths": [
+			"apps/api/compose.dev.qdrant.yaml"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"API_QDRANT_PORT"
+				]
+			}
+		],
+		"edits": [
+			{
+				"file": "apps/api/stack.yaml",
+				"from": "QDRANT_URL: http://api-qdrant:6333",
+				"to": "QDRANT_URL: ${QDRANT_URL:?set QDRANT_URL to your Qdrant, port included}"
+			},
+			{
+				"file": ".env.example",
+				"from": "# Qdrant vector database (from compose.dev.yaml). Unset QDRANT_URL to run without one.\nQDRANT_URL=http://127.0.0.1:6333\n",
+				"to": "# Your own Qdrant, port included. Unset QDRANT_URL to run without one.\n# QDRANT_URL=https://cluster.example.com:6333\n# QDRANT_API_KEY=\n"
+			}
+		]
+	}
+]

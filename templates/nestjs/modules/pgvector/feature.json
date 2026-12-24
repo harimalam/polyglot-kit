@@ -1,0 +1,8 @@
+[
+	{
+		"id": "pgvector",
+		"paths": [
+			"apps/api/src/pgvector"
+		]
+	}
+]

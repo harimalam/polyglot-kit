@@ -67,6 +67,11 @@ function readState(root: string): State {
 }
 function writeState(root: string, state: State) {
 	writeFileSync(stateFile(root), `${JSON.stringify(state, null, "\t")}\n`);
+	// Biome checks .kit.json and joins short arrays. Best effort: dependencies may not be installed yet.
+	spawnSync("pnpm", ["exec", "biome", "format", "--write", ".kit.json"], {
+		cwd: root,
+		stdio: "ignore",
+	});
 }
 
 function git(root: string, ...args: string[]): string | undefined {
@@ -355,7 +360,6 @@ async function main() {
 		const [repo, ref] = (rest[0] ?? "").split("@");
 		if (!repo || !ref) throw new Error("Use: kit template owner/name@ref");
 		writeState(root, { ...readState(root), template: { repo, ref } });
-		run(root, "pnpm", ["exec", "biome", "format", "--write", ".kit.json"]);
 		return;
 	}
 	if (command === "add") {
@@ -428,8 +432,6 @@ async function main() {
 		if (!valid.includes(value))
 			throw new Error(`Use one of: ${valid.join(" | ")}`);
 		writeState(root, { ...readState(root), environments: value });
-		// Biome checks .kit.json, and JSON.stringify spreads arrays over lines.
-		run(root, "pnpm", ["exec", "biome", "format", "--write", ".kit.json"]);
 		if (values.apply)
 			run(root, "gh", ["variable", "set", "ENVIRONMENTS", "--body", value]);
 		else
