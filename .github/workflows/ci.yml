@@ -26,14 +26,6 @@ jobs:
           install: true
           cache: true
           working_directory: out
-      - name: Cache downloaded packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            ~/.cache/uv
-          key: deps-${{ runner.os }}-${{ hashFiles('out/pnpm-lock.yaml', 'out/**/uv.lock') }}
-          restore-keys: deps-${{ runner.os }}-
       - name: Cache task results (turbo re-runs only what changed)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -110,14 +102,6 @@ jobs:
           install: true
           cache: true
           working_directory: out
-      - name: Restore downloaded packages
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            ~/.cache/uv
-          key: deps-${{ runner.os }}-${{ hashFiles('out/pnpm-lock.yaml', 'out/**/uv.lock') }}
-          restore-keys: deps-${{ runner.os }}-
       - run: tools/kit/matrix.sh ${{ matrix.remove }}
         working-directory: out
 
@@ -153,14 +137,6 @@ jobs:
           install_args: node pnpm
           cache: true
           working_directory: out
-      - name: Restore downloaded packages
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            ~/.cache/uv
-          key: deps-${{ runner.os }}-${{ hashFiles('out/pnpm-lock.yaml', 'out/**/uv.lock') }}
-          restore-keys: deps-${{ runner.os }}-
       - name: Linux system libraries
         run: |
           sudo apt-get update
@@ -195,21 +171,6 @@ jobs:
           install_args: node pnpm
           cache: true
           working_directory: out
-      - name: Restore downloaded packages
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            ~/.cache/uv
-          key: deps-${{ runner.os }}-${{ hashFiles('out/pnpm-lock.yaml', 'out/**/uv.lock') }}
-          restore-keys: deps-${{ runner.os }}-
-      - name: Cache the Electron downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/electron
-            ~/.cache/electron-builder
-          key: electron-${{ runner.os }}-${{ hashFiles('out/pnpm-lock.yaml') }}
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0 libnss3 libasound2
       - run: pnpm install --frozen-lockfile
         working-directory: out
