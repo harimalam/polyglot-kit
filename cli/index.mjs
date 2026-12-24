@@ -89,6 +89,11 @@ const FEATURES = [
 		label: "Image scanning",
 		hint: "Trivy on every image in CI",
 	},
+	{
+		value: "frontend-skills",
+		label: "Frontend AI rules",
+		hint: "rules and a skill that coding agents follow in web and desktop",
+	},
 	{ value: "mobile", label: "Mobile app", hint: "Expo for iOS and Android" },
 	{ value: "desktop", label: "Desktop app", hint: "macOS, Windows and Linux" },
 ];
@@ -102,6 +107,7 @@ const RECOMMENDED = new Set([
 	"mail",
 	"storage",
 	"scan",
+	"frontend-skills",
 ]);
 const withAdvice = (options) =>
 	options.map((o) => ({
@@ -410,20 +416,29 @@ async function ask() {
 	}
 	// Database, cache, mail, storage and auth are API modules: no API, no such add-ons.
 	const hasApi = apps.includes("api");
+	const hasUi = apps.includes("web") || apps.includes("desktop");
 	const addons = cancelled(
 		await p.multiselect({
 			message: "Which add-ons? (recommended ones are pre-selected)",
 			options: withAdvice(
-				ADDONS.filter((f) => hasApi || !API_ADDON_IDS.includes(f.value)).map(
+				ADDONS.filter(
 					(f) =>
-						f.value === "database" && stack === "fastapi"
-							? { ...f, hint: "PostgreSQL + SQLAlchemy, Alembic migrations" }
-							: f,
+						(hasApi || !API_ADDON_IDS.includes(f.value)) &&
+						(hasUi || f.value !== "frontend-skills"),
+				).map((f) =>
+					f.value === "database" && stack === "fastapi"
+						? { ...f, hint: "PostgreSQL + SQLAlchemy, Alembic migrations" }
+						: f,
 				),
 			),
-			initialValues: ["database", "cache", "mail", "storage", "scan"].filter(
-				(id) => hasApi || !API_ADDON_IDS.includes(id),
-			),
+			initialValues: [
+				"database",
+				"cache",
+				"mail",
+				"storage",
+				"scan",
+				...(hasUi ? ["frontend-skills"] : []),
+			].filter((id) => hasApi || !API_ADDON_IDS.includes(id)),
 			required: false,
 		}),
 	);
@@ -735,6 +750,13 @@ async function main() {
 			"Features applied and dependencies installed",
 			async () => {
 				const args = ["tools/kit/cli.ts", "init", ...choice.kitArgs, "--yes"];
+				// Releases before 2.1.0 have no frontend rules, and their kit rejects the unknown name.
+				const at = args.indexOf("--without") + 1;
+				if (at && !existsSync(join(dir, ".claude", "rules", "frontend.md")))
+					args[at] = args[at]
+						.split(",")
+						.filter((id) => id !== "frontend-skills")
+						.join(",");
 				if (!committed) args.push("--force");
 				await must("the kit CLI", process.execPath, args, { cwd: dir });
 				// So `kit add` can fetch the removed files later.

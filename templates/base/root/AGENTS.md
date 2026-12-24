@@ -19,6 +19,12 @@ Run `pnpm check` and make it pass before finishing any change. It runs Biome, th
 - Service-to-service contracts live in `packages/proto`. Generated Python stubs (`services/ai-grpc/src/ai_grpc/generated/`) are gitignored; never edit or commit them. Run `pnpm proto:gen`. <!-- kit:ai-service -->
 - The same shape is declared in `packages/proto` (gRPC) and `packages/contracts` (HTTP). Change both together. <!-- kit:ai-service -->
 
+<!-- kit:begin frontend-skills -->
+## Frontend
+
+Before changing the web or desktop app or `packages/features`, read `.claude/rules/frontend.md`. To add a feature, follow `.agents/skills/add-frontend-feature/SKILL.md`.
+<!-- kit:end frontend-skills -->
+
 ## Health checks
 
 Every deployable service exposes `GET /healthz` (liveness, no downstream calls) and, where it has dependencies, `GET /readyz` (readiness). Every Dockerfile `HEALTHCHECK` must probe `/healthz`, never an application route. When you add a service, add both endpoints and the `HEALTHCHECK`. Details in [docs/deployment.md](docs/deployment.md#health-checks).

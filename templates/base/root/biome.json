@@ -13,7 +13,9 @@
 			"!**/pnpm-lock.yaml",
 			"!**/uv.lock",
 			"!apps/mobile/assets",
-			"!**/public"
+			"!**/public",
+			"!**/.claude",
+			"!**/.agents"
 		]
 	},
 	"formatter": {
