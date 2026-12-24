@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -152,4 +153,28 @@ test("adding `ai` to a FastAPI project does not bring back the NestJS AI service
 			featuresAfterAdd(all, ["ai", "ai-service", "api-nest"], ["ai-service"]),
 		/NestJS API's backend/,
 	);
+});
+
+test("generated gRPC stubs do not keep a removed service's folder, other files do", () => {
+	const base = tree({ "services/ai/app.py": "a\n" });
+	const target = tree({ "keep.txt": "k\n" });
+	const stubs = "services/ai/src/generated";
+	const clean = tree({
+		"services/ai/app.py": "a\n",
+		[`${stubs}/__init__.py`]: "",
+		[`${stubs}/ai_pb2_grpc.py`]: "x\n",
+	});
+	const mine = tree({
+		"services/ai/app.py": "a\n",
+		[`${stubs}/notes.py`]: "mine\n",
+	});
+	try {
+		merge(clean, base, target);
+		assert.ok(!existsSync(join(clean, "services")));
+		merge(mine, base, target);
+		assert.ok(existsSync(join(mine, stubs, "notes.py")));
+	} finally {
+		for (const d of [base, target, clean, mine])
+			rmSync(d, { recursive: true, force: true });
+	}
 });
