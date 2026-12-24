@@ -1,0 +1,9 @@
+[
+	{
+		"id": "qdrant",
+		"optionalPaths": [
+			"apps/api/src/api_app/qdrant",
+			"apps/api/tests/test_qdrant.py"
+		]
+	}
+]

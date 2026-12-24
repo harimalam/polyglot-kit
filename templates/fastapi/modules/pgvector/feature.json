@@ -1,0 +1,9 @@
+[
+	{
+		"id": "pgvector",
+		"optionalPaths": [
+			"apps/api/src/api_app/pgvector",
+			"apps/api/tests/test_pgvector.py"
+		]
+	}
+]

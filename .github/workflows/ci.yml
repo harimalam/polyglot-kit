@@ -58,10 +58,12 @@ jobs:
           - { name: no monitoring, remove: "monitoring" }
           - { name: no scan, remove: "scan" }
           - { name: no users table, remove: "users" }
-          - { name: no vector search, remove: "vector" }
+          - { name: no pgvector, remove: "pgvector ai-pgvector" }
+          - { name: no qdrant, remove: "qdrant ai-qdrant" }
+          - { name: own qdrant, remove: "qdrant-host" }
           - {
               name: bare AI service,
-              remove: "ai-database ai-cache ai-storage ai-vector",
+              remove: "ai-database ai-cache ai-storage ai-pgvector ai-qdrant",
             }
           - { name: AI service without cache, remove: "ai-cache ai-storage" }
           - { name: no frontend skills, remove: "frontend-skills" }

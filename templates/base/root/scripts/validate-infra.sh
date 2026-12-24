@@ -12,8 +12,8 @@ export INFISICAL_DB_PASSWORD=x INFISICAL_ENCRYPTION_KEY=0123456789abcdef01234567
 export KEYCLOAK_DB_PASSWORD=x KEYCLOAK_ADMIN_PASSWORD=x # kit:auth-host
 export GRAFANA_ADMIN_PASSWORD=x # kit:monitoring
 export GITHUB_REPOSITORY=owner/repo RUNNER_ACCESS_TOKEN=x
-# Required only when the database or cache is external (the bundled service was removed).
-export DB_HOST=db.example.test VALKEY_HOST=cache.example.test
+# Required only when the database, cache or Qdrant is external (the bundled service was removed).
+export DB_HOST=db.example.test VALKEY_HOST=cache.example.test QDRANT_URL=http://qdrant.example.test:6333
 
 echo "compose.dev.yaml"
 # With every backing service removed there is nothing left to start.

@@ -1,0 +1,16 @@
+[
+	{
+		"id": "qdrant",
+		"paths": [
+			"apps/api/src/qdrant"
+		],
+		"json": [
+			{
+				"file": "apps/api/package.json",
+				"drop": [
+					"dependencies.@qdrant/js-client-rest"
+				]
+			}
+		]
+	}
+]

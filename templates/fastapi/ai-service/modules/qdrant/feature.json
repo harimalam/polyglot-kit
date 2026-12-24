@@ -1,0 +1,29 @@
+[
+	{
+		"id": "ai-qdrant",
+		"order": 35,
+		"title": "AI service: Qdrant",
+		"description": "The AI service's own Qdrant",
+		"requires": [
+			"ai-service"
+		],
+		"paths": [
+			"services/ai-grpc/src/ai_grpc/qdrant",
+			"services/ai-grpc/compose.dev.qdrant.yaml"
+		],
+		"json": [
+			{
+				"file": "turbo.json",
+				"drop": [
+					"globalPassThroughEnv"
+				],
+				"values": [
+					"AI_QDRANT_URL",
+					"AI_QDRANT_API_KEY",
+					"AI_QDRANT_API_KEY_FILE",
+					"AI_QDRANT_PORT"
+				]
+			}
+		]
+	}
+]

@@ -16,6 +16,7 @@ export const presets: Record<
 		description: "NestJS + Next.js only",
 		remove: [
 			"ai",
+			"qdrant",
 			"mobile",
 			"desktop",
 			"database",
@@ -35,7 +36,10 @@ export const presets: Record<
 			"ai-database",
 			"ai-cache",
 			"ai-storage",
-			"ai-vector",
+			"ai-pgvector",
+			"ai-qdrant",
+			"pgvector",
+			"qdrant",
 			"mobile",
 			"desktop",
 			"cache",
@@ -46,20 +50,25 @@ export const presets: Record<
 		environments: "dev",
 	},
 	solo: {
-		description: "Everything a product needs except desktop and Keycloak",
+		description:
+			"Everything a product needs except desktop, Keycloak and a vector DB",
 		remove: [
 			"ai-database",
 			"ai-cache",
 			"ai-storage",
-			"ai-vector",
+			"ai-pgvector",
+			"ai-qdrant",
+			"pgvector",
+			"qdrant",
 			"desktop",
 			"auth",
 		],
 		environments: "dev,prod",
 	},
 	enterprise: {
-		description: "Everything, with dev, staging and prod",
-		remove: [],
+		description:
+			"Everything (pgvector, not Qdrant), with dev, staging and prod",
+		remove: ["qdrant", "ai-qdrant"],
 		environments: "dev,staging,prod",
 	},
 };

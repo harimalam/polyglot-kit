@@ -19,6 +19,8 @@ services:
       AI_GRPC_ADDRESS: dns:///ai-grpc${ENV_SUFFIX:-}:50051 # kit:ai-service
       DB_HOST: api-postgres # kit:database
       VALKEY_HOST: api-valkey # kit:cache
+      QDRANT_URL: http://api-qdrant:6333 # kit:qdrant
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-} # kit:qdrant
       DB_PASSWORD_FILE: /run/secrets/api_postgres_password # kit:database
     secrets: # kit:database
       - api_postgres_password # kit:database
@@ -84,6 +86,26 @@ services:
       restart_policy: { condition: any }
   # kit:end cache-host
 
+  # kit:begin qdrant-host
+  api-qdrant:
+    image: qdrant/qdrant:v1.21.0@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "bash", "-c", ":> /dev/tcp/127.0.0.1/6333"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [default]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+      resources:
+        limits: { cpus: "1", memory: 1G }
+      restart_policy: { condition: any }
+  # kit:end qdrant-host
+
   # kit:begin database-host
   api-postgres:
     image: pgvector/pgvector:1.0.0-pg19@sha256:982950097fbc56a7e66f3e2a064d767c7421bd58cf879d9ea1e4be403e2bb837
@@ -122,6 +144,7 @@ networks:
 volumes:
   valkey-data: # kit:cache-host
   postgres-data: # kit:database-host
+  qdrant-data: # kit:qdrant-host
 
 # kit:begin database
 secrets:

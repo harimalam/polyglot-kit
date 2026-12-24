@@ -66,6 +66,11 @@ With auth and the database, a `users` row is created on someone's first authenti
 
 Unit tests mock the outside world. Each module has an integration test in `apps/api/test/` (`database`, `cache`, `mail` and `storage`) that talks to the real service and runs only with `INTEGRATION=1`: start `pnpm infra:dev`, export the variables from `.env.example` (plus a bucket created in the storage server), then `INTEGRATION=1 pnpm --filter api test`. They cover migrations, cache round trips, an email arriving in Mailpit, and a presigned upload and download.
 
-## Vector search
+## Vector database
 
-Import `VectorModule` and inject `VectorService`: `add(ownerId, text)`, `search(ownerId, question)`, `remove(ownerId, id)`. Always pass the signed-in user's or tenant's id as the owner. Set `EMBEDDINGS_URL` to an OpenAI-compatible service and the database variables; the `embeddings` table is created at startup.
+Pick either, both or neither.
+
+- **pgvector** uses the API's Postgres: the `vector` extension is turned on at startup and shows in `/readyz`. Query it through Drizzle, which has a `vector` column type.
+- **Qdrant** is a separate database: import nothing, inject `QdrantService` and use `client` (null without `QDRANT_URL`). Put the port in the URL. `pnpm infra:dev` starts one.
+
+Filter by the signed-in user's or tenant's id in every query.

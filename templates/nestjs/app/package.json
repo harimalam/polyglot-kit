@@ -26,6 +26,7 @@
 		"db:generate": "drizzle-kit generate"
 	},
 	"dependencies": {
+		"@qdrant/js-client-rest": "^1.21.0",
 		"@aws-sdk/client-s3": "^3.1191.0",
 		"@aws-sdk/s3-request-presigner": "^3.1191.0",
 		"@grpc/grpc-js": "^1.14.0",

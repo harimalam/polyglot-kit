@@ -14,8 +14,9 @@ import { DatabaseModule } from "./database/database.module.js"; // kit:database
 import { DocsController } from "./docs/docs.controller.js";
 import { HealthModule } from "./health/health.module.js";
 import { MailModule } from "./mail/mail.module.js"; // kit:mail
+import { PgvectorModule } from "./pgvector/pgvector.module.js"; // kit:pgvector
+import { QdrantModule } from "./qdrant/qdrant.module.js"; // kit:qdrant
 import { StorageModule } from "./storage/storage.module.js"; // kit:storage
-import { VectorModule } from "./vector/vector.module.js"; // kit:vector
 
 @Module({
 	imports: [
@@ -41,7 +42,8 @@ import { VectorModule } from "./vector/vector.module.js"; // kit:vector
 		CacheModule, // kit:cache
 		MailModule, // kit:mail
 		StorageModule, // kit:storage
-		VectorModule, // kit:vector
+		PgvectorModule, // kit:pgvector
+		QdrantModule, // kit:qdrant
 		AuthModule, // kit:auth
 		AiModule, // kit:ai-service
 		HealthModule,

@@ -45,9 +45,12 @@ cache.install(app)  # kit:ai-cache
 from ai_grpc import storage  # kit:ai-storage
 
 storage.install(app)  # kit:ai-storage
-from ai_grpc import vector  # kit:ai-vector
+from ai_grpc import pgvector  # kit:ai-pgvector
 
-vector.install(app)  # kit:ai-vector
+pgvector.install(app)  # kit:ai-pgvector
+from ai_grpc import qdrant  # kit:ai-qdrant
+
+qdrant.install(app)  # kit:ai-qdrant
 
 
 @app.get("/healthz")

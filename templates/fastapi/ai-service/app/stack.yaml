@@ -21,6 +21,7 @@ services:
       AI_DB_PASSWORD_FILE: /run/secrets/ai_postgres_password
       # kit:end ai-database
       AI_VALKEY_HOST: ai-valkey # kit:ai-cache
+      AI_QDRANT_URL: http://ai-qdrant:6333 # kit:ai-qdrant
       # Secrets are mounted as files (never env). Apps read them through the *_FILE convention
       # when you add a real model, e.g. ANTHROPIC_API_KEY_FILE=/run/secrets/anthropic_api_key
     networks:
@@ -50,6 +51,26 @@ services:
       resources:
         limits: { cpus: "1", memory: 1G }
         reservations: { cpus: "0.25", memory: 256M }
+
+  # kit:begin ai-qdrant
+  ai-qdrant:
+    image: qdrant/qdrant:v1.21.0@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "bash", "-c", ":> /dev/tcp/127.0.0.1/6333"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [default]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.data == true]
+      resources:
+        limits: { cpus: "1", memory: 1G }
+      restart_policy: { condition: any }
+  # kit:end ai-qdrant
 
   # kit:begin ai-cache
   ai-valkey:
@@ -118,6 +139,7 @@ networks:
 
 volumes:
   valkey-data: # kit:ai-cache
+  qdrant-data: # kit:ai-qdrant
   postgres-data: # kit:ai-database
 
 # kit:begin ai-database
