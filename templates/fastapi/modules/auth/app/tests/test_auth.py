@@ -94,3 +94,24 @@ def test_unconfigured_auth_fails_closed(monkeypatch):
     monkeypatch.delenv("KEYCLOAK_ISSUER", raising=False)
     res = TestClient(create_app()).get("/auth/me", headers=bearer("anything"))
     assert res.status_code == 503
+
+
+# kit:begin ai
+def test_ai_routes_need_sign_in_only_in_production(monkeypatch, client):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("AI_REQUIRE_AUTH", raising=False)
+    monkeypatch.setenv("NODE_ENV", "production")
+    body = {"prompt": "hi"}
+    assert client.post("/ai/generate", json=body).status_code == 401
+    assert client.post("/ai/generate", json=body, headers=bearer(token())).status_code == 200
+    monkeypatch.setenv("NODE_ENV", "development")
+    assert client.post("/ai/generate", json=body).status_code == 200
+
+
+# kit:end ai
+def test_an_unreachable_provider_is_a_503_not_a_sign_out(client):
+    async def down(_: str):
+        raise OSError("connection refused")
+
+    client.app.state.auth = AuthService(ISSUER, "kit-api", down)
+    assert client.get("/auth/me", headers=bearer(token())).status_code == 503

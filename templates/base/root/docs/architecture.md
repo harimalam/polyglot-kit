@@ -2,17 +2,31 @@
 
 ## Request flow
 
+<!-- kit:begin api-nest -->
+
 ```
  apps/web ─┐                                   ┌──────────────────────┐
            ├─ HTTP/JSON (+ NDJSON stream) ───► │ apps/api (NestJS BFF)│ ── gRPC ──► services/ai-grpc
  apps/mobile┘      @kit/api-client             └──────────────────────┘             (FastAPI + gRPC)
 ```
 
+<!-- kit:end api-nest -->
+<!-- kit:begin api-fastapi -->
+
+```
+ apps/web ─┐                                   ┌────────────────────────┐
+           ├─ HTTP/JSON (+ NDJSON stream) ───► │ apps/api (FastAPI BFF) │
+ apps/mobile┘      @kit/api-client             └────────────────────────┘
+```
+
+<!-- kit:end api-fastapi -->
+
 - **Clients (web, and mobile or desktop if you kept them)** talk only to the BFF, over HTTP with JSON. Streaming responses are NDJSON (one JSON object per line).
-- **The BFF (`apps/api`)** validates input, applies cross-cutting concerns (CORS, later auth), and calls backing services (the AI service over gRPC, if you kept it). It maps gRPC failures to HTTP: `UNAVAILABLE` → 503, `DEADLINE_EXCEEDED` → 504, `INVALID_ARGUMENT` → 400, anything else → 502.
+- **The BFF (`apps/api`)** validates input, applies cross-cutting concerns (CORS, later auth), and calls backing services (the AI service over gRPC, if you kept it). It maps gRPC failures to HTTP: `UNAVAILABLE` → 503, `DEADLINE_EXCEEDED` → 504, `INVALID_ARGUMENT` → 400, anything else → 502. <!-- kit:api-nest -->
+- **The API (`apps/api`)** validates input, applies CORS, sign-in and rate limits, and calls the model itself (`src/api_app/ai`). <!-- kit:api-fastapi -->
 - **The AI service (`services/ai-grpc`)** is one Python process: FastAPI serves `/healthz` over HTTP, and an async `grpc.aio` server runs in the same event loop (started in the FastAPI lifespan). With `ANTHROPIC_API_KEY` set it calls Anthropic, without one it echoes the prompt; change the model in `services/ai-grpc/src/ai_grpc/providers.py`. <!-- kit:ai-service -->
 
-Cancelling a streaming request from the client cancels the gRPC call, so a model is not billed for output nobody reads.
+Cancelling a streaming request from the client cancels the gRPC call, so a model is not billed for output nobody reads. <!-- kit:api-nest -->
 
 ## Two contracts, kept in sync by hand
 
@@ -56,7 +70,8 @@ Mobile streaming needs `fetch` from `expo/fetch` (the global React Native `fetch
 apps/
   web/            Next.js App Router
   mobile/         Expo Router (iOS, Android, web) <!-- kit:mobile -->
-  api/            NestJS BFF (src/ai = the generate feature)
+  api/            NestJS BFF (src/ai = the generate feature) <!-- kit:api-nest -->
+  api/            FastAPI BFF (src/api_app, one folder per module) <!-- kit:api-fastapi -->
 services/
   ai-grpc/        FastAPI + gRPC (src/ai_grpc, tests, scripts/gen-proto.sh) <!-- kit:ai-service -->
 packages/

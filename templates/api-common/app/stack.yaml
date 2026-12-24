@@ -13,8 +13,33 @@ services:
         target: /tmp
     environment:
       PORT: "3001"
-      KEYCLOAK_ISSUER: https://auth.${BASE_DOMAIN}/realms/kit # kit:auth
-      KEYCLOAK_AUDIENCE: kit-api # kit:auth
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-https://auth.${BASE_DOMAIN}/realms/kit} # kit:auth
+      KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-kit-api} # kit:auth
+      AI_REQUIRE_AUTH: ${AI_REQUIRE_AUTH:-} # kit:auth # kit:ai
+      # Traefik reaches the API over the overlay network: trust its X-Forwarded-For, so rate limits are per client.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-10.0.0.0/8}
+      LOG_LEVEL: ${LOG_LEVEL:-log}
+      AI_MODEL: ${AI_MODEL:-} # kit:api-fastapi # kit:ai
+      AI_ALLOWED_MODELS: ${AI_ALLOWED_MODELS:-} # kit:api-fastapi # kit:ai
+      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key # kit:api-fastapi # kit:ai
+      # kit:begin storage
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+      STORAGE_REGION: ${STORAGE_REGION:-}
+      STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}
+      STORAGE_FORCE_PATH_STYLE: ${STORAGE_FORCE_PATH_STYLE:-}
+      STORAGE_SECRET_ACCESS_KEY_FILE: /run/secrets/storage_secret_access_key
+      # kit:end storage
+      # kit:begin mail
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      RESEND_API_KEY_FILE: /run/secrets/resend_api_key
+      # kit:end mail
       CORS_ORIGINS: https://app${ENV_SUFFIX:-}.${BASE_DOMAIN:?BASE_DOMAIN is required}
       CORS_EXTRA_ORIGINS: tauri://localhost,http://tauri.localhost,app://bundle # kit:desktop
       # dns:/// resolves every ai-grpc task (dnsrr) and round-robins per request. # kit:ai-service
@@ -24,8 +49,16 @@ services:
       QDRANT_URL: http://api-qdrant:6333 # kit:qdrant
       QDRANT_API_KEY: ${QDRANT_API_KEY:-} # kit:qdrant
       DB_PASSWORD_FILE: /run/secrets/api_postgres_password # kit:database
-    secrets: # kit:database
+    secrets:
       - api_postgres_password # kit:database
+      - source: api_anthropic_api_key # kit:api-fastapi # kit:ai
+        target: anthropic_api_key # kit:api-fastapi # kit:ai
+      - source: api_storage_secret_access_key # kit:storage
+        target: storage_secret_access_key # kit:storage
+      - source: api_smtp_password # kit:mail
+        target: smtp_password # kit:mail
+      - source: api_resend_api_key # kit:mail
+        target: resend_api_key # kit:mail
     networks:
       - default
       - platform
@@ -55,7 +88,7 @@ services:
         - traefik.http.routers.api${ENV_SUFFIX:-}.entrypoints=websecure
         - traefik.http.routers.api${ENV_SUFFIX:-}.tls.certresolver=le
         - traefik.http.services.api${ENV_SUFFIX:-}.loadbalancer.server.port=3001
-        - traefik.http.services.api${ENV_SUFFIX:-}.loadbalancer.healthcheck.path=/readyz
+        - traefik.http.services.api${ENV_SUFFIX:-}.loadbalancer.healthcheck.path=/healthz
         - traefik.http.services.api${ENV_SUFFIX:-}.loadbalancer.healthcheck.interval=10s
 
   # kit:begin cache-host
@@ -148,13 +181,30 @@ volumes:
   postgres-data: # kit:database-host
   qdrant-data: # kit:qdrant-host
 
-# kit:begin database
 secrets:
+  # kit:begin database
   api_postgres_password:
     external: true
     name: ${API_POSTGRES_PASSWORD_SECRET:?run sync secrets first}
-# kit:end database
-
+  # kit:end database
+  # kit:begin api-fastapi
+  api_anthropic_api_key: # kit:ai
+    external: true # kit:ai
+    name: ${API_ANTHROPIC_API_KEY_SECRET:?run sync secrets first} # kit:ai
+  # kit:end api-fastapi
+  # kit:begin storage
+  api_storage_secret_access_key:
+    external: true
+    name: ${API_STORAGE_SECRET_ACCESS_KEY_SECRET:?run sync secrets first}
+  # kit:end storage
+  # kit:begin mail
+  api_smtp_password:
+    external: true
+    name: ${API_SMTP_PASSWORD_SECRET:?run sync secrets first}
+  api_resend_api_key:
+    external: true
+    name: ${API_RESEND_API_KEY_SECRET:?run sync secrets first}
+  # kit:end mail
 # kit:begin database-host
 configs:
   pgvector_init:

@@ -11,6 +11,8 @@ cd "$dst"
 git init -q && git add -A && git -c user.email=ci@example.test -c user.name=ci commit -qm base
 if [ "$#" -gt 0 ]; then node tools/kit/cli.ts init --without "$(IFS=,; echo "$*")" --yes; else pnpm install --frozen-lockfile; fi
 node tools/kit/cli.ts doctor
+# Removing a feature must never take the secret exclusions out of the Docker build context.
+grep -qxF '**/.env' .dockerignore || { echo ".dockerignore no longer excludes .env files" >&2; exit 1; }
 pnpm check
 pnpm infra:check
 rm -rf "$dst"

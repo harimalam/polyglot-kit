@@ -45,7 +45,11 @@ export class StorageService {
 				Key: this.safeKey(key),
 				ContentType: contentType,
 			}),
-			{ expiresIn: expiresInSeconds },
+			// Signed, so the URL only accepts an upload of exactly this type.
+			{
+				expiresIn: expiresInSeconds,
+				signableHeaders: new Set(["content-type"]),
+			},
 		);
 	}
 
@@ -109,6 +113,8 @@ export class StorageService {
 					region: config.get("STORAGE_REGION"),
 					endpoint: config.get("STORAGE_ENDPOINT"),
 					forcePathStyle: config.get("STORAGE_FORCE_PATH_STYLE"),
+					// The default would sign the checksum of an empty body into upload URLs.
+					requestChecksumCalculation: "WHEN_REQUIRED",
 					// Without explicit keys the SDK falls back to its default chain (IAM role, env, ...).
 					credentials:
 						accessKeyId && secretAccessKey

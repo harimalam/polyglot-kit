@@ -8,7 +8,10 @@ Run `pnpm check` and make it pass before finishing any change. It runs Biome, th
 
 ## Layout and boundaries
 
-- `apps/web` (Next.js), `apps/api` (NestJS BFF) and `packages/*` (shared). See [docs/architecture.md](docs/architecture.md).
+- `packages/*` (shared). See [docs/architecture.md](docs/architecture.md).
+- `apps/web` (Next.js). <!-- kit:web -->
+- `apps/api` (NestJS BFF). <!-- kit:api-nest -->
+- `apps/api` (FastAPI BFF). <!-- kit:api-fastapi -->
 - `apps/mobile` (Expo). <!-- kit:mobile -->
 - `apps/desktop` (Vite + React in a Tauri or Electron shell). <!-- kit:desktop -->
 - `services/ai-grpc` (Python). <!-- kit:ai-service -->

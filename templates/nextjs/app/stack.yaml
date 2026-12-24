@@ -17,7 +17,7 @@ services:
       - platform
     environment:
       API_URL: https://api${ENV_SUFFIX:-}.${BASE_DOMAIN:?BASE_DOMAIN is required}
-      KEYCLOAK_ISSUER: https://auth.${BASE_DOMAIN}/realms/kit # kit:auth-ui
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-https://auth.${BASE_DOMAIN}/realms/kit} # kit:auth-ui
     stop_grace_period: 30s
     deploy:
       placement:

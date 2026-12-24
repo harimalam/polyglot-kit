@@ -2,9 +2,10 @@ import { z } from "zod";
 
 // Mirrors packages/proto/kit/ai/v1/ai.proto (HTTP/JSON-facing shape for web & mobile).
 export const GenerateRequestSchema = z.object({
-	prompt: z.string().min(1),
+	// The limits bound what one request can cost. api_app/ai/providers.py has the same two.
+	prompt: z.string().min(1).max(32_000),
 	model: z.string().optional(),
-	maxTokens: z.number().int().positive().optional(),
+	maxTokens: z.number().int().positive().max(4096).optional(),
 });
 export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
 

@@ -35,6 +35,7 @@
 					"CORS_ORIGINS",
 					"CORS_EXTRA_ORIGINS",
 					"LOG_LEVEL",
+					"TRUSTED_PROXIES",
 					"THROTTLE_LIMIT",
 					"THROTTLE_TTL_MS"
 				]

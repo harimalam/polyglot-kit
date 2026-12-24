@@ -69,6 +69,8 @@ const IGNORE_FILES = new Set([
 	"uv.lock",
 	".kit.json",
 	"README.md",
+	// create-polyglot-kit turns it into README.md and deletes it.
+	"README.project.md",
 ]);
 
 /** The features to keep after adding `ids`: a desktop shell needs `desktop`; `desktop` alone brings both shells. */
@@ -329,8 +331,11 @@ export function fetchTemplate(
 	const archive = `${into}.tgz`;
 	const url = `https://api.github.com/repos/${source.repo}/tarball/${source.ref}`;
 	const args = ["-fsSL", "-o", archive, url];
-	if (token) args.unshift("-H", `Authorization: Bearer ${token}`);
-	execFileSync("curl", args);
+	// The token goes through stdin: an argument shows in `ps` and in the error if curl fails.
+	if (token) args.unshift("-H", "@-");
+	execFileSync("curl", args, {
+		input: token ? `Authorization: Bearer ${token}` : "",
+	});
 	execFileSync("tar", ["-xzf", archive, "--strip-components=1", "-C", into]);
 	rmSync(archive, { force: true });
 	composeInPlace(into);

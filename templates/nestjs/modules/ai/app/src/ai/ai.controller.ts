@@ -11,11 +11,14 @@ import {
 	HttpCode,
 	Post,
 	StandardSchemaValidationPipe,
+	UseGuards, // kit:auth
 	UsePipes,
 } from "@nestjs/common";
+import { PaidRouteGuard } from "../auth/auth.module.js"; // kit:auth
 import { AiService } from "./ai.service.js";
 
 @Controller("ai")
+@UseGuards(PaidRouteGuard) // kit:auth
 @UsePipes(new StandardSchemaValidationPipe())
 export class AiController {
 	constructor(private readonly ai: AiService) {}

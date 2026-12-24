@@ -51,7 +51,7 @@ The content security policy allows `connect-src` to `https:` and `http://localho
 <!-- kit:begin electron -->
 ## Electron security defaults
 
-The renderer is sandboxed with context isolation on and no Node access. Navigation away from the app and new windows are blocked (an `https:` link opens in the system browser). The preload script exposes only `window.desktop = { shell, platform }`: never expose `ipcRenderer`; add one narrow function per capability and validate its arguments in the main process. The packaged app is single-instance. Permission requests (camera, microphone, location, notifications and so on) are all refused; allow one in `electron/main.ts` only for your own origin. The packaged app cannot be run as plain Node or with a debugger (`electronFuses` in `electron-builder.yml`).
+The renderer is sandboxed with context isolation on and no Node access. Navigation away from the app and new windows are blocked (an `https:` link opens in the system browser). The preload script exposes only `window.desktop` (shell, platform and, with sign-in, `auth`): never expose `ipcRenderer`; add one narrow function per capability and validate its arguments in the main process. The packaged app is single-instance. Permission requests (camera, microphone, location, notifications and so on) are all refused; allow one in `electron/main.ts` only for your own origin. The packaged app cannot be run as plain Node or with a debugger (`electronFuses` in `electron-builder.yml`).
 
 When you add IPC:
 
@@ -67,7 +67,7 @@ git tag tauri-v1.0.0          # or electron-v1.0.0; add -rc.1 for a prerelease
 git push origin tauri-v1.0.0
 ```
 
-The **Release desktop (Tauri)** or **Release desktop (Electron)** workflow builds all four targets on GitHub-hosted runners and attaches the installers to a **draft** GitHub Release. Review it, then publish. Set the repository variable `VITE_API_URL` to your production API first. The app version comes from the tag. Run `pnpm --filter desktop electron:pack` to build an Electron installer for your own OS locally; it lands in `apps/desktop/release/`.
+The **Release desktop (Tauri)** or **Release desktop (Electron)** workflow builds all four targets on GitHub-hosted runners and attaches the installers to a **draft** GitHub Release. Review it, then publish. Set the repository variable `VITE_API_URL` to your production API first (Electron sign-in also needs `VITE_OIDC_ISSUER`). The app version comes from the tag. Run `pnpm --filter desktop electron:pack` to build an Electron installer for your own OS locally; it lands in `apps/desktop/release/`.
 
 Before you publish a `.deb`, replace the placeholder maintainer and author in `apps/desktop/electron-builder.yml` and `apps/desktop/package.json`.
 
@@ -86,5 +86,5 @@ Unsigned installers work but warn users (macOS Gatekeeper, Windows SmartScreen).
 ## What is not here yet
 
 - **Auto-update.** Tauri needs `tauri-plugin-updater` and an updater key pair; Electron needs `electron-updater` and a published update feed. Both need a signing key to protect them, so add them when you have one.
-- **Sign-in.** The Keycloak add-on's PKCE flow through the system browser is not implemented for desktop.
+- **Sign-in in Tauri.** Only the Electron shell has it, and it asks again after a restart. <!-- kit:auth -->
 - **Verified builds.** CI compiles and runs only the Linux builds on every push. The Electron Linux package (`.deb`, unpacked app) was built and started here; macOS and Windows installers for both shells, and all signing, have not been run on those systems by the template's authors. Test an installer on each before you announce a release.

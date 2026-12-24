@@ -36,20 +36,21 @@ const PRUNABLE_YAML_KEYS = new Set([
 
 /**
  * Removing the last entry of a Compose/Swarm `volumes:`, `secrets:` or `configs:` map leaves a
- * bare key, which is invalid. Drop top-level keys that ended up with no children.
+ * bare key, which is invalid. Drop keys that ended up with no children, at any depth.
  */
 export function pruneEmptyYamlKeys(text: string): string {
 	const lines = text.split("\n");
 	const out: string[] = [];
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i] as string;
-		const key = /^([a-z]+):\s*$/.exec(line)?.[1];
+		const [, indent = "", key] = /^(\s*)([a-z]+):\s*$/.exec(line) ?? [];
 		if (key && PRUNABLE_YAML_KEYS.has(key)) {
 			let next = i + 1;
 			while (next < lines.length && /^\s*(#.*)?$/.test(lines[next] as string))
 				next++;
 			const following = lines[next];
-			if (following === undefined || !/^\s/.test(following)) continue; // no children: drop the key
+			if (following === undefined || following.search(/\S/) <= indent.length)
+				continue; // no children: drop the key
 		}
 		out.push(line);
 	}
@@ -212,6 +213,8 @@ export interface Feature {
 	stack?: { slot: string; default: boolean; label: string; hint: string };
 	/** Only works with one stack of a slot. */
 	needsStack?: { stack: string; message: string };
+	/** Follows other features (`removedWithAll`): cannot be removed by name. */
+	derived?: boolean;
 	/** Features that cannot be kept together with this one: adding this one removes them. */
 	excludes?: string[];
 	/** Exact text substitutions in non-JSON files (a value shared by several features). Skipped if absent. */

@@ -18,6 +18,7 @@ import {
 	pruneEmptyYamlKeys,
 	stripMarkers,
 } from "./engine.ts";
+import { features as shipped } from "./features.ts";
 
 const none = new Set<string>();
 
@@ -231,4 +232,35 @@ test("removing a stack puts the other tree in its place; shared files stay", () 
 	);
 	assert.ok(!existsSync(join(root, "stacks/api-fastapi")));
 	assert.deepEqual(doctor(root, stacks, ["api-nest"]), []);
+});
+
+test("a service key left without entries is pruned, one with entries is kept", () => {
+	const empty =
+		"services:\n  api:\n    secrets:\n    networks:\n      - default";
+	assert.equal(
+		pruneEmptyYamlKeys(empty),
+		"services:\n  api:\n    networks:\n      - default",
+	);
+	const full = "services:\n  api:\n    secrets:\n      - a\n    image: x";
+	assert.equal(pruneEmptyYamlKeys(full), full);
+});
+
+// A `from` that matches nothing is skipped silently, leaving the project half-edited.
+// Only meaningful before anything is removed: a removed feature has already applied its edit.
+const root = join(import.meta.dirname, "../..");
+const state = join(root, ".kit.json");
+const trimmed =
+	existsSync(state) &&
+	JSON.parse(readFileSync(state, "utf8")).removed?.length > 0;
+test("every feature edit matches the file it edits", { skip: trimmed }, () => {
+	const missing = shipped.flatMap((feature) =>
+		(feature.edits ?? [])
+			.filter(({ file, from }) => {
+				const path = join(root, file);
+				if (!existsSync(path)) return false;
+				return !readFileSync(path, "utf8").includes(from);
+			})
+			.map(({ file, from }) => `${feature.id}: ${file}: ${from}`),
+	);
+	assert.deepEqual(missing, []);
 });

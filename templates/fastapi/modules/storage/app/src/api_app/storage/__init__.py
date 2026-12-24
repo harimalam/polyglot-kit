@@ -49,7 +49,7 @@ class StorageService:
 
     def _key(self, key: str) -> str:
         """Rejects keys that could escape a prefix or confuse tooling."""
-        if not SAFE_KEY.match(key) or ".." in key.split("/"):
+        if not SAFE_KEY.fullmatch(key) or ".." in key.split("/"):
             raise HTTPException(400, "Invalid storage key")
         return key
 

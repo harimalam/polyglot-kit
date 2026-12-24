@@ -1,4 +1,5 @@
 import { Test } from "@nestjs/testing";
+import { PaidRouteGuard } from "../auth/auth.module.js"; // kit:auth
 import { AiController } from "./ai.controller.js";
 import { AiService } from "./ai.service.js";
 
@@ -11,7 +12,10 @@ describe("AiController", () => {
 		const moduleRef = await Test.createTestingModule({
 			controllers: [AiController],
 			providers: [{ provide: AiService, useValue: ai }],
-		}).compile();
+		})
+			.overrideGuard(PaidRouteGuard) // kit:auth
+			.useValue({ canActivate: () => true }) // kit:auth
+			.compile();
 		controller = moduleRef.get(AiController);
 	});
 

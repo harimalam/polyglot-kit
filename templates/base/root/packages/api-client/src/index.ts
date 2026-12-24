@@ -86,9 +86,14 @@ export function createApiClient(options: ApiClientOptions) {
 		): AsyncGenerator<GenerateStreamResponse> {
 			const body = GenerateStreamRequestSchema.parse(input);
 			const res = await post("/ai/generate/stream", body, signal);
+			let done = false;
 			for await (const line of readLines(res)) {
-				yield GenerateStreamResponseSchema.parse(JSON.parse(line));
+				const chunk = GenerateStreamResponseSchema.parse(JSON.parse(line));
+				done ||= chunk.done;
+				yield chunk;
 			}
+			// A server that fails mid-answer can only stop writing: do not pass that off as complete.
+			if (!done) throw new ApiError(502, "The answer was cut off");
 		},
 		// kit:end ai
 	};

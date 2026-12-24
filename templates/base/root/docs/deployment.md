@@ -77,4 +77,4 @@ Self-hosting on Docker Swarm, with per-app stacks, rolling updates and a CI/CD p
 
 - The web container exits with code 143 on SIGTERM: Next's standalone server stops immediately instead of draining connections.
 - No multi-architecture build yet. Image scanning, signing and the pipeline are in [Infrastructure](infrastructure.md).
-- The apps do not use Valkey or Postgres yet: the stacks provision them so the next feature does not need infrastructure work. OpenTelemetry instrumentation is not added to the apps yet either.
+- OpenTelemetry instrumentation is not added to the apps yet.

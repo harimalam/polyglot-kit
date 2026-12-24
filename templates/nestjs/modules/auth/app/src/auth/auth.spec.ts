@@ -5,7 +5,12 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
-import { AuthGuard, AuthService, toUser } from "./auth.module.js";
+import {
+	AuthGuard,
+	AuthService,
+	PaidRouteGuard,
+	toUser,
+} from "./auth.module.js";
 
 const ISSUER = "https://auth.example.test/realms/kit";
 
@@ -125,5 +130,36 @@ describe("toUser", () => {
 		expect(
 			toUser({ sub: "s", resource_access: { x: { roles: ["r"] } } }).roles,
 		).toEqual([]);
+	});
+});
+
+describe("PaidRouteGuard", () => {
+	const guard = (env: Record<string, unknown>) =>
+		new PaidRouteGuard(
+			{ canActivate: async () => false } as never,
+			{ get: (key: string) => env[key] } as never,
+		).canActivate({} as never);
+
+	it("asks for sign-in in production, or when told to", async () => {
+		expect(guard({ NODE_ENV: "development" })).toBe(true);
+		await expect(guard({ NODE_ENV: "production" })).resolves.toBe(false);
+		await expect(
+			guard({ NODE_ENV: "development", AI_REQUIRE_AUTH: true }),
+		).resolves.toBe(false);
+		expect(guard({ NODE_ENV: "production", AI_REQUIRE_AUTH: false })).toBe(
+			true,
+		);
+	});
+});
+
+describe("key lookup", () => {
+	it("answers 503, not 401, when the provider cannot be reached", async () => {
+		const { sign } = await setup();
+		const service = new AuthService({ issuer: ISSUER }, async () => {
+			throw new TypeError("fetch failed");
+		});
+		await expect(service.verify(await sign({}))).rejects.toBeInstanceOf(
+			ServiceUnavailableException,
+		);
 	});
 });

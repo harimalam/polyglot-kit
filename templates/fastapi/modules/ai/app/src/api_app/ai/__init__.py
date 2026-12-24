@@ -3,8 +3,8 @@
 `POST /ai/generate` and `POST /ai/generate/stream` (NDJSON) use the same bodies as the NestJS stack, so the
 web, mobile and desktop demos work unchanged. Which model answers is decided in `providers.py`.
 
-shortcut: a failure after the first streamed line cannot change the HTTP status, so the stream just ends;
-check the logs.
+A failure after the first streamed line cannot change the HTTP status, so the stream ends without its
+`done` line, which clients treat as an error.
 """
 
 import json
@@ -21,6 +21,7 @@ from .providers import (
     EchoProvider,
     GenerateRequest,
     GenerateResponse,
+    ModelNotAllowed,
     Provider,
     create_provider,
 )
@@ -54,6 +55,8 @@ async def generate(
 ) -> GenerateResponse:
     try:
         return await ai.generate(body)
+    except ModelNotAllowed as err:
+        raise HTTPException(400, str(err)) from err
     except httpx.HTTPError as err:
         log.warning("AI provider failed: %s", err)
         raise to_http_error(err) from err
@@ -63,17 +66,31 @@ async def generate(
 async def generate_stream(
     body: GenerateRequest, ai: Annotated[Provider, Depends(get_ai)]
 ) -> StreamingResponse:
+    deltas = aiter(ai.stream(body))
+    # Wait for the first piece before answering, so an immediate failure keeps its status code.
+    try:
+        first = await anext(deltas, None)
+    except ModelNotAllowed as err:
+        raise HTTPException(400, str(err)) from err
+    except httpx.HTTPError as err:
+        log.warning("AI provider failed: %s", err)
+        raise to_http_error(err) from err
+
+    def line(delta: str, done: bool) -> str:
+        return (
+            json.dumps({"delta": delta, "done": done}, separators=(",", ":")) + "\n"
+        )
+
     async def lines() -> AsyncIterator[str]:
-        try:
-            async for delta in ai.stream(body):
-                yield (
-                    json.dumps({"delta": delta, "done": False}, separators=(",", ":"))
-                    + "\n"
-                )
-        except httpx.HTTPError as err:
-            log.warning("AI provider failed mid-stream: %s", err)
-            return
-        yield json.dumps({"delta": "", "done": True}, separators=(",", ":")) + "\n"
+        if first is not None:
+            yield line(first, False)
+            try:
+                async for delta in deltas:
+                    yield line(delta, False)
+            except httpx.HTTPError as err:
+                log.warning("AI provider failed mid-stream: %s", err)
+                return
+        yield line("", True)
 
     return StreamingResponse(
         lines(),
@@ -91,4 +108,8 @@ def install(app: FastAPI) -> None:
         return "disabled" if isinstance(provider, EchoProvider) else "up"
 
     app.state.checks["ai"] = check
-    app.include_router(router)
+    guards = []
+    from ..auth import paid_route  # kit:auth
+
+    guards.append(Depends(paid_route))  # kit:auth
+    app.include_router(router, dependencies=guards)

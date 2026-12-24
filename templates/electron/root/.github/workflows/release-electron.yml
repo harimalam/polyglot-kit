@@ -7,6 +7,7 @@
 #            (notarization needs all five)
 #   Windows: WIN_CSC_LINK (base64 .pfx), WIN_CSC_KEY_PASSWORD
 # Repository variable VITE_API_URL: the API the packaged app talks to (public; baked into the bundle).
+# Sign-in also needs VITE_OIDC_ISSUER (and VITE_OIDC_CLIENT_ID if it is not "kit-desktop"). # kit:auth-ui
 name: Release desktop (Electron)
 
 on:
@@ -65,7 +66,11 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
           VITE_OIDC_ISSUER: ${{ vars.VITE_OIDC_ISSUER }} # kit:auth-ui
+          VITE_OIDC_CLIENT_ID: ${{ vars.VITE_OIDC_CLIENT_ID || 'kit-desktop' }} # kit:auth-ui
         run: |
+          # Without these the installers would silently point at localhost.
+          : "${VITE_API_URL:?set the repository variable VITE_API_URL}"
+          : "${VITE_OIDC_ISSUER:?set the repository variable VITE_OIDC_ISSUER}" # kit:auth-ui
           pnpm turbo run build --filter=desktop
           pnpm --filter desktop build:electron
       - name: Package and publish a draft release
