@@ -1,0 +1,45 @@
+{
+	"name": "polyglot-kit",
+	"private": true,
+	"license": "MIT",
+	"packageManager": "pnpm@12.0.0",
+	"engines": {
+		"node": ">=26"
+	},
+	"scripts": {
+		"build": "turbo run build",
+		"dev": "turbo run dev --filter=!mobile --filter=!desktop",
+		"dev:secrets": "infisical run --env=dev -- pnpm dev",
+		"dev:mobile": "pnpm --filter mobile start",
+		"dev:tauri": "pnpm --filter desktop tauri dev",
+		"dev:electron": "pnpm --filter desktop electron:dev",
+		"infra:dev": "docker compose -f compose.dev.yaml up -d",
+		"infra:dev:down": "docker compose -f compose.dev.yaml down",
+		"test": "turbo run test",
+		"typecheck": "turbo run typecheck",
+		"proto:gen": "turbo run proto:gen",
+		"lint:proto": "cd packages/proto && mise exec -- buf lint",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write .",
+		"format": "biome format --write .",
+		"docs:check": "node scripts/check-docs.mjs",
+		"workflows:check": "node scripts/check-workflows.mjs",
+		"kit": "node tools/kit/cli.ts",
+		"versions": "node scripts/versions.mjs",
+		"bootstrap": "bash scripts/bootstrap.sh",
+		"test:kit": "node --test tools/kit/engine.test.ts tools/kit/add.test.ts",
+		"infra:check": "bash scripts/validate-infra.sh",
+		"check": "pnpm lint && pnpm docs:check && pnpm workflows:check && pnpm test:kit && turbo run typecheck test && pnpm lint:py && pnpm lint:proto && pnpm lint:rust",
+		"lint:rust": "cd apps/desktop/src-tauri && if command -v cargo >/dev/null 2>&1; then cargo fmt --check; else echo 'cargo is not installed: skipping the Rust format check (CI runs it)'; fi",
+		"lint:py": "cd services/ai-grpc && uv run ruff check . && uv run ruff format --check .",
+		"docker:build:api": "docker build -f apps/api/Dockerfile -t kit-api .",
+		"docker:build:web": "docker build -f apps/web/Dockerfile -t kit-web .",
+		"docker:build:ai": "docker build -f services/ai-grpc/Dockerfile -t kit-ai-grpc .",
+		"docker:build": "pnpm docker:build:api && pnpm docker:build:web && pnpm docker:build:ai"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.11",
+		"turbo": "^2.11.14",
+		"typescript": "catalog:"
+	}
+}

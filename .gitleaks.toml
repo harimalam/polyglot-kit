@@ -7,4 +7,4 @@ useDefault = true
 # placeholder values `pnpm infra:check` feeds to `docker stack config`.
 [[allowlists]]
 description = "known false positives"
-paths = ['''^tools/kit/features\.ts$''', '''^scripts/validate-infra\.sh$''']
+paths = ['''^(templates/base/root/)?tools/kit/features\.ts$''', '''^(templates/base/root/)?scripts/validate-infra\.sh$''']

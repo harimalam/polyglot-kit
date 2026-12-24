@@ -1,0 +1,35 @@
+{
+	"name": "create-polyglot-kit",
+	"version": "0.8.0",
+	"description": "Create a polyglot-kit project: NestJS + Next.js, plus the AI service, mobile, desktop and data modules you choose",
+	"type": "module",
+	"bin": {
+		"create-polyglot-kit": "index.mjs"
+	},
+	"files": [
+		"index.mjs",
+		"README.md"
+	],
+	"engines": {
+		"node": ">=22"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/harimalam/polyglot-kit.git",
+		"directory": "cli"
+	},
+	"keywords": [
+		"create",
+		"scaffold",
+		"template",
+		"nestjs",
+		"nextjs",
+		"expo",
+		"tauri",
+		"electron"
+	],
+	"dependencies": {
+		"@clack/prompts": "1.9.0"
+	}
+}

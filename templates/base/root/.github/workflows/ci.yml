@@ -1,0 +1,157 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: pnpm check
+    # GitHub-hosted on purpose: PR code never touches the Docker-socket runners.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          cache: true
+      - run: mise run setup
+      - run: pnpm check
+      - run: pnpm infra:check
+
+  # Proves the kit CLI: each combination is generated from this commit and must pass its own checks.
+  kit-matrix:
+    name: kit (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              name: core only,
+              remove: "ai mobile database cache mail storage auth monitoring scan",
+            }
+          - {
+              name: hackathon,
+              remove: "mobile desktop cache mail storage auth",
+            }
+          - { name: no ai, remove: "ai" }
+          - { name: no mobile, remove: "mobile" }
+          - { name: no desktop, remove: "desktop" }
+          - { name: no monitoring, remove: "monitoring" }
+          - { name: no scan, remove: "scan" }
+          - { name: no web, remove: "web" }
+          - { name: no api, remove: "api" }
+          - { name: FastAPI API, remove: "api-nest" }
+          - { name: FastAPI API without AI, remove: "api-nest ai" }
+          - {
+              name: FastAPI API skeleton,
+              remove: "api-nest database cache mail storage auth",
+            }
+          - {
+              name: FastAPI API own services,
+              remove: "api-nest database-host cache-host mail-host storage-host auth-host",
+            }
+          - {
+              name: own services,
+              remove: "database-host cache-host mail-host storage-host auth-host",
+            }
+          - { name: Electron only, remove: "tauri" }
+          - { name: Tauri only, remove: "electron" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          cache: true
+      - run: tools/kit/matrix.sh ${{ matrix.remove }}
+
+  # Secrets in history and known-vulnerable production dependencies. Both fail the build.
+  security:
+    name: secrets and dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan history for secrets (gitleaks)
+        run: >
+          docker run --rm -v "$PWD:/repo"
+          zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --no-banner --redact -c /repo/.gitleaks.toml
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          cache: true
+      - name: Audit production dependencies (high and critical)
+        run: pnpm audit --audit-level high --prod
+
+  # kit:begin tauri
+  # The Rust shell: formatting, lints and a full compile (needs the Linux WebKit libraries).
+  tauri:
+    name: tauri (clippy and build)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          install_args: node pnpm
+          cache: true
+      - name: Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: pnpm install --frozen-lockfile
+      # turbo builds @kit/contracts first (it is compiled, the other shared packages are source)
+      - run: pnpm turbo run build --filter=desktop
+      - run: cargo fmt --check
+        working-directory: apps/desktop/src-tauri
+      - run: cargo clippy --all-targets -- -D warnings
+        working-directory: apps/desktop/src-tauri
+  # kit:end tauri
+
+  # kit:begin electron
+  # The Electron shell: bundle, package for Linux, then start the packaged app under a virtual display
+  # and require that it loads the renderer from app://bundle.
+  electron:
+    name: electron (package and smoke test)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: true
+          install_args: node pnpm
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0 libnss3 libasound2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=desktop
+      - run: pnpm --filter desktop build:electron
+      - run: pnpm exec electron-builder --linux --dir
+        working-directory: apps/desktop
+      - name: Smoke test the packaged app
+        run: KIT_SMOKE=1 xvfb-run -a release/linux-unpacked/kit-desktop --no-sandbox
+        working-directory: apps/desktop
+  # kit:end electron

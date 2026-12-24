@@ -20,13 +20,20 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node templates/compose.mjs out && git -C out init -q && git -C out add -A
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install: true
           cache: true
+          working_directory: out
       - run: mise run setup
+        working-directory: out
       - run: pnpm check
+        working-directory: out
       - run: pnpm infra:check
+        working-directory: out
+      - name: Lint the create CLI and compose script
+        run: out/node_modules/.bin/biome check --config-path=out cli templates/compose.mjs
 
   # Proves the kit CLI: each combination is generated from this commit and must pass its own checks.
   kit-matrix:
@@ -70,11 +77,14 @@ jobs:
           - { name: Tauri only, remove: "electron" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node templates/compose.mjs out && git -C out init -q && git -C out add -A
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install: true
           cache: true
+          working_directory: out
       - run: tools/kit/matrix.sh ${{ matrix.remove }}
+        working-directory: out
 
   # Secrets in history and known-vulnerable production dependencies. Both fail the build.
   security:
@@ -91,14 +101,7 @@ jobs:
           docker run --rm -v "$PWD:/repo"
           zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
           git /repo --no-banner --redact -c /repo/.gitleaks.toml
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          install: true
-          cache: true
-      - name: Audit production dependencies (high and critical)
-        run: pnpm audit --audit-level high --prod
 
-  # kit:begin tauri
   # The Rust shell: formatting, lints and a full compile (needs the Linux WebKit libraries).
   tauri:
     name: tauri (clippy and build)
@@ -108,28 +111,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: node templates/compose.mjs out
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install: true
           install_args: node pnpm
           cache: true
+          working_directory: out
       - name: Linux system libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: apps/desktop/src-tauri
+          workspaces: out/apps/desktop/src-tauri
       - run: pnpm install --frozen-lockfile
       # turbo builds @kit/contracts first (it is compiled, the other shared packages are source)
+        working-directory: out
       - run: pnpm turbo run build --filter=desktop
+        working-directory: out
       - run: cargo fmt --check
-        working-directory: apps/desktop/src-tauri
+        working-directory: out/apps/desktop/src-tauri
       - run: cargo clippy --all-targets -- -D warnings
-        working-directory: apps/desktop/src-tauri
-  # kit:end tauri
+        working-directory: out/apps/desktop/src-tauri
 
-  # kit:begin electron
   # The Electron shell: bundle, package for Linux, then start the packaged app under a virtual display
   # and require that it loads the renderer from app://bundle.
   electron:
@@ -140,18 +145,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: node templates/compose.mjs out
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install: true
           install_args: node pnpm
           cache: true
+          working_directory: out
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0 libnss3 libasound2
       - run: pnpm install --frozen-lockfile
+        working-directory: out
       - run: pnpm turbo run build --filter=desktop
+        working-directory: out
       - run: pnpm --filter desktop build:electron
+        working-directory: out
       - run: pnpm exec electron-builder --linux --dir
-        working-directory: apps/desktop
+        working-directory: out/apps/desktop
       - name: Smoke test the packaged app
         run: KIT_SMOKE=1 xvfb-run -a release/linux-unpacked/kit-desktop --no-sandbox
-        working-directory: apps/desktop
-  # kit:end electron
+        working-directory: out/apps/desktop

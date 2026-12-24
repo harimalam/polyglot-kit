@@ -1,0 +1,7 @@
+* text=auto eol=lf
+
+# Lockfiles / generated: collapse in diffs and exclude from language stats
+pnpm-lock.yaml linguist-generated=true -diff
+# kit:begin ai-service
+uv.lock linguist-generated=true -diff
+# kit:end ai-service

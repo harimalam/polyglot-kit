@@ -20,13 +20,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: node templates/compose.mjs out && git -C out init -q && git -C out add -A
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install: true
           cache: true
+          working_directory: out
       - run: pnpm install --frozen-lockfile
+        working-directory: out
       - run: pnpm check
+        working-directory: out
       - name: Publish the release with its versions
+        working-directory: out
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
