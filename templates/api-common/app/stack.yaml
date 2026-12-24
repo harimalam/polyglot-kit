@@ -1,4 +1,4 @@
-# Docker Swarm stack: the API (NestJS or FastAPI) + its own Valkey and Postgres (pgvector).
+# Docker Swarm stack: the API + its own Valkey and Postgres (pgvector).
 # Deploy with infra/scripts/deploy.sh (see docs/infrastructure.md). Required environment:
 #   API_IMAGE, BASE_DOMAIN, API_POSTGRES_PASSWORD_SECRET   Optional: API_REPLICAS
 # ENV_SUFFIX ("" for prod, "-dev" / "-staging") keeps several environments apart on one Swarm; deploy.sh sets it.

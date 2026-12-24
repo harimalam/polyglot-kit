@@ -21,8 +21,9 @@ upper() { echo "$1" | tr '[:lower:]' '[:upper:]'; }
 sync() {
   local key="$1" value="${!1:-}" hash name
   if [ -z "$value" ] && [ -n "${INFISICAL_PROJECT_ID:-}" ]; then
+    # A failed login or network error stops here: it must not deploy an empty secret over a good one.
     value="$(infisical secrets get "$key" --env "$env_slug" --path "/$app" \
-      --projectId "$INFISICAL_PROJECT_ID" --plain --silent 2>/dev/null)" || value=""
+      --projectId "$INFISICAL_PROJECT_ID" --plain --silent)" || exit 1
   fi
   if [ -z "$value" ]; then
     [ "$2" = optional ] || { echo "$key is empty (set it, or INFISICAL_PROJECT_ID)" >&2; exit 1; }

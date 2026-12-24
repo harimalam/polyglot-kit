@@ -35,8 +35,17 @@ case "$app" in
     # environment, exercise the whole chain through it. On a brand-new environment (api not
     # deployed yet) fall back to checking that every replica is up and passing its healthcheck.
     if docker service inspect "kit-api-${env}_api" >/dev/null 2>&1; then
-      out="$(get -X POST -H 'content-type: application/json' -d '{"prompt":"smoke"}' "$api/ai/generate")"
-      case "$out" in *'"text"'*) ok "$api/ai/generate answered" ;; *) echo "FAIL unexpected answer: $out" >&2; exit 1 ;; esac
+      # The API's readiness includes a live gRPC connection to this service, and needs no sign-in.
+      ready="$(get "$api/readyz")"
+      case "$ready" in *'"aiGrpc":"up"'*) ok "$api reaches the AI service" ;; *) echo "FAIL the api does not reach the AI service: $ready" >&2; exit 1 ;; esac
+      # One real answer too, unless AI routes need a signed-in user.
+      code="$(curl -s "${CA[@]}" --max-time 60 -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' \
+        -d '{"prompt":"smoke","maxTokens":16}' "$api/ai/generate" || true)"
+      case "$code" in
+        200) ok "$api/ai/generate answered" ;;
+        401) ok "$api/ai/generate asks for sign-in" ;;
+        *) echo "FAIL $api/ai/generate returned $code" >&2; exit 1 ;;
+      esac
     else
       replicas="$(docker service ls --filter "name=kit-ai-${env}_ai-grpc" --format '{{.Replicas}}')"
       [ -n "$replicas" ] && [ "${replicas%%/*}" = "$(echo "$replicas" | sed 's|.*/||; s| .*||')" ] \

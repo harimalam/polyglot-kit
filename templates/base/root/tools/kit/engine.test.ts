@@ -230,7 +230,7 @@ test("removing a stack puts the other tree in its place; shared files stay", () 
 		readFileSync(join(root, "apps/api/stack.yaml"), "utf8"),
 		"shared",
 	);
-	assert.ok(!existsSync(join(root, "stacks/api-fastapi")));
+	assert.ok(!existsSync(join(root, "stacks")), "no empty folder is left");
 	assert.deepEqual(doctor(root, stacks, ["api-nest"]), []);
 });
 
@@ -263,4 +263,28 @@ test("every feature edit matches the file it edits", { skip: trimmed }, () => {
 			.map(({ file, from }) => `${feature.id}: ${file}: ${from}`),
 	);
 	assert.deepEqual(missing, []);
+});
+
+test("removing the last service removes its empty folder, never a shared one", () => {
+	const root = mkdtempSync(join(tmpdir(), "kit-empty-"));
+	for (const dir of ["services/ai", "apps/api", "apps/web"])
+		mkdirSync(join(root, dir), { recursive: true });
+	writeFileSync(join(root, "apps/web/a.txt"), "a");
+	writeFileSync(
+		join(root, ".env.example"),
+		"A=1\n\n# kit:begin x\nB=1\n# kit:end x\n\nC=1\n",
+	);
+	const x = {
+		id: "x",
+		title: "",
+		description: "",
+		paths: ["services/ai", "apps/api", "never/was/here"],
+	};
+	apply(root, [x], ["x"]);
+	assert.ok(!existsSync(join(root, "services")));
+	assert.ok(existsSync(join(root, "apps/web/a.txt")));
+	assert.equal(
+		readFileSync(join(root, ".env.example"), "utf8"),
+		"A=1\n\nC=1\n",
+	);
 });

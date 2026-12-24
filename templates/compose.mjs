@@ -128,6 +128,8 @@ for (const slot of new Set(stacks.map((s) => s.slot))) {
 			"excludes",
 			inSlot.filter((s) => s !== stack).map((s) => s.feature),
 		);
+		// The slot is named after the feature it belongs to: without an API there is no API stack.
+		add(feature, "requires", [slot]);
 		if (stack !== fallback) add(feature, "paths", [`stacks/${stack.feature}`]);
 		add(
 			feature,

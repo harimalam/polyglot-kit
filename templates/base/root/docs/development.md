@@ -9,14 +9,14 @@ pnpm dev           # web, api, the AI service if you kept it, and the contracts 
 pnpm dev:mobile    # Expo (separate terminal) # kit:mobile
 ```
 
-`pnpm dev` runs through Turborepo, which builds `@kit/contracts` and generates the gRPC stubs first.
+`pnpm dev` runs through Turborepo, which builds `@kit/contracts` (and generates the gRPC stubs, with the AI service) first.
 
 ## Ports
 
 | Service           | Port  | Notes                                    |
 | ----------------- | ----- | ---------------------------------------- |
 | Web               | 3000  |                                          | <!-- kit:web -->        |
-| API               | 3001  | Chosen so it does not clash with Next.js |
+| API               | 3001  | Chosen so it does not clash with Next.js | <!-- kit:api -->        |
 | AI service (HTTP) | 8000  | `/healthz`                               | <!-- kit:ai-service --> |
 | AI service (gRPC) | 50051 |                                          | <!-- kit:ai-service --> |
 
@@ -100,7 +100,7 @@ If something else already uses a port, the dev server fails to start. Free the p
 | `AI_QDRANT_API_KEY`              | ai-grpc      | none                      | The AI service's own Qdrant; same meaning as `QDRANT_API_KEY` <!-- kit:ai-qdrant -->                                         |
 | `AI_QDRANT_API_KEY_FILE`         | ai-grpc      | none                      | The AI service's own Qdrant; same meaning as `QDRANT_API_KEY_FILE` <!-- kit:ai-qdrant -->                                    |
 | `ANTHROPIC_API_KEY`              | api, ai-grpc | none                      | **Secret.** AI calls Anthropic with it; without it an echo placeholder answers. Server-side only <!-- kit:ai -->             |
-| `AI_MODEL`                       | api          | `claude-sonnet-5-5`       | The default model for `/ai/generate` <!-- kit:ai -->                                                                         |
+| `AI_MODEL`                       | api, ai-grpc | `claude-sonnet-5-5`       | The default model for `/ai/generate` <!-- kit:ai -->                                                                         |
 | `AI_ALLOWED_MODELS`              | api, ai-grpc | _(empty)_                 | Other models a caller may ask for, comma-separated; any other name is refused <!-- kit:ai -->                                |
 | `API_VALKEY_PORT`                | compose      | `6381`                    | Host port of the API's Valkey (`pnpm infra:dev`). Read by Docker Compose, not by the apps                                    | <!-- kit:cache-host -->    |
 | `API_POSTGRES_PORT`              | compose      | `5441`                    | Host port of the API's Postgres. Read by Docker Compose, not by the apps                                                     | <!-- kit:database-host --> |

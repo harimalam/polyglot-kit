@@ -104,6 +104,13 @@ export function featuresAfterAdd(
 	for (const id of add)
 		for (const needed of all.find((f) => f.id === id)?.requires ?? [])
 			add.add(needed);
+	// An API that comes back needs a stack: the default one, unless you named another.
+	for (const f of all.filter((f) => f.stack?.default)) {
+		const present = (id: string) => add.has(id) || kept.has(id);
+		const slot = all.filter((x) => x.stack?.slot === f.stack?.slot);
+		if (f.requires?.every(present) && !slot.some((x) => present(x.id)))
+			add.add(f.id);
+	}
 	for (const id of add) kept.add(id);
 	// Alternatives (two API stacks): the one you add pushes out the one it replaces.
 	for (const id of add)

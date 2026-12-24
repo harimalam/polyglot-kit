@@ -25,11 +25,11 @@ Without options it asks where to create the project, what you are building (a pr
 
 ### Versions
 
-**Already have a repository?** Clone or `git init` it, then run `npx create-polyglot-kit .` inside it. The folder may hold only what a new repository starts with: `.git`, `README.md`, `LICENSE`, `.gitignore`. The scaffolder keeps your history, branch, remote and license, adds two commits on top, and replaces the README with one that describes the project. Anything else in the folder and it stops without writing.
+**Already have a repository?** Clone or `git init` it, then run `npx create-polyglot-kit .` inside it. The folder may hold only what a new repository starts with: `.git`, `README.md`, `LICENSE`, `.gitignore`. The scaffolder keeps your history, branch, remote and license, adds your `.gitignore` rules after its own, and adds two commits on top. The README becomes one that describes the project; if yours had more than a few lines, it is kept below it. Anything else in the folder and it stops without writing.
 
 You do not pick framework versions: every template release ships one set (NestJS, Next.js, Expo, TypeScript, Node, Postgres and so on) that CI proved works together, and `npx create-polyglot-kit` downloads the **latest release** by default. It prints the versions you got; `pnpm versions` prints them again later and only lists what you still have. `--ref v1.2.0` pins an older release, `--ref main` takes the unreleased tip.
 
-How the set stays current: Renovate opens upgrade pull requests, merges minor and patch updates when CI is green, and holds majors and the Expo SDK group for review. A weekly canary (`canary-latest.yml`) tries the newest of everything and opens an issue if `pnpm check` breaks. Pushing a tag `v1.3.0` runs `pnpm check`, then publishes a release whose notes list the versions.
+How the set stays current: Renovate opens upgrade pull requests, merges minor and patch updates when CI is green, and holds majors and the Expo SDK group for review. A weekly canary (`canary-latest.yml`) tries the newest of everything and opens an issue if `pnpm check` breaks. In the template repository, pushing a tag `v1.3.0` runs `pnpm check`, then publishes a release whose notes list the versions.
 
 Maintainers publish it from `cli/` in the template repository: bump `version` there, then push a tag `create-v<version>`. The `publish-create.yml` workflow checks the tag against the version and publishes with provenance; it needs the repository secret `NPM_TOKEN`. The template repository must be public for anonymous users to download it.
 
@@ -90,7 +90,7 @@ Then it runs `pnpm install` and `pnpm lint:fix`, and `doctor` verifies the resul
 
 - **Adding back** (`kit add`) downloads the template release your project came from (recorded in `.kit.json` by `create-polyglot-kit`; a project cloned by hand needs `--from <path to a template checkout>`). It builds that template twice, as your project was and as it should be, and merges the difference into your files like a git three-way merge: files you did not touch are replaced, files you edited are merged, and clashes get conflict markers to resolve. `README.md`, lockfiles and `.kit.json` are not merged.
 - Prose in the docs is not rewritten: lines that name a removed script or file are removed, but paragraphs that still mention the AI service or mobile app are yours to edit.
-- CI generates thirteen combinations on every push (`kit` jobs in `ci.yml`): core only, hackathon, no `ai`, no `mobile`, no `desktop`, no `monitoring`, no `scan`, no `web`, no `api`, own services, FastAPI (full, without AI, skeleton, own services), Electron only, Tauri only. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
+- The template's own CI creates every supported combination on each push and runs its checks. Remove `tauri` or `electron` to choose a desktop shell; removing both removes `desktop`.
 - The working tree must be clean (or pass `--force`), so each removal is one reviewable diff.
 - `pnpm test:kit` unit-tests the engine. `tools/kit/matrix.sh <features...>` generates a project without those features in a temp copy and runs `pnpm check` and `pnpm infra:check` on it; run it after tagging new code.
 

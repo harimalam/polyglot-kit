@@ -16,6 +16,13 @@ describe("validateEnv", () => {
 		});
 	});
 
+	it("treats an empty value as unset", () => {
+		expect(validateEnv({ PORT: "", LOG_LEVEL: "" })).toMatchObject({
+			PORT: 3001,
+			LOG_LEVEL: "log",
+		});
+	});
+
 	it("fails fast with every problem named", () => {
 		expect(() => validateEnv({ PORT: "abc", NODE_ENV: "staging" })).toThrow(
 			/PORT[\s\S]*NODE_ENV|NODE_ENV[\s\S]*PORT/,

@@ -25,6 +25,8 @@ import { StorageModule } from "./storage/storage.module.js"; // kit:storage
 			isGlobal: true,
 			cache: true,
 			validate: validateEnv,
+			// Only validated values: an empty variable means unset, but process.env would still answer "".
+			skipProcessEnv: true,
 		}),
 		ThrottlerModule.forRootAsync({
 			inject: [ConfigService],

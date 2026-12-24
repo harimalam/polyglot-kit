@@ -42,7 +42,7 @@ jobs:
       - name: Lint the create CLI and compose script
         run: out/node_modules/.bin/biome check --config-path=out cli templates/compose.mjs
 
-  # Proves the kit CLI: each combination is generated from this commit and must pass its own checks.
+  # Each combination is created from this commit with create-polyglot-kit and must pass its own checks.
   kit-matrix:
     name: kit (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -102,8 +102,19 @@ jobs:
           install: true
           cache: true
           working_directory: out
-      - run: tools/kit/matrix.sh ${{ matrix.remove }}
-        working-directory: out
+      # Through the real CLI, so its own output (README, .kit.json, removed files) is checked too.
+      - run: npm ci --prefix cli
+      - name: Create the project
+        run: node cli/index.mjs "$RUNNER_TEMP/app" --without "${REMOVE// /,}" --from .
+        env:
+          REMOVE: ${{ matrix.remove }}
+      - name: Its own checks
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          mise trust -q
+          pnpm kit doctor
+          pnpm check
+          pnpm infra:check
 
   # Secrets in history and known-vulnerable production dependencies. Both fail the build.
   security:

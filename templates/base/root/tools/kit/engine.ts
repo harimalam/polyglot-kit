@@ -299,6 +299,16 @@ export function plan(root: string, features: Feature[], ids: string[]): Plan {
 	};
 }
 
+/** Deletes a path and the folders it leaves empty (services/ without its last service). */
+function remove(root: string, path: string) {
+	rmSync(join(root, path), { recursive: true, force: true });
+	for (let dir = dirname(path); dir !== "."; dir = dirname(dir)) {
+		const full = join(root, dir);
+		if (existsSync(full) && readdirSync(full).length > 0) return;
+		rmSync(full, { recursive: true, force: true });
+	}
+}
+
 export function apply(root: string, features: Feature[], ids: string[]): Plan {
 	const result = plan(root, features, ids);
 	const removed = new Set(result.removed);
@@ -317,16 +327,13 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 				recursive: true,
 				force: true,
 			});
-			rmSync(join(root, move.from), { recursive: true, force: true });
-			const parent = dirname(join(root, move.from));
-			if (parent !== root && readdirSync(parent).length === 0)
-				rmSync(parent, { recursive: true });
+			remove(root, move.from);
 		}
 	}
 	for (const path of chosen
 		.filter((f) => !switching.includes(f))
 		.flatMap((f) => [...f.paths, ...(f.optionalPaths ?? [])])) {
-		rmSync(join(root, path), { recursive: true, force: true });
+		remove(root, path);
 	}
 	for (const op of chosen.flatMap((f) => f.json ?? [])) {
 		const file = join(root, op.file);
@@ -372,7 +379,11 @@ export function apply(root: string, features: Feature[], ids: string[]): Plan {
 		);
 		if (!changed) continue;
 		const yaml = file.endsWith(".yaml") || file.endsWith(".yml");
-		writeFileSync(file, yaml ? pruneEmptyYamlKeys(text) : text);
+		// Removed blocks leave runs of blank lines behind; formatters tidy the other file types.
+		const tidy = file.endsWith(".env.example")
+			? text.replace(/\n{3,}/g, "\n\n")
+			: text;
+		writeFileSync(file, yaml ? pruneEmptyYamlKeys(tidy) : tidy);
 	}
 	return result;
 }

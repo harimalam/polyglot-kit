@@ -4,6 +4,7 @@ import {
 	UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import type { NestNodeApplication } from "@nestjs/platform-node"; // kit:ai-service
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import {
 	AuthGuard,
@@ -163,3 +164,31 @@ describe("key lookup", () => {
 		);
 	});
 });
+
+// kit:begin ai-service
+describe("the AI routes as deployed", () => {
+	it("refuse anonymous callers when the stack passes AI_REQUIRE_AUTH empty", async () => {
+		vi.stubEnv("NODE_ENV", "production");
+		vi.stubEnv("AI_REQUIRE_AUTH", "");
+		vi.resetModules(); // the environment is read when the module is imported
+		const { AppModule } = await import("../app.module.js");
+		const { Test } = await import("@nestjs/testing");
+		const { NodeAdapter } = await import("@nestjs/platform-node");
+		const module = await Test.createTestingModule({
+			imports: [AppModule],
+		}).compile();
+		const app = module.createNestApplication<NestNodeApplication>(
+			new NodeAdapter(),
+		);
+		await app.init();
+		const res = await app.inject({
+			method: "POST",
+			url: "/ai/generate",
+			payload: { prompt: "hi" },
+		});
+		expect(res.statusCode).toBe(401);
+		await app.close();
+		vi.unstubAllEnvs();
+	}, 30_000); // loads the whole app, which is slow on a busy CI runner
+});
+// kit:end ai-service
